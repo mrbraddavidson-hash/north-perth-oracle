@@ -43,6 +43,7 @@ interface AgriFuelModalProps {
   isOpen: boolean;
   onClose: () => void;
   weather: WeatherTelemetry | null;
+  weatherLoading?: boolean; // first weather request still in flight
   isDroughtLayerActive?: boolean;
   onToggleDroughtLayer?: () => void;
 }
@@ -51,6 +52,7 @@ export const AgriFuelModal: React.FC<AgriFuelModalProps> = ({
   isOpen,
   onClose,
   weather,
+  weatherLoading = false,
   isDroughtLayerActive = false,
   onToggleDroughtLayer,
 }) => {
@@ -304,7 +306,9 @@ export const AgriFuelModal: React.FC<AgriFuelModalProps> = ({
 
               ) : (
                 <div className="p-4 rounded border border-slate-700 bg-slate-900/40 text-xs text-slate-400">
-                  LIVE WEATHER FEED UNAVAILABLE // Delta-T spray window is paused until live readings return.
+                  {weatherLoading
+                    ? 'LOADING LIVE WEATHER…'
+                    : 'LIVE WEATHER FEED UNAVAILABLE // Delta-T spray window is paused until live readings return.'}
                 </div>
               )}
 

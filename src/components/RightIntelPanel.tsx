@@ -73,6 +73,7 @@ export type RightPanelTab = 'agri' | 'markets' | 'weather' | 'hubs';
 
 interface RightIntelPanelProps {
   weather: WeatherTelemetry | null;
+  weatherLoading?: boolean; // first weather request still in flight
   riverGauges: RiverGaugeData[];
   flights: FlightData[];
   selectedFlight: FlightData | null;
@@ -93,6 +94,7 @@ interface RightIntelPanelProps {
 
 export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
   weather,
+  weatherLoading = false,
   riverGauges,
   flights,
   onOpenAgriModal,
@@ -388,7 +390,9 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
             </>
             ) : (
               <div className="p-3 rounded bg-slate-900/90 border border-slate-700 text-[10px] text-slate-400">
-                LIVE WEATHER FEED UNAVAILABLE // Delta-T spray window and dairy THI are paused until live readings return.
+                {weatherLoading
+                  ? 'LOADING LIVE WEATHER…'
+                  : 'LIVE WEATHER FEED UNAVAILABLE // Delta-T spray window and dairy THI are paused until live readings return.'}
               </div>
             )}
 

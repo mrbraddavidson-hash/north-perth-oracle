@@ -100,6 +100,7 @@ export function App() {
   const [milFlights, setMilFlights] = useState<MilitaryFlight[]>([]);
   const [riverGauges, setRiverGauges] = useState<RiverGaugeData[]>([]);
   const [weather, setWeather] = useState<WeatherTelemetry | null>(null);
+  const [weatherChecked, setWeatherChecked] = useState(false); // false until the first weather answer (or failure)
   const [aurora, setAurora] = useState<AuroraData | null>(null);
   const [iss, setIss] = useState<IssTelemetry | null>(null);
   const [squallTrajectory, setSquallTrajectory] = useState<SquallTrajectory | null>(null);
@@ -119,49 +120,31 @@ export function App() {
     setSelectedVesselId(vessel ? vessel.mmsi : null);
   }, []);
 
-  // Load all live feeds
+  // Load all live feeds. Each feed is shown as soon as it arrives, so one slow source (ISS, military
+  // flights) no longer holds back the weather and everything else; a failed feed keeps its last data.
   const refreshAllFeeds = useCallback(async () => {
     setIsRefreshing(true);
-    try {
-      const results = await Promise.allSettled([
-        fetchLiveFlights(),
-        fetchRiverGauges(),
-        fetchWeatherTelemetry(),
-        fetchAuroraKp(),
-        fetchLiveIss(),
-        fetchLiveEarthquakes(),
-        fetchLiveLakeHuronVessels(),
-        fetchLiveMilitaryFlights(),
-        fetchTrafficCameras(),
-      ]);
-
-      if (results[0].status === 'fulfilled') setFlights(results[0].value);
-      if (results[1].status === 'fulfilled') setRiverGauges(results[1].value);
-      if (results[2].status === 'fulfilled') {
-        const weatherData = results[2].value;
+    const feed = <T,>(load: () => Promise<T>, apply: (value: T) => void) =>
+      load().then(apply, (err) => console.warn('Live feed unavailable:', err));
+    await Promise.all([
+      feed(fetchLiveFlights, setFlights),
+      feed(fetchRiverGauges, setRiverGauges),
+      feed(fetchWeatherTelemetry, (weatherData) => {
         setWeather(weatherData);
         setSquallTrajectory(
           weatherData
-            ? calculateSquallTrajectory(
-                weatherData.windDirectionDeg,
-                weatherData.windSpeedKmh,
-                weatherData.temperatureC
-              )
+            ? calculateSquallTrajectory(weatherData.windDirectionDeg, weatherData.windSpeedKmh, weatherData.temperatureC)
             : null
         );
-      }
-      if (results[3].status === 'fulfilled') setAurora(results[3].value);
-      if (results[4].status === 'fulfilled') setIss(results[4].value);
-      if (results[5].status === 'fulfilled') setEarthquakes(results[5].value);
-      if (results[6].status === 'fulfilled') setVessels(results[6].value);
-      if (results[7].status === 'fulfilled') setMilFlights(results[7].value);
-      if (results[8].status === 'fulfilled') setCameras(results[8].value);
-
-    } catch (err) {
-      console.error('Error refreshing feeds:', err);
-    } finally {
-      setIsRefreshing(false);
-    }
+      }).finally(() => setWeatherChecked(true)),
+      feed(fetchAuroraKp, setAurora),
+      feed(fetchLiveIss, setIss),
+      feed(fetchLiveEarthquakes, setEarthquakes),
+      feed(fetchLiveLakeHuronVessels, setVessels),
+      feed(fetchLiveMilitaryFlights, setMilFlights),
+      feed(fetchTrafficCameras, setCameras),
+    ]);
+    setIsRefreshing(false);
   }, []);
 
   useEffect(() => {
@@ -351,6 +334,7 @@ export function App() {
         isOpen={isAgriModalOpen}
         onClose={() => setIsAgriModalOpen(false)}
         weather={weather}
+        weatherLoading={!weatherChecked}
         isDroughtLayerActive={Boolean(layers.drought)}
         onToggleDroughtLayer={() => handleToggleLayer('drought')}
       />
@@ -498,6 +482,7 @@ export function App() {
           <div className="hidden lg:flex flex-shrink-0 animate-slide-left transition-all">
             <RightIntelPanel
               weather={weather}
+              weatherLoading={!weatherChecked}
               riverGauges={riverGauges}
               flights={flights}
               earthquakes={earthquakes}
@@ -549,6 +534,7 @@ export function App() {
               <div className="flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-0">
                 <RightIntelPanel
                   weather={weather}
+                  weatherLoading={!weatherChecked}
                   riverGauges={riverGauges}
                   flights={flights}
                   earthquakes={earthquakes}
