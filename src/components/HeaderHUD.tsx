@@ -1,39 +1,42 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Compass,
-  Clock,
-  Wind,
-  Gauge,
-  Crosshair,
+  MapPin,
   Maximize2,
   Minimize2,
   RefreshCw,
-  Activity,
-  Key,
-  Tv,
   AlertTriangle,
-  Eye,
   CloudSun,
-  Layers,
   Map as MapIcon,
   Orbit,
   Sprout,
-  Wheat,
+  MoreHorizontal,
+  Crosshair,
+  Sparkles,
+  Satellite,
 } from 'lucide-react';
 import { WeatherTelemetry, OpticMode } from '../services/types';
 import { calculateSprayWindow, SprayCondition } from '../services/agri';
 import { AuroraData, IssTelemetry } from '../services/space';
-import { SpaceWeatherBar } from './SpaceWeatherBar';
 import { formatUpdated } from './UpdatedStamp';
 
-export type RightPanelTab = 'agri' | 'markets' | 'weather' | 'hubs';
+export type RightPanelTab = 'weather' | 'farm' | 'prices';
+
+// Plain-language spray status (header chip and Farm tab)
+export const SPRAY_LABEL: Record<SprayCondition['status'], string> = {
+  OPTIMAL: 'Good to spray',
+  MARGINAL_LOW: 'Spraying: humid',
+  CAUTION_HIGH: 'Spraying: caution',
+  UNSUITABLE_EVAPORATION: 'Too dry to spray',
+  DRIFT_RISK: 'Drift risk',
+  INVERSION_RISK: 'Inversion risk',
+};
 
 interface HeaderHUDProps {
   weather: WeatherTelemetry | null;
   onRecenter: () => void;
   onRefresh: () => void;
   isRefreshing: boolean;
-  activeLayersCount: number;
+  activeLayersCount?: number;
   criticalAlert?: string | null;
   opticMode?: OpticMode;
   onChangeOpticMode?: (mode: OpticMode) => void;
@@ -55,12 +58,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   onRecenter,
   onRefresh,
   isRefreshing,
-  activeLayersCount,
   criticalAlert,
-  opticMode = 'normal',
-  onChangeOpticMode,
   isLeftPanelOpen = false,
-  onToggleLeftPanel,
   isRightPanelOpen = false,
   onToggleRightPanel,
   rightPanelTab = 'weather',
@@ -71,35 +70,17 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   iss = null,
   onTrackIss,
 }) => {
-  const [timeUtc, setTimeUtc] = useState<string>('');
-  const [timeLocal, setTimeLocal] = useState<string>('');
   const [isKiosk, setIsKiosk] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const wakeLockRef = useRef<any>(null);
 
   const spray: SprayCondition | null = weather
     ? calculateSprayWindow(weather.temperatureC, weather.humidityPercent, weather.windSpeedKmh)
     : null;
+  const auroraLikely = (aurora?.kpIndex ?? 0) >= 5;
 
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setTimeUtc(now.toISOString().substring(11, 19) + ' UTC');
-      setTimeLocal(
-        now.toLocaleTimeString('en-CA', {
-          timeZone: 'America/Toronto',
-          hour12: false,
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZoneName: 'short',
-        })
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Screen Wake Lock API for Wall Mount / Kiosk Mode
+  // Full screen keeps the screen awake (wall-mounted displays)
   useEffect(() => {
     const handleFullscreenChange = async () => {
       const isFs = !!document.fullscreenElement;
@@ -112,16 +93,13 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
         } catch (e) {
           console.warn('Wake Lock request failed:', e);
         }
-      } else {
-        if (wakeLockRef.current) {
-          try {
-            await wakeLockRef.current.release();
-          } catch {}
-          wakeLockRef.current = null;
-        }
+      } else if (wakeLockRef.current) {
+        try {
+          await wakeLockRef.current.release();
+        } catch {}
+        wakeLockRef.current = null;
       }
     };
-
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
@@ -133,206 +111,173 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     };
   }, []);
 
+  // Close the menu on an outside click or Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
+
   const toggleFullscreen = async () => {
     try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
     } catch (err) {
       console.warn('Fullscreen request failed:', err);
     }
   };
 
+  const menuItem = (icon: React.ReactNode, label: string, onClick: () => void, hint?: string) => (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={() => {
+        setMenuOpen(false);
+        onClick();
+      }}
+      className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
+    >
+      <span className="text-slate-400">{icon}</span>
+      <span className="flex-1">{label}</span>
+      {hint && <span className="text-[10px] text-slate-500">{hint}</span>}
+    </button>
+  );
+
   return (
-    <header className="relative z-20 flex items-center justify-between px-3 md:px-4 py-2 bg-slate-950/95 border-b border-cyan-500/25 backdrop-blur-md h-12 md:h-14 flex-shrink-0 select-none">
-      {/* Title & Coordinates */}
-      <div className="flex items-center gap-2 md:gap-3 min-w-0">
-        <div className="flex items-center justify-center w-7 h-7 md:w-9 md:h-9 rounded bg-cyan-950/80 border border-cyan-500/50 text-cyan-400 shadow-[0_0_12px_rgba(0,242,254,0.25)] flex-shrink-0">
-          <Crosshair className="w-4 h-4 md:w-5 md:h-5 animate-spin" style={{ animationDuration: '30s' }} />
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 md:gap-2">
-            <h1 className="font-tactical text-xs sm:text-sm md:text-base font-bold tracking-wider text-slate-100 truncate">
-              <span className="text-emerald-400">NORTH PERTH</span>
-              <span className="hidden sm:inline text-slate-300"> // AGRI-OPERATIONS</span>
-            </h1>
-            <span className="flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-mono tracking-widest bg-emerald-950/80 text-emerald-400 border border-emerald-500/40">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-              LIVE
-            </span>
-            {isKiosk && (
-              <span className="hidden lg:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] font-mono tracking-widest bg-cyan-950/80 text-cyan-300 border border-cyan-500/50 shadow-[0_0_8px_#00f2fe]">
-                <Tv className="w-2.5 h-2.5 text-cyan-400" />
-                KIOSK (WAKELOCK)
-              </span>
-            )}
-          </div>
-          <div className="hidden sm:flex items-center gap-2 text-[10px] md:text-[11px] font-mono text-slate-400">
-            <span className="flex items-center gap-1 text-emerald-300/80">
-              <Compass className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-              43°43'N, 80°57'W
-            </span>
-            <span className="hidden md:inline text-slate-600">|</span>
-            <span className="hidden md:inline text-slate-400 truncate">
-              LISTOWEL / ATWOOD / MONKTON / WALLACE
-            </span>
-          </div>
+    <header className="relative z-30 flex items-center justify-between gap-2 px-3 md:px-4 py-2 bg-slate-950/95 border-b border-slate-800 backdrop-blur-md h-12 md:h-14 flex-shrink-0 select-none">
+      {/* Name */}
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <MapPin className="hidden sm:block w-5 h-5 text-emerald-400 flex-shrink-0" />
+        <div className="min-w-0 leading-tight">
+          <h1 className="text-sm md:text-base font-bold text-slate-100 whitespace-nowrap">North Perth</h1>
+          <p className="hidden sm:block text-[11px] text-slate-400 truncate">Listowel · Atwood · Monkton · Wallace</p>
         </div>
       </div>
 
-      {/* Critical Alert Bar in Center if active */}
+      {/* Official alert, when there is one */}
       {criticalAlert && (
-        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-950/80 border border-rose-500/70 text-rose-300 text-[11px] font-mono shadow-[0_0_12px_rgba(239,68,68,0.3)] animate-pulse">
+        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-950/80 border border-rose-500/70 text-rose-200 text-xs">
           <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-          <span className="font-bold tracking-wider">{criticalAlert}</span>
+          <span className="font-semibold">{criticalAlert}</span>
         </div>
       )}
 
-      {/* Right Controls & Telemetry */}
-      <div className="flex items-center gap-1.5 md:gap-3 font-mono text-xs flex-shrink-0">
-        {/* Prominent Delta-T Spraying Window Badge */}
+      <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 text-xs flex-shrink-0">
+        {/* Spray conditions */}
         {spray && (
           <button
-            onClick={() => onToggleRightPanel?.('agri')}
-            className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer transition-all active:scale-95 ${
+            onClick={() => onToggleRightPanel?.('farm')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
               spray.status === 'OPTIMAL'
-                ? 'bg-emerald-950/90 border-emerald-500/60 text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.3)]'
+                ? 'bg-emerald-950/80 border-emerald-600/60 text-emerald-200'
                 : spray.status === 'DRIFT_RISK' || spray.status === 'INVERSION_RISK'
-                ? 'bg-rose-950/90 border-rose-500/70 text-rose-300 animate-pulse'
-                : 'bg-amber-950/90 border-amber-500/60 text-amber-300'
+                ? 'bg-rose-950/80 border-rose-600/60 text-rose-200'
+                : 'bg-amber-950/80 border-amber-600/60 text-amber-200'
             }`}
-            title={`Delta-T: ${spray.deltaTCelsius}°C (updated ${formatUpdated(weather!.updatedAt)}). Click to open full Agri Intel.`}
+            title={`Delta-T ${spray.deltaTCelsius}°C (updated ${formatUpdated(weather!.updatedAt)}). Opens the Farm tab.`}
           >
-            <Sprout className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-            <span className="font-bold hidden sm:inline">SPRAY:</span>
-            <span className="font-bold">{spray.status.replace('_', ' ')}</span>
-            <span className="hidden md:inline text-[10px] text-slate-300 border-l border-emerald-500/30 pl-1.5 font-medium">
-              {spray.deltaTCelsius}°C ΔT
-            </span>
+            <Sprout className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="hidden sm:inline">{SPRAY_LABEL[spray.status]}</span>
           </button>
         )}
 
-        {/* Weather on Desktop & Mobile */}
+        {/* Aurora only when it may be visible */}
+        {auroraLikely && (
+          <span
+            className="hidden md:flex items-center gap-1 px-2 py-1 rounded-md border border-purple-500/60 bg-purple-950/70 text-purple-200"
+            title={`Aurora Kp ${aurora!.kpIndex}: northern lights may be visible over Perth County tonight`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Aurora possible
+          </span>
+        )}
+
+        {/* Weather */}
         {weather && (
           <button
             onClick={() => {
-              if (isRightPanelOpen && rightPanelTab === 'weather') {
-                onToggleRightPanel?.();
-              } else {
-                onToggleRightPanel?.('weather');
-              }
+              if (isRightPanelOpen && rightPanelTab === 'weather') onToggleRightPanel?.();
+              else onToggleRightPanel?.('weather');
             }}
-            className={`flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 rounded border text-[11px] cursor-pointer transition-all active:scale-95 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
               isRightPanelOpen && rightPanelTab === 'weather'
-                ? 'bg-cyan-950 border-cyan-400 text-white shadow-[0_0_10px_rgba(0,242,254,0.3)]'
-                : 'bg-slate-900/80 hover:bg-slate-800 border-slate-800 hover:border-cyan-500/50 text-slate-300'
+                ? 'bg-slate-800 border-cyan-500/60 text-white'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
             }`}
-            title={`North Perth weather (updated ${formatUpdated(weather.updatedAt)}). Opens the weather panel.`}
+            title={`North Perth weather (updated ${formatUpdated(weather.updatedAt)}). Opens the Weather tab.`}
           >
-            <CloudSun className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0 animate-pulse" />
-            <span className="text-cyan-300 font-bold">{weather.temperatureC}°C</span>
-            <span className="text-[10px] text-slate-300 hidden xl:inline border-l border-slate-800 pl-1.5 font-medium">
-              {weather.conditionLabel}
-            </span>
-            <div className="hidden 2xl:flex items-center gap-2 text-slate-400 border-l border-slate-800 pl-2">
-              <span className="flex items-center gap-0.5">
-                <Wind className="w-3 h-3 text-slate-500" />
-                {weather.windSpeedKmh}km/h
-              </span>
-              <span className="flex items-center gap-0.5">
-                <Gauge className="w-3 h-3 text-slate-500" />
-                {weather.barometricPressureHpa}hPa
-              </span>
-            </div>
+            <CloudSun className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+            <span className="font-semibold">{weather.temperatureC}°C</span>
+            <span className="hidden xl:inline text-slate-400">{weather.conditionLabel}</span>
           </button>
         )}
 
-        {/* 2D / 3D God's Eye Globe Viewport Toggle */}
+        {/* Flat map or 3D */}
         {onToggleViewDimension && (
-          <div className="flex items-center bg-black/80 rounded border border-cyan-500/50 p-0.5 text-[10px] font-mono shadow-[0_0_12px_rgba(0,242,254,0.25)]">
-            <button
-              onClick={() => onToggleViewDimension('2d')}
-              className={`px-2 py-0.5 rounded font-bold cursor-pointer transition-colors ${
-                viewDimension === '2d'
-                  ? 'bg-cyan-500 text-black shadow-[0_0_8px_#00f2fe]'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title="Standard 2D Tactical Leaflet Map"
-            >
-              2D
-            </button>
-            <button
-              onClick={() => onToggleViewDimension('3d')}
-              className={`flex items-center gap-1 px-2 py-0.5 rounded font-bold cursor-pointer transition-colors ${
-                viewDimension === '3d'
-                  ? 'bg-cyan-500 text-black shadow-[0_0_8px_#00f2fe]'
-                  : 'text-cyan-300 hover:text-white hover:bg-slate-900'
-              }`}
-              title="Switch to 3D God's Eye Globe & Terrain View"
-            >
-              <Orbit className="w-3 h-3 text-cyan-400" />
-              <span>3D</span>
-            </button>
+          <div className="flex items-center rounded-md border border-slate-700 bg-slate-900 p-0.5" role="group" aria-label="Map view">
+            {(
+              [
+                ['2d', 'Map', 'Flat map'],
+                ['3d', '3D', '3D globe and terrain'],
+              ] as const
+            ).map(([dim, label, title]) => (
+              <button
+                key={dim}
+                onClick={() => onToggleViewDimension(dim)}
+                aria-pressed={viewDimension === dim}
+                title={title}
+                className={`flex items-center gap-1 px-2 py-0.5 rounded font-semibold cursor-pointer transition-colors ${
+                  viewDimension === dim ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {dim === '3d' && <Orbit className="w-3 h-3" />}
+                {label}
+              </button>
+            ))}
           </div>
         )}
 
-        {/* Aurora Kp + ISS (was a separate strip under the header) */}
-        {onTrackIss && (
-          <div className="hidden lg:block">
-            <SpaceWeatherBar aurora={aurora} iss={iss} onTrackIss={onTrackIss} />
-          </div>
-        )}
-
-        {/* Local Clock (Hidden on very small screens) */}
-        <div className="hidden xl:flex items-center gap-1.5 px-2 py-1 rounded bg-slate-900/90 border border-cyan-500/30 text-slate-200 text-[11px]">
-          <Clock className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="text-cyan-300 font-semibold">{timeLocal}</span>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-1">
-          {(isLeftPanelOpen || isRightPanelOpen) && onCollapseAllPanels && (
-            <button
-              onClick={onCollapseAllPanels}
-              title="Hide side panels (full map)"
-              className="hidden lg:flex p-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-400 border border-slate-800 hover:border-cyan-500/50 transition-colors min-h-[32px] min-w-[32px] items-center justify-center cursor-pointer"
-            >
-              <MapIcon className="w-3.5 h-3.5 md:w-4 md:h-4" />
-            </button>
+        {/* Everything else */}
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            title="More"
+            className={`flex items-center justify-center min-h-[32px] min-w-[32px] rounded-md border cursor-pointer transition-colors ${
+              menuOpen ? 'bg-slate-800 border-slate-600 text-white' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+            }`}
+          >
+            <MoreHorizontal className={`w-4 h-4 ${isRefreshing ? 'animate-pulse text-cyan-300' : ''}`} />
+          </button>
+          {menuOpen && (
+            <div role="menu" className="absolute right-0 top-full mt-1.5 w-60 py-1 rounded-lg bg-slate-900 border border-slate-700 shadow-2xl z-50">
+              {menuItem(<Crosshair className="w-4 h-4" />, 'Back to Listowel', onRecenter)}
+              {menuItem(<RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />, 'Refresh live data', onRefresh)}
+              {(isLeftPanelOpen || isRightPanelOpen) &&
+                onCollapseAllPanels &&
+                menuItem(<MapIcon className="w-4 h-4" />, 'Hide side panels', onCollapseAllPanels)}
+              {menuItem(
+                isKiosk ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />,
+                isKiosk ? 'Exit full screen' : 'Full screen',
+                toggleFullscreen,
+                isKiosk ? undefined : 'keeps screen on'
+              )}
+              {iss && onTrackIss && menuItem(<Satellite className="w-4 h-4" />, 'Find the space station', onTrackIss)}
+              <div className="mt-1 px-3 pt-2 pb-1 border-t border-slate-800 text-[11px] text-slate-400">
+                Northern lights: {aurora ? `Kp ${aurora.kpIndex}${auroraLikely ? ', may be visible tonight' : ', unlikely tonight'}` : 'reading unavailable'}
+              </div>
+            </div>
           )}
-          <button
-            onClick={onRecenter}
-            title="Recenter Map on Listowel"
-            className="p-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-400 border border-slate-800 hover:border-cyan-500/50 transition-colors min-h-[32px] min-w-[32px] flex items-center justify-center cursor-pointer"
-          >
-            <Crosshair className="w-3.5 h-3.5 md:w-4 md:h-4" />
-          </button>
-          <button
-            onClick={onRefresh}
-            title="Refresh Real-time Telemetry"
-            className={`p-1.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-400 border border-slate-800 hover:border-cyan-500/50 transition-colors min-h-[32px] min-w-[32px] flex items-center justify-center cursor-pointer ${
-              isRefreshing ? 'animate-spin text-cyan-400' : ''
-            }`}
-          >
-            <RefreshCw className="w-3.5 h-3.5 md:w-4 md:h-4" />
-          </button>
-          <button
-            onClick={toggleFullscreen}
-            title={isKiosk ? 'Exit Fullscreen Kiosk' : 'Enter Tactical Kiosk Mode (Screen WakeLock Active)'}
-            className={`hidden sm:flex p-1.5 rounded transition-colors min-h-[32px] min-w-[32px] items-center justify-center cursor-pointer ${
-              isKiosk
-                ? 'bg-cyan-500 text-slate-950 border border-cyan-400 shadow-[0_0_12px_#00f2fe]'
-                : 'bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-400 border border-slate-800 hover:border-cyan-500/50'
-            }`}
-          >
-            {isKiosk ? (
-              <Minimize2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
-            ) : (
-              <Maximize2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
-            )}
-          </button>
         </div>
       </div>
     </header>

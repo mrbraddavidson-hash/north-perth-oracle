@@ -27,7 +27,7 @@ export const PowerOutagesCard: React.FC<{ onFlyToCoord?: (coords: [number, numbe
       <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
         <div className="flex items-center gap-2">
           <Zap className="w-4 h-4 text-amber-400" />
-          <span className="text-xs font-bold text-white">POWER OUTAGES // HYDRO ONE</span>
+          <span className="text-xs font-bold text-white">Power outages</span>
         </div>
         <a
           href={HYDRO_ONE_OUTAGE_MAP_URL}

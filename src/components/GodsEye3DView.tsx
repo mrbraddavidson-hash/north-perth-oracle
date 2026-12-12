@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -179,6 +180,7 @@ interface GodsEye3DViewProps {
   cameras?: TrafficCamera[];
   squallTrajectory?: SquallTrajectory | null;
   earthquakes?: SeismicEvent[];
+  toolbarHost?: HTMLElement | null; // shared map-button row to put the View menu in
 }
 
 export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
@@ -197,6 +199,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
   cameras = [],
   squallTrajectory = null,
   earthquakes = [],
+  toolbarHost = null,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -213,6 +216,21 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
   const [radarFrame, setRadarFrame] = useState<number>(0);
   const [isRadarPlaying, setIsRadarPlaying] = useState<boolean>(true);
   const [isViewMenuOpen, setIsViewMenuOpen] = useState<boolean>(false);
+  const viewMenuRef = useRef<HTMLDivElement>(null);
+  // Close the View menu on an outside click or Escape
+  useEffect(() => {
+    if (!isViewMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (viewMenuRef.current && !viewMenuRef.current.contains(e.target as Node)) setIsViewMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setIsViewMenuOpen(false);
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isViewMenuOpen]);
   const [showTelemetry, setShowTelemetry] = useState<boolean>(false);
   const orbitReqRef = useRef<number | null>(null);
 
@@ -1453,107 +1471,115 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       {/* MapLibre 3D WebGL Canvas */}
       <div ref={containerRef} className="w-full h-full z-0" />
 
-      {/* GOD'S EYE 3D RECON RETICLE & RANGE RINGS */}
-      <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-10 opacity-60">
-        <div className="w-32 h-32 rounded-full border border-cyan-500/20 target-lock-ring flex items-center justify-center">
-          <div className="w-16 h-16 rounded-full border border-cyan-400/40" />
-        </div>
-        <div className="absolute w-6 h-0.5 bg-cyan-400/60" />
-        <div className="absolute h-6 w-0.5 bg-cyan-400/60" />
-      </div>
-
-      {/* VIEW MENU (camera presets + orbit) */}
-      <div className="absolute top-3 left-3 sm:left-4 z-30 font-mono text-[10px]">
-        <div className="flex items-center gap-1">
+      {/* VIEW MENU: camera presets and view options, in the shared map-button row when there is one */}
+      {(() => {
+        const toggle = (on: boolean, label: string, hint: string, onClick: () => void, icon: React.ReactNode) => (
           <button
             type="button"
-            onClick={() => setIsViewMenuOpen((o) => !o)}
-            aria-expanded={isViewMenuOpen}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-950/90 border border-cyan-500/50 text-cyan-300 hover:text-white font-bold backdrop-blur-md shadow-xl cursor-pointer"
+            role="menuitemcheckbox"
+            aria-checked={on}
+            onClick={onClick}
+            className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
           >
-            <Eye className="w-3.5 h-3.5 text-cyan-400" />
-            VIEW <span className="text-slate-500">▾</span>
+            <span className={on ? 'text-cyan-400' : 'text-slate-500'}>{icon}</span>
+            <span className="flex-1">
+              {label}
+              <span className="block text-[10px] text-slate-500">{hint}</span>
+            </span>
+            <span className={`w-7 h-4 rounded-full p-0.5 transition-colors ${on ? 'bg-cyan-500' : 'bg-slate-700'}`}>
+              <span className={`block w-3 h-3 rounded-full bg-white transition-transform ${on ? 'translate-x-3' : ''}`} />
+            </span>
           </button>
-          <button
-            type="button"
-            onClick={() => setIsOrbiting(!isOrbiting)}
-            className={`flex items-center gap-1 px-2 py-1 rounded border font-bold backdrop-blur-md cursor-pointer ${
-              isOrbiting ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-950/90 text-cyan-300 border-cyan-500/50 hover:text-white'
-            }`}
-            title="Slowly rotate the camera around the centre"
-          >
-            <RotateCw className={`w-3 h-3 ${isOrbiting ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{isOrbiting ? 'ORBITING' : 'ORBIT'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setHudOn((v) => !v)}
-            aria-pressed={hudOn}
-            className={`flex items-center gap-1 px-2 py-1 rounded border font-bold backdrop-blur-md cursor-pointer ${
-              hudOn ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-950/90 text-cyan-300 border-cyan-500/50 hover:text-white'
-            }`}
-            title="Tactical HUD: boxes and IDs on everything in view"
-          >
-            <ScanLine className="w-3 h-3" />
-            <span className="hidden sm:inline">HUD</span>
-          </button>
-          <button
-            type="button"
-            onClick={shareView}
-            className="flex items-center gap-1 px-2 py-1 rounded border font-bold backdrop-blur-md cursor-pointer bg-slate-950/90 text-cyan-300 border-cyan-500/50 hover:text-white"
-            title="Copy a link to this exact view (camera, look, layers and tracked target)"
-          >
-            <Share2 className="w-3 h-3" />
-            <span className="hidden sm:inline">SHARE</span>
-          </button>
-          {GOOGLE_MAPS_KEY && (
+        );
+        const menu = (
+          <div ref={viewMenuRef} className="relative">
             <button
               type="button"
-              onClick={() => {
-                setGoogleError(null);
-                setIsGoogle3D((v) => !v);
-              }}
-              aria-pressed={isGoogle3D}
-              className={`flex items-center gap-1 px-2 py-1 rounded border font-bold backdrop-blur-md cursor-pointer ${
-                isGoogle3D ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-950/90 text-cyan-300 border-cyan-500/50 hover:text-white'
-              }`}
-              title="Google photorealistic 3D buildings and terrain (replaces the satellite imagery; radar and drought tints are hidden under it)"
+              onClick={() => setIsViewMenuOpen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={isViewMenuOpen}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-100 text-xs shadow-xl backdrop-blur-md cursor-pointer"
+              title="Camera angle and 3D options"
             >
-              <Building2 className="w-3 h-3" />
-              <span className="hidden sm:inline">3D CITY</span>
+              <Eye className="w-3.5 h-3.5 text-cyan-400" />
+              View
+              {(isOrbiting || hudOn || isGoogle3D) && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" aria-label="options on" />}
             </button>
-          )}
-        </div>
-        {shareMsg && (
-          <div className="mt-1 inline-block px-2 py-1 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-200" role="status">
-            {shareMsg}
-          </div>
-        )}
-        {isViewMenuOpen && (
-          <div className="mt-1 w-44 rounded bg-slate-950/95 border border-cyan-500/50 backdrop-blur-md shadow-2xl overflow-hidden">
-            {(
-              [
-                ['north-perth', 'Listowel 3D'],
-                ['theater', 'Regional'],
-                ['high-orbit', 'Orbital globe'],
-                ['top-down', 'Top down'],
-              ] as const
-            ).map(([target, label]) => (
-              <button
-                key={target}
-                type="button"
-                onClick={() => {
-                  flyToPreset(target);
-                  setIsViewMenuOpen(false);
-                }}
-                className="block w-full text-left px-3 py-1.5 text-slate-300 hover:bg-cyan-950 hover:text-white cursor-pointer"
+            {isViewMenuOpen && (
+              <div
+                role="menu"
+                className="absolute left-0 bottom-full mb-1.5 sm:bottom-auto sm:top-full sm:mt-1.5 sm:mb-0 w-64 py-1 rounded-lg bg-slate-900 border border-slate-700 shadow-2xl z-50"
               >
-                {label}
-              </button>
-            ))}
+                <div className="px-3 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-slate-500">Go to</div>
+                <div className="grid grid-cols-2 gap-1 px-2 pb-2">
+                  {(
+                    [
+                      ['north-perth', 'Listowel'],
+                      ['theater', 'Region'],
+                      ['high-orbit', 'Whole globe'],
+                      ['top-down', 'From above'],
+                    ] as const
+                  ).map(([target, label]) => (
+                    <button
+                      key={target}
+                      type="button"
+                      onClick={() => {
+                        flyToPreset(target);
+                        setIsViewMenuOpen(false);
+                      }}
+                      className="px-2 py-1.5 rounded-md bg-slate-800/70 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="border-t border-slate-800 py-1">
+                  {toggle(isOrbiting, 'Slowly rotate', 'Turns the camera around the centre', () => setIsOrbiting(!isOrbiting), <RotateCw className="w-4 h-4" />)}
+                  {toggle(hudOn, 'Label everything', 'Boxes and names on planes, ships and more', () => setHudOn((v) => !v), <ScanLine className="w-4 h-4" />)}
+                  {GOOGLE_MAPS_KEY &&
+                    toggle(
+                      isGoogle3D,
+                      '3D buildings',
+                      'Google photo-real 3D (hides radar tints)',
+                      () => {
+                        setGoogleError(null);
+                        setIsGoogle3D((v) => !v);
+                      },
+                      <Building2 className="w-4 h-4" />
+                    )}
+                </div>
+                <div className="border-t border-slate-800 pt-1">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      shareView();
+                      setIsViewMenuOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4 text-slate-500" />
+                    Copy a link to this view
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        );
+        return toolbarHost ? (
+          createPortal(menu, toolbarHost)
+        ) : (
+          <div className="absolute top-3 left-3 sm:left-4 z-30">{menu}</div>
+        );
+      })()}
+      {shareMsg && (
+        <div
+          className="absolute top-14 left-3 sm:left-4 z-30 px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-xs"
+          role="status"
+        >
+          {shareMsg}
+        </div>
+      )}
 
       {/* TACTICAL HUD (canvas over the map) */}
       {hudOn && <TacticalHud map={mapInst} contacts={contacts} trackedKey={trackKey} mono={opticMode !== 'normal'} />}

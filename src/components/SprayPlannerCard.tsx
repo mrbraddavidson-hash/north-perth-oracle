@@ -42,7 +42,7 @@ export const SprayPlannerCard: React.FC = () => {
       <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
         <span className="flex items-center gap-1.5 text-xs font-bold text-white">
           <CalendarClock className="w-3.5 h-3.5 text-emerald-400" />
-          SPRAY WINDOWS // NEXT 48 H
+          Spray windows, next 48 h
         </span>
       </div>
 

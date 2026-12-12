@@ -103,7 +103,7 @@ export const SchoolBusCard: React.FC = () => {
       <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
         <div className="flex items-center gap-2">
           <Bus className="w-4 h-4 text-yellow-400" />
-          <span className="text-xs font-bold text-white">SCHOOL BUSES // HURON-PERTH</span>
+          <span className="text-xs font-bold text-white">School buses</span>
         </div>
         <a
           href={HPSTS_ALERTS_URL}

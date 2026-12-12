@@ -19,7 +19,7 @@ export const ColdStressCard: React.FC<{ tempC: number; windKmh: number; updatedA
       <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
         <span className="flex items-center gap-1.5 text-xs font-bold text-white">
           <Snowflake className="w-3.5 h-3.5 text-blue-300" />
-          LIVESTOCK COLD STRESS
+          Livestock cold stress
         </span>
         <span className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider text-right ${BADGE[c.level]}`}>
           {c.label}

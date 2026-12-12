@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { HeaderHUD } from './components/HeaderHUD';
+import { HeaderHUD, RightPanelTab } from './components/HeaderHUD';
 import { LayerControlPanel } from './components/LayerControlPanel';
 import { RightIntelPanel } from './components/RightIntelPanel';
 import { MapView } from './components/Map';
 import { GodsEye3DView } from './components/GodsEye3DView';
-import { AgriFuelModal } from './components/AgriFuelModal';
 import { MunicipalRoadsModal } from './components/MunicipalRoadsModal';
 import { DroughtLegend } from './components/DroughtLegend';
 import {
@@ -30,7 +29,7 @@ import {
   SeismicEvent,
 } from './services/hazards';
 import { fetchLiveMilitaryFlights, MilitaryFlight } from './services/godseye';
-import { Layers, Activity, Sprout, CloudSun, Construction } from 'lucide-react';
+import { Layers, Sprout, Construction } from 'lucide-react';
 import { readSharedView } from './services/shareLink';
 
 // A shared link (#view=3d&cam=…&layers=…) opens with the sender's view, layers and sensor look
@@ -64,8 +63,10 @@ const initialLayers = (): ActiveLayers => {
   return Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((k) => [k, shared.includes(k as keyof ActiveLayers)])) as unknown as ActiveLayers;
 };
 
+const MAP_BUTTON =
+  'items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-100 text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer flex';
+
 export function App() {
-  const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
   const [viewDimension, setViewDimension] = useState<'2d' | '3d'>(SHARED_VIEW?.view ?? '3d');
@@ -73,7 +74,9 @@ export function App() {
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState<boolean>(false);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState<boolean>(true);
-  const [rightPanelTab, setRightPanelTab] = useState<'agri' | 'markets' | 'weather' | 'hubs'>('agri');
+  const [rightPanelTab, setRightPanelTab] = useState<RightPanelTab>('weather');
+  // Where the 3D view puts its View menu, so all map buttons sit in one row
+  const [mapToolbarEl, setMapToolbarEl] = useState<HTMLDivElement | null>(null);
 
   // Trigger map canvas resize recalculation when panels open or close
   useEffect(() => {
@@ -186,13 +189,20 @@ export function App() {
 
   const activeLayersCount = Object.values(layers).filter(Boolean).length;
 
+  // Open a sidebar tab: the desktop sidebar, or the bottom drawer on phones and tablets
+  const openPanelTab = (tab: RightPanelTab) => {
+    setRightPanelTab(tab);
+    if (window.innerWidth < 1024) setMobileDrawer('intel');
+    else setIsRightPanelOpen(true);
+  };
+
   const criticalAlert = useMemo(() => {
     const ornge = flights.find((f) => f.callsign.includes('ORNGE') || f.callsign.includes('MEDEVAC'));
     if (ornge && ornge.distanceKmToListowel < 25) {
-      return `ORNGE AIRCRAFT NEARBY // ${ornge.distanceKmToListowel}KM`;
+      return `Ornge air ambulance ${ornge.distanceKmToListowel} km away`;
     }
     if (weather && weather.windGustsKmh >= 60) {
-      return `HIGH WIND GUSTS: ${weather.windGustsKmh} KM/H`;
+      return `Wind gusts ${weather.windGustsKmh} km/h`;
     }
     return null;
   }, [flights, weather]);
@@ -327,17 +337,7 @@ export function App() {
       />
 
 
-      {/* Agri & Fuel Intel Modal */}
       <MunicipalRoadsModal isOpen={isRoadsModalOpen} onClose={closeRoadsModal} />
-
-      <AgriFuelModal
-        isOpen={isAgriModalOpen}
-        onClose={() => setIsAgriModalOpen(false)}
-        weather={weather}
-        weatherLoading={!weatherChecked}
-        isDroughtLayerActive={Boolean(layers.drought)}
-        onToggleDroughtLayer={() => handleToggleLayer('drought')}
-      />
 
       {/* Main Workspace */}
       <div className="flex-1 flex overflow-hidden relative">
@@ -355,6 +355,7 @@ export function App() {
               camCount={cameras.length}
               opticMode={opticMode}
               onChangeOpticMode={setOpticMode}
+              onApplyPreset={handleApplyPreset}
               onClose={() => setIsLeftPanelOpen(false)}
             />
           </div>
@@ -379,6 +380,7 @@ export function App() {
               cameras={cameras}
               squallTrajectory={squallTrajectory}
               earthquakes={earthquakes}
+              toolbarHost={mapToolbarEl}
             />
           ) : (
             <MapView
@@ -391,7 +393,6 @@ export function App() {
               squallTrajectory={squallTrajectory}
               iss={iss}
               earthquakes={earthquakes}
-              onApplyPreset={handleApplyPreset}
               vessels={vessels}
               opticMode={opticMode}
               onChangeOpticMode={setOpticMode}
@@ -410,70 +411,38 @@ export function App() {
             </div>
           )}
 
-          {/* Quick Floating Toggles (Desktop & Mobile) */}
-          <div className="absolute bottom-3 sm:bottom-auto sm:top-14 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-            {/* Left Buttons: Layers + Agri Modal Trigger */}
-            <div className="flex items-center gap-2 pointer-events-auto">
+          {/* Map buttons: one row (top-left on larger screens, along the bottom on phones) */}
+          <div className="absolute bottom-3 sm:bottom-auto sm:top-3 left-3 right-3 z-30 flex items-center gap-2 pointer-events-none">
+            <div className="flex items-center gap-1.5 pointer-events-auto">
               {!isLeftPanelOpen && (
                 <button
                   onClick={() => {
-                    if (window.innerWidth < 1024) {
-                      setMobileDrawer('layers');
-                    } else {
-                      setIsLeftPanelOpen(true);
-                    }
+                    if (window.innerWidth < 1024) setMobileDrawer('layers');
+                    else setIsLeftPanelOpen(true);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-cyan-500/50 text-cyan-300 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer"
-                  title="Open Map Layers Control"
+                  className={MAP_BUTTON}
+                  title="Choose what the map shows"
                 >
                   <Layers className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>LAYERS</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                  Layers
                 </button>
               )}
-
-              <button
-                onClick={() => setIsAgriModalOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer"
-                title="Open Delta-T Spraying Window & Grain Bids"
-              >
+              <button onClick={() => openPanelTab('farm')} className={MAP_BUTTON} title="Spray window, soil, livestock and crop news">
                 <Sprout className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Delta-T / Agri</span>
-                <span className="sm:hidden">Agri</span>
+                Farm
               </button>
-
               <button
                 onClick={() => setIsRoadsModalOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-950/90 hover:bg-amber-900 border border-amber-500/50 text-amber-300 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer"
-                title="Municipal road closures, load restrictions & cams (Municipal511)"
+                className={MAP_BUTTON}
+                title="Road closures, load limits and road cameras in North Perth"
               >
                 <Construction className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden sm:inline">Municipal Roads</span>
-                <span className="sm:hidden">Roads</span>
+                Roads
               </button>
+              {/* The 3D view puts its View menu here */}
+              <div ref={setMapToolbarEl} className="contents" />
             </div>
 
-            {/* Right Buttons: Floating Weather & Sitrep Trigger */}
-            <div className="pointer-events-auto">
-              {/* Always shown below lg (desktop panel is hidden there); on desktop only when the panel is closed */}
-              <button
-                  onClick={() => {
-                    setRightPanelTab('weather');
-                    if (window.innerWidth < 1024) {
-                      setMobileDrawer('intel');
-                    } else {
-                      setIsRightPanelOpen(true);
-                    }
-                  }}
-                  className={`${isRightPanelOpen ? 'flex lg:hidden' : 'flex'} items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-cyan-500/50 text-slate-200 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer`}
-                  title="Open Live Weather & Telemetry Sidebar"
-                >
-                  <CloudSun className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-                  <span className="text-cyan-300 font-bold">{weather?.temperatureC ?? '--'}°C</span>
-                  <span className="text-slate-400 text-[11px] hidden sm:inline">{weather?.conditionLabel ?? 'Weather'}</span>
-                  <span className="hidden sm:inline text-[10px] text-cyan-400 font-bold">◀ INTEL</span>
-                </button>
-            </div>
           </div>
         </main>
 
@@ -488,7 +457,6 @@ export function App() {
               earthquakes={earthquakes}
               selectedFlight={selectedFlight}
               onSelectFlight={handleSelectFlight}
-              onOpenAgriModal={() => setIsAgriModalOpen(true)}
               vessels={vessels}
               selectedVessel={selectedVessel}
               onSelectVessel={handleSelectVessel}
@@ -517,8 +485,12 @@ export function App() {
                   vesselCount={vessels.length}
                   milFlightCount={milFlights.length}
               camCount={cameras.length}
-              opticMode={opticMode}
-              onChangeOpticMode={setOpticMode}
+                  opticMode={opticMode}
+                  onChangeOpticMode={setOpticMode}
+                  onApplyPreset={(p) => {
+                    handleApplyPreset(p);
+                    setMobileDrawer('none');
+                  }}
                   onClose={() => setMobileDrawer('none')}
                 />
               </div>
@@ -540,10 +512,6 @@ export function App() {
                   earthquakes={earthquakes}
                   selectedFlight={selectedFlight}
                   onSelectFlight={handleSelectFlight}
-                  onOpenAgriModal={() => {
-                    setMobileDrawer('none');
-                    setIsAgriModalOpen(true);
-                  }}
                   vessels={vessels}
                   selectedVessel={selectedVessel}
                   onSelectVessel={handleSelectVessel}

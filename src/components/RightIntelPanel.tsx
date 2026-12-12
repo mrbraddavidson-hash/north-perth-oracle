@@ -69,7 +69,9 @@ import {
   AgriHubLocation,
 } from '../services/agri';
 
-export type RightPanelTab = 'agri' | 'markets' | 'weather' | 'hubs';
+export type { RightPanelTab } from './HeaderHUD';
+import type { RightPanelTab } from './HeaderHUD';
+import { SPRAY_LABEL } from './HeaderHUD';
 
 interface RightIntelPanelProps {
   weather: WeatherTelemetry | null;
@@ -78,7 +80,6 @@ interface RightIntelPanelProps {
   flights: FlightData[];
   selectedFlight: FlightData | null;
   onSelectFlight: (flight: FlightData | null) => void;
-  onOpenAgriModal?: () => void;
   vessels?: any[];
   selectedVessel?: any | null;
   onSelectVessel?: (vessel: any | null) => void;
@@ -92,12 +93,25 @@ interface RightIntelPanelProps {
   onToggleDroughtLayer?: () => void;
 }
 
+// A closed-by-default section for less-used cards
+const MoreSection: React.FC<{ label: string; detail: string; children: React.ReactNode }> = ({ label, detail, children }) => (
+  <details className="group rounded-md border border-slate-800 bg-slate-950/60">
+    <summary className="flex items-center gap-2 px-3 py-2.5 cursor-pointer list-none select-none hover:bg-slate-900 rounded-md [&::-webkit-details-marker]:hidden">
+      <ChevronRight className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-90" />
+      <span className="flex-1">
+        <span className="block text-xs font-semibold text-slate-200">{label}</span>
+        <span className="block text-[10px] text-slate-500">{detail}</span>
+      </span>
+    </summary>
+    <div className="space-y-3 p-3 pt-1">{children}</div>
+  </details>
+);
+
 export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
   weather,
   weatherLoading = false,
   riverGauges,
   flights,
-  onOpenAgriModal,
   onClose,
   activeTab: controlledTab,
   onChangeTab,
@@ -105,7 +119,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
   isDroughtLayerActive = false,
   onToggleDroughtLayer,
 }) => {
-  const [internalTab, setInternalTab] = useState<RightPanelTab>('agri');
+  const [internalTab, setInternalTab] = useState<RightPanelTab>('weather');
   const currentTab = controlledTab ?? internalTab;
   const setTab = (t: RightPanelTab) => {
     if (onChangeTab) onChangeTab(t);
@@ -221,83 +235,46 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
 
   return (
     <aside className="w-80 sm:w-96 flex-shrink-0 flex flex-col bg-slate-950/95 border-l border-emerald-500/25 backdrop-blur-md overflow-hidden z-20 shadow-2xl">
-      {/* Header with Title and Close Button */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-emerald-500/20 bg-slate-950">
-        <div className="flex items-center gap-2">
-          <Sprout className="w-4 h-4 text-emerald-400" />
-          <span className="font-tactical text-xs font-bold text-emerald-400 tracking-wider">
-            AGRI-OPERATIONS // PERTH COUNTY
-          </span>
-        </div>
+      {/* Tabs (and close) */}
+      <div className="flex items-stretch border-b border-slate-800 bg-slate-950 text-xs" role="tablist">
+        {(
+          [
+            ['weather', 'Weather', <CloudSun key="i" className="w-3.5 h-3.5 text-cyan-400" />],
+            ['farm', 'Farm', <Sprout key="i" className="w-3.5 h-3.5 text-emerald-400" />],
+            ['prices', 'Prices', <Wheat key="i" className="w-3.5 h-3.5 text-amber-400" />],
+          ] as [RightPanelTab, string, React.ReactNode][]
+        ).map(([tab, label, icon]) => (
+          <button
+            key={tab}
+            role="tab"
+            aria-selected={currentTab === tab}
+            onClick={() => setTab(tab)}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 font-semibold border-b-2 transition-colors cursor-pointer ${
+              currentTab === tab ? 'border-cyan-400 text-white' : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            {icon}
+            {label}
+          </button>
+        ))}
         {onClose && (
           <button
             onClick={onClose}
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 cursor-pointer text-[9px] font-mono transition-colors"
-            title="Collapse Sidebar"
+            className="px-3 text-slate-400 hover:text-white hover:bg-slate-900 cursor-pointer transition-colors"
+            title="Close"
+            aria-label="Close side panel"
           >
-            <span>HIDE</span>
-            <X className="w-3 h-3" />
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center border-b border-emerald-500/20 bg-slate-900/60 font-tactical text-[10px]">
-        <button
-          onClick={() => setTab('agri')}
-          className={`flex-1 flex items-center justify-center gap-1 py-2 font-semibold tracking-wider transition-colors border-b-2 cursor-pointer ${
-            currentTab === 'agri'
-              ? 'border-emerald-400 text-emerald-300 bg-slate-900/90 shadow-[inset_0_-2px_6px_rgba(16,185,129,0.2)]'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Sprout className="w-3.5 h-3.5 text-emerald-400" />
-          AGRI & SOIL
-        </button>
-
-        <button
-          onClick={() => setTab('markets')}
-          className={`flex-1 flex items-center justify-center gap-1 py-2 font-semibold tracking-wider transition-colors border-b-2 cursor-pointer ${
-            currentTab === 'markets'
-              ? 'border-amber-400 text-amber-300 bg-slate-900/90 shadow-[inset_0_-2px_6px_rgba(245,158,11,0.2)]'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Wheat className="w-3.5 h-3.5 text-amber-400" />
-          GRAIN BIDS
-        </button>
-
-        <button
-          onClick={() => setTab('weather')}
-          className={`flex-1 flex items-center justify-center gap-1 py-2 font-semibold tracking-wider transition-colors border-b-2 cursor-pointer ${
-            currentTab === 'weather'
-              ? 'border-cyan-400 text-cyan-300 bg-slate-900/90 shadow-[inset_0_-2px_6px_rgba(6,182,212,0.2)]'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <CloudSun className="w-3.5 h-3.5 text-cyan-400" />
-          WEATHER
-        </button>
-
-        <button
-          onClick={() => setTab('hubs')}
-          className={`flex-1 flex items-center justify-center gap-1 py-2 font-semibold tracking-wider transition-colors border-b-2 cursor-pointer ${
-            currentTab === 'hubs'
-              ? 'border-indigo-400 text-indigo-300 bg-slate-900/90 shadow-[inset_0_-2px_6px_rgba(99,102,241,0.2)]'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Building2 className="w-3.5 h-3.5 text-indigo-400" />
-          AG HUBS
-        </button>
-      </div>
-
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 font-mono text-xs">
+      <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
         {/* ========================================================================= */}
         {/* TAB 1: AGRI & SOIL (SPRAY, SOIL PHYSICS, DAIRY HEAT STRESS, CHU) */}
         {/* ========================================================================= */}
-        {currentTab === 'agri' && (
+        {currentTab === 'farm' && (
           <div className="space-y-3">
             {sprayInfo && dairyStress ? (
             <>
@@ -306,7 +283,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <Wind className="w-3.5 h-3.5 text-emerald-400" />
-                  DELTA-T SPRAY WINDOW
+                  Spray conditions
                 </span>
                 <span
                   className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${
@@ -317,13 +294,13 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                       : 'bg-amber-950/90 text-amber-300 border-amber-500'
                   }`}
                 >
-                  {sprayInfo.status.replace('_', ' ')}
+                  {SPRAY_LABEL[sprayInfo.status]}
                 </span>
               </div>
 
               <div className="flex items-center justify-between bg-slate-950/70 p-2 rounded border border-slate-800">
                 <div>
-                  <div className="text-[10px] text-slate-400">WET-BULB DEPRESSION (ΔT)</div>
+                  <div className="text-[10px] text-slate-400">Delta-T</div>
                   <div className="text-xl font-bold font-mono text-emerald-400">
                     {sprayInfo.deltaTCelsius}°C
                   </div>
@@ -336,7 +313,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     Humidity: <span className="text-white font-bold">{rh}%</span>
                   </div>
                   <div className="text-slate-300">
-                    Ambient: <span className="text-white font-bold">{temp}°C</span>
+                    Air: <span className="text-white font-bold">{temp}°C</span>
                   </div>
                 </div>
               </div>
@@ -358,7 +335,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <Beef className="w-3.5 h-3.5 text-blue-400" />
-                  DAIRY & LIVESTOCK THI
+                  Livestock heat stress
                 </span>
                 <span
                   className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${
@@ -369,17 +346,17 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                       : 'bg-rose-950/90 text-rose-300 border-rose-500 animate-pulse'
                   }`}
                 >
-                  THI {dairyStress.thi} // {dairyStress.label}
+                  THI {dairyStress.thi} · {dairyStress.label}
                 </span>
               </div>
 
               <div className="text-[10px] space-y-1 bg-slate-950/60 p-2 rounded border border-slate-800">
                 <div className="text-slate-200">
-                  <span className="text-blue-300 font-semibold">Milk Yield Impact:</span>{' '}
+                  <span className="text-blue-300 font-semibold">Milk yield:</span>{' '}
                   {dairyStress.milkYieldImpact}
                 </div>
                 <div className="text-slate-300 text-[9px] leading-relaxed">
-                  <span className="text-slate-400 font-semibold">Barn Protocol:</span>{' '}
+                  <span className="text-slate-400 font-semibold">In the barn:</span>{' '}
                   {dairyStress.barnVentilationAdvice}
                 </div>
               </div>
@@ -391,41 +368,47 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
             ) : (
               <div className="p-3 rounded bg-slate-900/90 border border-slate-700 text-[10px] text-slate-400">
                 {weatherLoading
-                  ? 'LOADING LIVE WEATHER…'
-                  : 'LIVE WEATHER FEED UNAVAILABLE // Delta-T spray window and dairy THI are paused until live readings return.'}
+                  ? 'Loading live weather…'
+                  : 'Live weather is unavailable right now, so spray and livestock advice is paused until readings return.'}
               </div>
             )}
 
+            {/* 3b. Rain totals: last 7 / 30 days and the coming week */}
+            <RainfallCard />
+
+            {/* 6. Open-air fire ban status (North Perth notices) */}
+            <BurnStatusCard />
+            <MoreSection label="More farm info" detail="Soil, heat units, drought map, crop news, ag businesses">
             {/* 3. Soil Physics & Moisture Telemetry */}
             <div className="p-3 rounded bg-slate-900/90 border border-amber-500/40 shadow-sm space-y-2">
               <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <Thermometer className="w-3.5 h-3.5 text-amber-400" />
-                  SEEDBED & SOIL PHYSICS
+                  Soil temperature and moisture
                 </span>
-                <span className="text-[9px] text-amber-400 font-mono">LISTOWEL / ELMA</span>
+                <span className="text-[9px] text-amber-400">Listowel area</span>
               </div>
 
               {soil ? (
                 <div className="space-y-2">
                   <div className="grid grid-cols-3 gap-1.5 text-center">
                     <div className="bg-slate-950/80 p-1.5 rounded border border-slate-800">
-                      <div className="text-[9px] text-slate-400">SURFACE (0cm)</div>
+                      <div className="text-[9px] text-slate-400">Surface</div>
                       <div className="text-sm font-bold text-amber-300">{soil.soilTemp0cm}°C</div>
                     </div>
                     <div className="bg-slate-950/80 p-1.5 rounded border border-emerald-500/40">
-                      <div className="text-[9px] text-emerald-400 font-semibold">SEEDBED (6cm)</div>
+                      <div className="text-[9px] text-emerald-400 font-semibold">Seedbed (6 cm)</div>
                       <div className="text-sm font-bold text-emerald-300">{soil.soilTemp6cm}°C</div>
                     </div>
                     <div className="bg-slate-950/80 p-1.5 rounded border border-slate-800">
-                      <div className="text-[9px] text-slate-400">ROOTS (18cm)</div>
+                      <div className="text-[9px] text-slate-400">Roots (18 cm)</div>
                       <div className="text-sm font-bold text-amber-300">{soil.soilTemp18cm}°C</div>
                     </div>
                   </div>
 
                   <div className="bg-slate-950/80 p-2 rounded border border-slate-800 space-y-1.5 text-[10px]">
                     <div className="flex items-center justify-between text-slate-300">
-                      <span>Topsoil Moisture (0-1cm):</span>
+                      <span>Topsoil moisture (0–1 cm)</span>
                       <span className="font-bold text-white">{soil.soilMoisture0to1cm}% vol</span>
                     </div>
                     <div className="w-full bg-slate-800 rounded-full h-1.5">
@@ -436,7 +419,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between text-slate-300 pt-1">
-                      <span>Seedbed Moisture (1-3cm):</span>
+                      <span>Seedbed moisture (1–3 cm)</span>
                       <span className="font-bold text-emerald-400">{soil.soilMoisture1to3cm}% vol</span>
                     </div>
                     <div className="w-full bg-slate-800 rounded-full h-1.5">
@@ -455,36 +438,33 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                 </div>
               ) : (
                 <div className="text-center py-2 text-slate-500 text-[10px] animate-pulse">
-                  Querying Open-Meteo Perth soil probes...
+                  Loading soil readings…
                 </div>
               )}
             </div>
-
-            {/* 3b. Rain totals: last 7 / 30 days and the coming week */}
-            <RainfallCard />
 
             {/* 4. Ontario Crop Heat Units (CHU) */}
             <div className="p-3 rounded bg-slate-900/90 border border-emerald-500/40 shadow-sm space-y-2">
               <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <Sun className="w-3.5 h-3.5 text-yellow-400" />
-                  ONTARIO CROP HEAT UNITS (CHU)
+                  Crop heat units (CHU)
                 </span>
-                <span className="text-[9px] text-emerald-400 font-bold">2,850 TARGET</span>
+                <span className="text-[9px] text-emerald-400 font-bold">Target 2,850</span>
               </div>
 
               {chuData ? (
                 <div className="space-y-2 text-[10px]">
                   <div className="flex items-center justify-between bg-slate-950/70 p-2 rounded border border-slate-800">
                     <div>
-                      <div className="text-[9px] text-slate-400">ACCUMULATED CHU</div>
+                      <div className="text-[9px] text-slate-400">So far this season</div>
                       <div className="text-lg font-bold text-yellow-400">
                         {chuData.accumulatedChu}{' '}
                         <span className="text-[10px] text-slate-400 font-normal">/ 2,850</span>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[9px] text-slate-400">MATURITY</div>
+                      <div className="text-[9px] text-slate-400">Toward maturity</div>
                       <div className="text-lg font-bold text-emerald-400">
                         {chuData.percentMaturity}%
                       </div>
@@ -506,7 +486,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                 </div>
               ) : (
                 <div className="text-center py-2 text-slate-500 text-[10px] animate-pulse">
-                  Calculating regional CHU thermal history...
+                  Working out heat units…
                 </div>
               )}
             </div>
@@ -514,8 +494,8 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
             {/* 5. AAFC Canadian Drought Monitor Toggle */}
             <div className="p-2.5 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between">
               <div className="text-[10px]">
-                <div className="text-white font-semibold">AAFC Drought Monitor Overlay</div>
-                <div className="text-slate-400 text-[9px]">Agriculture Canada soil deficit map</div>
+                <div className="text-white font-semibold">Drought map</div>
+                <div className="text-slate-400 text-[9px]">Show Agriculture Canada's drought monitor on the map</div>
                 {droughtMapDate && (
                   <div className="text-slate-500 text-[9px] font-mono">
                     Latest map: {droughtMapDate.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
@@ -531,26 +511,65 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                       : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
                   }`}
                 >
-                  {isDroughtLayerActive ? 'ACTIVE' : 'ENABLE'}
+                  {isDroughtLayerActive ? 'On' : 'Show'}
                 </button>
               )}
             </div>
 
-            {/* 6. Open-air fire ban status (North Perth notices) */}
-            <BurnStatusCard />
             {/* 7. Ontario Field Crop News */}
             <CropNewsCard />
+              <div className="space-y-2.5">
+                <div className="text-[11px] font-semibold text-slate-200 px-1">Ag businesses near North Perth</div>
+            <div className="text-[10px] text-slate-400 px-1">
+              Elevators, feed mills, livestock auction and agronomy in and around North Perth, from public business
+              listings. Call ahead to confirm hours and services.
+              <span className="block text-[9px] text-slate-500 font-mono mt-0.5">Listings checked Nov 28, 2026</span>
+            </div>
+
+            {NORTH_PERTH_AGRI_HUBS.map((hub) => (
+              <div
+                key={hub.id}
+                className="p-2.5 rounded bg-slate-900/90 border border-slate-800 hover:border-emerald-500/50 transition-colors space-y-1.5"
+              >
+                <div className="flex items-start justify-between gap-1">
+                  <div>
+                    <div className="text-white font-bold text-[11px]">{hub.name}</div>
+                    <div className="text-[9px] text-emerald-400 font-mono">
+                      {hub.category.replace('_', ' ').toLowerCase()} · {hub.town}
+                    </div>
+                  </div>
+                  {onFlyToCoord && (
+                    <button
+                      onClick={() => onFlyToCoord([hub.lat, hub.lng], 14)}
+                      className="px-2 py-0.5 rounded bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold cursor-pointer transition-colors"
+                      title="Zoom to location on map"
+                    >
+                      Show on map
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[9px] text-slate-300 leading-relaxed">{hub.description}</p>
+
+                <div className="pt-1 border-t border-slate-800/80 text-[9px] text-slate-400 font-mono">
+                  {hub.address}
+                  {hub.approximatePin && ' · pin approximate'}
+                </div>
+              </div>
+            ))}
+              </div>
+            </MoreSection>
           </div>
         )}
 
         {/* ========================================================================= */}
         {/* TAB 2: GRAIN MARKETS & LOCAL ELEVATOR CASH BIDS */}
         {/* ========================================================================= */}
-        {currentTab === 'markets' && (
+        {currentTab === 'prices' && (
           <div className="space-y-3">
             {/* Currency FX Benchmark */}
             <div className="flex items-center justify-between p-2 rounded bg-slate-900/80 border border-slate-800 text-[10px]">
-              <span className="text-slate-400">USD/CAD (YAHOO FINANCE):</span>
+              <span className="text-slate-400">US dollar</span>
               <span className="font-bold text-emerald-400 font-mono">
                 {usdCadRate !== null ? `1 USD = $${usdCadRate.toFixed(4)} CAD` : 'unavailable'}
                 {(fxTime ?? agriUpdated.fx) && (
@@ -566,9 +585,9 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <Scale className="w-3.5 h-3.5 text-amber-400" />
-                  CASH PRICE CALCULATOR
+                  Cash price calculator
                 </span>
-                <span className="text-[9px] text-amber-300 font-mono">CAD / BU & TONNE</span>
+                <span className="text-[9px] text-amber-300">CAD per bushel and tonne</span>
               </div>
 
               {/* Crop Selector */}
@@ -579,7 +598,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     selectedCrop === 'corn' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  CORN
+                  Corn
                 </button>
                 <button
                   onClick={() => setSelectedCrop('soy')}
@@ -587,7 +606,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     selectedCrop === 'soy' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  SOYBEANS
+                  Soybeans
                 </button>
                 <button
                   onClick={() => setSelectedCrop('wheat')}
@@ -595,14 +614,14 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     selectedCrop === 'wheat' ? 'bg-yellow-500 text-slate-950' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  SRW WHEAT
+                  Wheat (SRW)
                 </button>
               </div>
 
               {/* Basis: the user's own elevator's posted basis (no public feed has it) */}
               <div className="space-y-1">
-                <label htmlFor={basisInputId} className="text-[9px] text-slate-400 uppercase tracking-wider">
-                  Your elevator's basis (CAD $/bu over CBOT):
+                <label htmlFor={basisInputId} className="text-[10px] text-slate-400">
+                  Your elevator's basis (CAD $/bu)
                 </label>
                 <input
                   id={basisInputId}
@@ -619,19 +638,19 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               {/* Price Calculation Output */}
               <div className="p-2.5 rounded bg-slate-950/90 border border-emerald-500/30 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400">CBOT Futures (USD):</span>
+                  <span className="text-[10px] text-slate-400">Futures (USD)</span>
                   <span className="font-bold text-white font-mono">
                     {activeCbotPrice !== null ? `$${activeCbotPrice.toFixed(2)} / bu` : 'unavailable'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400">Your Basis (CAD):</span>
+                  <span className="text-[10px] text-slate-400">Your basis (CAD)</span>
                   <span className="font-bold text-amber-300 font-mono">
                     {activeBasis !== null ? `${activeBasis >= 0 ? '+' : '-'}$${Math.abs(activeBasis).toFixed(2)} / bu` : 'not entered'}
                   </span>
                 </div>
                 <div className="border-t border-slate-800 pt-1.5 flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-400">EST. CASH PRICE:</span>
+                  <span className="text-xs font-bold text-emerald-400">Est. cash price</span>
                   {cashPricing ? (
                     <div className="text-right">
                       <span className="text-base font-bold text-emerald-300 font-mono">
@@ -653,7 +672,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               {/* Quick Field Revenue Estimator */}
               <div className="p-2 rounded bg-slate-950/70 border border-slate-800 space-y-1.5 text-[10px]">
                 <div className="flex items-center justify-between font-bold text-slate-300">
-                  <span>Field Revenue Estimator</span>
+                  <span>Field revenue estimate</span>
                   <span className="text-emerald-400 font-mono">
                     {estimatedRevenueCad !== null ? `$${estimatedRevenueCad.toLocaleString()} CAD` : '-'}
                   </span>
@@ -669,7 +688,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-slate-400">Est. Yield (bu/ac):</label>
+                    <label className="text-slate-400">Yield (bu/ac):</label>
                     <input
                       type="number"
                       value={fieldYield}
@@ -691,9 +710,9 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
                   <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                  CBOT / CME AGRICULTURAL FUTURES
+                  Futures prices
                 </span>
-                <span className="text-[9px] text-slate-400">DELAYED ~10 MIN</span>
+                <span className="text-[9px] text-slate-400">Delayed ~10 min</span>
               </div>
 
               <div className="space-y-1.5">
@@ -730,7 +749,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   ))
                 ) : (
                   <div className="text-center py-2 text-slate-500 text-[10px]">
-                    Updating CME agricultural futures...
+                    Loading prices…
                   </div>
                 )}
               </div>
@@ -800,11 +819,12 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
             {/* Hydro One outages around North Perth */}
             <PowerOutagesCard onFlyToCoord={onFlyToCoord} />
 
-            {/* Environment Canada air quality (smoke, ozone, particles) */}
-            <AirQualityCard />
-
             {/* North Perth road, water and construction notices */}
             <MunicipalNoticesCard />
+
+            <MoreSection label="More local info" detail="Air quality, river levels and flood messages">
+            {/* Environment Canada air quality (smoke, ozone, particles) */}
+            <AirQualityCard />
 
             {/* Maitland Valley Watershed & Tile Drainage Gauge */}
             <div className="p-3 rounded bg-slate-900/90 border border-cyan-500/40 shadow-sm space-y-2">
@@ -813,7 +833,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               {/* Water Levels for drainage monitoring */}
               <div className="space-y-1.5 pt-1.5 border-t border-slate-800/80 text-[10px]">
                 <div className="text-slate-400 font-semibold text-[9px] uppercase tracking-wider">
-                  FIELD RUNOFF & GAUGES
+                  River levels
                 </div>
                 {riverGauges.map((g) => (
                   <div key={g.stationId} className="flex items-center justify-between p-1.5 rounded bg-slate-950/60 border border-slate-800">
@@ -828,53 +848,10 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                 ))}
               </div>
             </div>
+            </MoreSection>
           </div>
         )}
 
-        {/* ========================================================================= */}
-        {/* TAB 4: NORTH PERTH AGRI HUBS & INFRASTRUCTURE */}
-        {/* ========================================================================= */}
-        {currentTab === 'hubs' && (
-          <div className="space-y-2.5">
-            <div className="text-[10px] text-slate-400 px-1">
-              Elevators, feed mills, livestock auction and agronomy in and around North Perth, from public business
-              listings. Call ahead to confirm hours and services.
-              <span className="block text-[9px] text-slate-500 font-mono mt-0.5">Listings checked Nov 28, 2026</span>
-            </div>
-
-            {NORTH_PERTH_AGRI_HUBS.map((hub) => (
-              <div
-                key={hub.id}
-                className="p-2.5 rounded bg-slate-900/90 border border-slate-800 hover:border-emerald-500/50 transition-colors space-y-1.5"
-              >
-                <div className="flex items-start justify-between gap-1">
-                  <div>
-                    <div className="text-white font-bold text-[11px]">{hub.name}</div>
-                    <div className="text-[9px] text-emerald-400 font-mono">
-                      {hub.category.replace('_', ' ')} // {hub.town}
-                    </div>
-                  </div>
-                  {onFlyToCoord && (
-                    <button
-                      onClick={() => onFlyToCoord([hub.lat, hub.lng], 14)}
-                      className="px-2 py-0.5 rounded bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold cursor-pointer transition-colors"
-                      title="Zoom to location on map"
-                    >
-                      LOCATE
-                    </button>
-                  )}
-                </div>
-
-                <p className="text-[9px] text-slate-300 leading-relaxed">{hub.description}</p>
-
-                <div className="pt-1 border-t border-slate-800/80 text-[9px] text-slate-400 font-mono">
-                  {hub.address}
-                  {hub.approximatePin && ' · pin approximate'}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </aside>
   );

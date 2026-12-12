@@ -1175,7 +1175,7 @@ export const MapView: React.FC<MapProps> = ({
             <div className="flex items-center gap-1.5">
               <Target className="w-4 h-4 text-cyan-400" />
               <span className="font-tactical font-bold text-white tracking-wider text-xs">
-                TRACKING // LIVE TELEMETRY
+                Tracking
               </span>
             </div>
             <button
@@ -1456,9 +1456,6 @@ export const MapView: React.FC<MapProps> = ({
 
       {/* Map Style Selector Bar */}
       <div className="absolute bottom-16 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-20 flex flex-wrap items-center bg-slate-950/95 border border-cyan-500/40 rounded p-1 font-mono text-[10px] sm:text-xs backdrop-blur-md shadow-2xl gap-1 max-w-[calc(100vw-24px)] overflow-x-auto">
-        <span className="text-[9px] text-slate-500 px-1.5 uppercase tracking-wider hidden md:inline">
-          STYLE:
-        </span>
         <button
           onClick={() => setMapStyle('streets')}
           className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded transition-all font-semibold whitespace-nowrap ${
@@ -1468,7 +1465,7 @@ export const MapView: React.FC<MapProps> = ({
           }`}
         >
           <MapPin className="w-3 h-3" />
-          STREETS
+          Streets
         </button>
         <button
           onClick={() => setMapStyle('tactical')}
@@ -1479,7 +1476,7 @@ export const MapView: React.FC<MapProps> = ({
           }`}
         >
           <Layers className="w-3 h-3" />
-          TACTICAL
+          Dark
         </button>
         <button
           onClick={() => setMapStyle('satellite')}
@@ -1490,7 +1487,7 @@ export const MapView: React.FC<MapProps> = ({
           }`}
         >
           <Navigation2 className="w-3 h-3" />
-          SATELLITE
+          Satellite
         </button>
         <button
           onClick={() => setMapStyle('topo')}
@@ -1501,19 +1498,8 @@ export const MapView: React.FC<MapProps> = ({
           }`}
         >
           <Mountain className="w-3 h-3" />
-          TOPO
+          Terrain
         </button>
-
-        {onSwitchTo3D && (
-          <button
-            onClick={onSwitchTo3D}
-            className="flex items-center gap-1 px-2 sm:px-3 py-1 rounded transition-all font-bold whitespace-nowrap bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/60 text-cyan-300 shadow-[0_0_8px_rgba(0,242,254,0.3)] hover:text-white"
-            title="Switch to 3D God's Eye Globe & Terrain View"
-          >
-            <Orbit className="w-3 h-3 text-cyan-400" />
-            <span>3D GLOBE</span>
-          </button>
-        )}
 
         {/* Subtle Sector Selector */}
         <div className="h-3 w-px bg-slate-800 mx-0.5 hidden sm:block" />
@@ -1527,7 +1513,7 @@ export const MapView: React.FC<MapProps> = ({
           className="bg-slate-900 border border-slate-700/80 rounded px-1.5 py-1 text-[10px] sm:text-[11px] text-slate-300 font-mono hover:border-cyan-500/50 focus:outline-none cursor-pointer max-w-[120px] sm:max-w-none"
         >
           <option value="" disabled>
-            SECTOR...
+            Go to town…
           </option>
           {NORTH_PERTH_TOWNS.map((town) => (
             <option key={town.id} value={town.id}>

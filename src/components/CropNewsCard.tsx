@@ -18,7 +18,7 @@ export const CropNewsCard: React.FC = () => {
       <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
         <span className="flex items-center gap-1.5 text-xs font-bold text-white">
           <Newspaper className="w-3.5 h-3.5 text-lime-400" />
-          FIELD CROP NEWS // ONTARIO
+          Ontario field crop news
         </span>
         <a
           href="https://fieldcropnews.com/"

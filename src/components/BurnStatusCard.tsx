@@ -53,7 +53,7 @@ export const BurnStatusCard: React.FC<{ variant?: 'row' | 'card' }> = ({ variant
         <div className="flex items-center justify-between gap-2 mb-2">
           <span className="flex items-center gap-2 text-xs font-tactical font-bold tracking-wider text-slate-300">
             <Flame className="w-4 h-4 text-amber-400" />
-            NORTH PERTH // OPEN AIR FIRE BAN STATUS
+            Burn permit and fire ban
           </span>
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${badge.cls}`}>{badge.text}</span>
         </div>

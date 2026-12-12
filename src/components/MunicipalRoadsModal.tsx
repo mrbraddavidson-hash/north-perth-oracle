@@ -59,7 +59,7 @@ export const MunicipalRoadsModal: React.FC<MunicipalRoadsModalProps> = ({ isOpen
             <Construction className="w-4 h-4 text-amber-400 flex-shrink-0" />
             <div className="min-w-0">
               <h2 id="municipal-roads-title" className="font-tactical text-sm font-bold text-white tracking-wider truncate">
-                MUNICIPAL ROADS // CLOSURES, LOAD LIMITS & CAMS
+                Roads: closures, load limits and cameras
               </h2>
               <p className="text-[10px] text-slate-400 truncate">
                 Township & county closures, construction, truck/farm restrictions and road cams — live from Municipal511

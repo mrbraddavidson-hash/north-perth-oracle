@@ -19,7 +19,7 @@ export const RainfallCard: React.FC = () => {
       <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
         <span className="flex items-center gap-1.5 text-xs font-bold text-white">
           <CloudRain className="w-3.5 h-3.5 text-sky-400" />
-          RAINFALL // LISTOWEL
+          Rainfall
         </span>
         <span className="text-[9px] text-slate-500 font-mono">mm, rain + melted snow</span>
       </div>

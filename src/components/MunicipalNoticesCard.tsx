@@ -20,7 +20,7 @@ export const MunicipalNoticesCard: React.FC = () => {
       <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
         <div className="flex items-center gap-2">
           <Building2 className="w-4 h-4 text-cyan-400" />
-          <span className="text-xs font-bold text-white">NORTH PERTH // ROADS & WATER</span>
+          <span className="text-xs font-bold text-white">North Perth roads and water</span>
         </div>
         <a
           href={NORTH_PERTH_NEWS_URL}
