@@ -413,7 +413,7 @@ export function App() {
 
           {/* Map buttons: one row (top-left on larger screens, along the bottom on phones) */}
           <div className="absolute bottom-3 sm:bottom-auto sm:top-3 left-3 right-3 z-30 flex items-center gap-2 pointer-events-none">
-            <div className="flex items-center gap-1.5 pointer-events-auto">
+            <div data-map-overlay className="flex items-center gap-1.5 pointer-events-auto">
               {!isLeftPanelOpen && (
                 <button
                   onClick={() => {

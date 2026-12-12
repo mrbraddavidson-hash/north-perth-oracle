@@ -262,3 +262,10 @@ body {
 .target-lock-ring {
   animation: target-reticle-spin 8s linear infinite;
 }
+
+/* A map box sitting under an open pop-up (see services/popupClearance.ts) */
+[data-map-overlay][data-under-popup] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}

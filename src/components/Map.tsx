@@ -19,6 +19,7 @@ import { OpticMode } from '../services/types';
 import { cameraPopupHtml, attachLiveCamera } from '../services/cameras';
 import { TargetSummary } from './TargetSummary';
 import { RadarPrecipStatus } from './RadarPrecipStatus';
+import { overlayClearance, fadeOverlaysUnder, restoreOverlays } from '../services/popupClearance';
 import {
   fetchLiveRadarData,
   getRadarTileUrl,
@@ -151,6 +152,20 @@ export const MapView: React.FC<MapProps> = ({
       zoomControl: false,
       attributionControl: false,
     });
+
+    // After Leaflet's own auto-pan, nudge an open pop-up out from under the radar box, style bar or map buttons
+    map.on('popupopen', (e) => {
+      const nudge = () => {
+        const el = e.popup.getElement();
+        if (!el || !map.hasLayer(e.popup)) return;
+        const dy = overlayClearance(el.getBoundingClientRect(), map.getContainer().getBoundingClientRect());
+        if (Math.abs(dy) < 2) return fadeOverlaysUnder(el);
+        map.once('moveend', () => fadeOverlaysUnder(e.popup.getElement()));
+        map.panBy([0, dy], { duration: 0.3 });
+      };
+      setTimeout(nudge, 350);
+    });
+    map.on('popupclose', () => restoreOverlays());
 
     // 1. OpenStreetMap Standard (Full detail, every town, road & street name)
     const osmBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -1212,7 +1227,7 @@ export const MapView: React.FC<MapProps> = ({
 
       {/* Live Weather Radar Player HUD (Visible when Radar Layer is Active) */}
       {layers.radar && radarData && radarData.frames.length > 0 && (
-        <div className={`absolute bottom-36 sm:bottom-16 left-3 right-3 sm:right-auto sm:left-5 z-20 bg-slate-950/95 border border-cyan-500/50 rounded-lg p-2 font-mono shadow-[0_0_25px_rgba(0,242,254,0.15)] backdrop-blur-md transition-all ${
+        <div data-map-overlay className={`absolute bottom-36 sm:bottom-16 left-3 right-3 sm:right-auto sm:left-5 z-20 bg-slate-950/95 border border-cyan-500/50 rounded-lg p-2 font-mono shadow-[0_0_25px_rgba(0,242,254,0.15)] backdrop-blur-md transition-all ${
           isRadarMinimized ? 'max-w-xs' : 'max-w-sm sm:max-w-md p-2.5'
         }`}>
           {isRadarMinimized ? (
@@ -1455,7 +1470,7 @@ export const MapView: React.FC<MapProps> = ({
       )}
 
       {/* Map Style Selector Bar */}
-      <div className="absolute bottom-16 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-20 flex flex-wrap items-center bg-slate-950/95 border border-cyan-500/40 rounded p-1 font-mono text-[10px] sm:text-xs backdrop-blur-md shadow-2xl gap-1 max-w-[calc(100vw-24px)] overflow-x-auto">
+      <div data-map-overlay className="absolute bottom-16 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-20 flex flex-wrap items-center bg-slate-950/95 border border-cyan-500/40 rounded p-1 font-mono text-[10px] sm:text-xs backdrop-blur-md shadow-2xl gap-1 max-w-[calc(100vw-24px)] overflow-x-auto">
         <button
           onClick={() => setMapStyle('streets')}
           className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded transition-all font-semibold whitespace-nowrap ${

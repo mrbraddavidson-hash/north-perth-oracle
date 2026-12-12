@@ -20,6 +20,7 @@ import { SquallTrajectory, LISTOWEL_HELIPAD_COORDS } from '../services/squall';
 import { SeismicEvent } from '../services/hazards';
 import { fetchEcccRadarTimes } from '../services/radar';
 import { RadarPrecipStatus } from './RadarPrecipStatus';
+import { overlayClearance, fadeOverlaysUnder, restoreOverlays } from '../services/popupClearance';
 import { GOOGLE_MAPS_KEY, attachGoogle3DTiles, Google3DTilesHandle } from '../services/google3dTiles';
 import type { TrafficCamera } from '../services/types';
 import { MilitaryFlight, CANADIAN_MILITARY_INSTALLATIONS } from '../services/godseye';
@@ -1244,13 +1245,19 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             else if (r.right > box.right - m) dx = r.right - box.right + m;
             if (r.top < box.top + m) dy = r.top - box.top - m;
             else if (r.bottom > box.bottom - bottomClear) dy = r.bottom - box.bottom + bottomClear;
-            if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-            if (retry) map.once('moveend', () => keepPopupOnScreen(false));
+            const ov = overlayClearance(r, box); // radar box, map buttons
+            if (dy === 0) dy = ov;
+            else if (dy > 0) dy = Math.max(dy, ov);
+            if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return fadeOverlaysUnder(el);
+            map.once('moveend', () => (retry ? keepPopupOnScreen(false) : fadeOverlaysUnder(popup.getElement())));
             map.panBy([dx, dy], { duration: 300 });
           };
           keepPopupOnScreen(true);
         });
-        popup.on('close', () => stopLive());
+        popup.on('close', () => {
+          stopLive();
+          restoreOverlays();
+        });
         currentMarkers[id] = new maplibregl.Marker({ element: el })
           .setLngLat([cam.longitude, cam.latitude])
           .setPopup(popup)
@@ -1645,7 +1652,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
 
       {/* RADAR LOOP CONTROL (bottom right, above the map attribution) */}
       {layers.radar && radarTimes.length > 0 && (
-        <div className="absolute bottom-16 sm:bottom-10 right-3 z-20 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 max-w-[17rem] sm:max-w-none whitespace-nowrap px-2.5 py-1 rounded-2xl sm:rounded-full bg-slate-950/95 border border-cyan-500/50 font-mono text-[10px] text-slate-300 shadow-[0_0_15px_rgba(0,242,254,0.15)] backdrop-blur-md">
+        <div data-map-overlay className="absolute bottom-16 sm:bottom-10 right-3 z-20 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 max-w-[17rem] sm:max-w-none whitespace-nowrap px-2.5 py-1 rounded-2xl sm:rounded-full bg-slate-950/95 border border-cyan-500/50 font-mono text-[10px] text-slate-300 shadow-[0_0_15px_rgba(0,242,254,0.15)] backdrop-blur-md">
           <button
             type="button"
             onClick={() => setIsRadarPlaying((p) => !p)}
