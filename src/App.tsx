@@ -31,6 +31,7 @@ import {
 import { fetchLiveMilitaryFlights, MilitaryFlight } from './services/godseye';
 import { Layers, Sprout, Construction } from 'lucide-react';
 import { readSharedView } from './services/shareLink';
+import { fetchOntario511, Ontario511Report } from './services/ontario511';
 
 // A shared link (#view=3d&cam=…&layers=…) opens with the sender's view, layers and sensor look
 const SHARED_VIEW = readSharedView();
@@ -55,6 +56,7 @@ const DEFAULT_LAYERS: ActiveLayers = {
   clouds: false,
   wind: false,
   fires: false,
+  roads511: true,
 };
 
 const initialLayers = (): ActiveLayers => {
@@ -109,6 +111,17 @@ export function App() {
   const [squallTrajectory, setSquallTrajectory] = useState<SquallTrajectory | null>(null);
   const [earthquakes, setEarthquakes] = useState<SeismicEvent[]>([]);
   const [cameras, setCameras] = useState<TrafficCamera[]>([]);
+  const [ontario511, setOntario511] = useState<Ontario511Report | null>(null);
+
+  // Ontario 511 is rate-limited (10 calls a minute); the site's server shares one copy every 3 minutes
+  useEffect(() => {
+    const load = () => fetchOntario511().then(setOntario511, (err) => console.warn('Ontario 511 unavailable:', err));
+    load();
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, 3 * 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
   const selectedFlight = useMemo(
@@ -228,6 +241,7 @@ export function App() {
         clouds: true,
         wind: true,
         fires: true,
+        roads511: true,
       });
     } else if (preset === 'weather') {
       setLayers({
@@ -249,6 +263,7 @@ export function App() {
         clouds: true,
         wind: true,
         fires: false,
+        roads511: true,
       });
     } else if (preset === 'rivers') {
       setLayers({
@@ -270,6 +285,7 @@ export function App() {
         clouds: false,
         wind: false,
         fires: false,
+        roads511: false,
       });
     } else if (preset === 'airspace') {
       setLayers({
@@ -291,6 +307,7 @@ export function App() {
         clouds: false,
         wind: false,
         fires: false,
+        roads511: false,
       });
     }
   };
@@ -378,6 +395,7 @@ export function App() {
               onSelectVessel={handleSelectVessel}
               milFlights={milFlights}
               cameras={cameras}
+              ontario511={layers.roads511 ? ontario511 : null}
               squallTrajectory={squallTrajectory}
               earthquakes={earthquakes}
               toolbarHost={mapToolbarEl}
@@ -400,6 +418,7 @@ export function App() {
               onSelectVessel={handleSelectVessel}
               milFlights={milFlights}
               cameras={cameras}
+              ontario511={layers.roads511 ? ontario511 : null}
               onSwitchTo3D={() => setViewDimension('3d')}
             />
           )}
@@ -450,6 +469,7 @@ export function App() {
         {isRightPanelOpen && (
           <div className="hidden lg:flex flex-shrink-0 animate-slide-left transition-all">
             <RightIntelPanel
+              ontario511={ontario511}
               weather={weather}
               weatherLoading={!weatherChecked}
               riverGauges={riverGauges}
@@ -505,6 +525,7 @@ export function App() {
             <div className="relative z-50 w-full max-h-[82dvh] flex flex-col bg-slate-950 border-t border-amber-500/40 shadow-2xl animate-slide-up rounded-t-xl overflow-hidden">
               <div className="flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-0">
                 <RightIntelPanel
+                  ontario511={ontario511}
                   weather={weather}
                   weatherLoading={!weatherChecked}
                   riverGauges={riverGauges}

@@ -21,6 +21,16 @@ import { SeismicEvent } from '../services/hazards';
 import { fetchEcccRadarTimes } from '../services/radar';
 import { RadarPrecipStatus } from './RadarPrecipStatus';
 import { overlayClearance, fadeOverlaysUnder, restoreOverlays } from '../services/popupClearance';
+import {
+  Ontario511Report,
+  eventKind,
+  EVENT_STYLE,
+  conditionLevel,
+  CONDITION_STYLE,
+  eventPopupHtml,
+  conditionPopupHtml,
+  loadPopupHtml,
+} from '../services/ontario511';
 import { GOOGLE_MAPS_KEY, attachGoogle3DTiles, Google3DTilesHandle } from '../services/google3dTiles';
 import type { TrafficCamera } from '../services/types';
 import { MilitaryFlight, CANADIAN_MILITARY_INSTALLATIONS } from '../services/godseye';
@@ -179,6 +189,7 @@ interface GodsEye3DViewProps {
   onSelectVessel?: (vessel: MaritimeVessel | null) => void;
   milFlights?: MilitaryFlight[];
   cameras?: TrafficCamera[];
+  ontario511?: Ontario511Report | null; // null when the layer is off
   squallTrajectory?: SquallTrajectory | null;
   earthquakes?: SeismicEvent[];
   toolbarHost?: HTMLElement | null; // shared map-button row to put the View menu in
@@ -198,6 +209,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
   onSelectVessel,
   milFlights = [],
   cameras = [],
+  ontario511 = null,
   squallTrajectory = null,
   earthquakes = [],
   toolbarHost = null,
@@ -842,6 +854,89 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       map.off('load', apply);
     };
   }, [fires, layers.fires, mapInst]);
+
+  // ---- Ontario 511: road-condition lines, closures/incidents/roadwork and load limits ----
+  const popup511Ref = useRef<(() => string)[]>([]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const builders: (() => string)[] = [];
+    const features: GeoJSON.Feature[] = [];
+    const add = (geometry: GeoJSON.Geometry, color: string, kind: string, html: () => string) => {
+      builders.push(html);
+      features.push({ type: 'Feature', properties: { idx: builders.length - 1, color, kind }, geometry });
+    };
+    const lonLat = (line: [number, number][]) => line.map(([la, lo]) => [lo, la]);
+    if (ontario511?.configured) {
+      for (const c of ontario511.conditions ?? []) {
+        const color = CONDITION_STYLE[conditionLevel(c)].color;
+        for (const line of c.lines) add({ type: 'LineString', coordinates: lonLat(line) }, color, 'condition', () => conditionPopupHtml(c));
+      }
+      for (const e of [...(ontario511.construction ?? []), ...(ontario511.events ?? [])]) {
+        const kind = eventKind(e);
+        const color = EVENT_STYLE[kind].color;
+        if (e.line) add({ type: 'LineString', coordinates: lonLat(e.line) }, color, 'eventline', () => eventPopupHtml(e));
+        add({ type: 'Point', coordinates: [e.lon, e.lat] }, color, kind, () => eventPopupHtml(e));
+      }
+      for (const l of ontario511.loads ?? []) add({ type: 'Point', coordinates: [l.lon, l.lat] }, '#a78bfa', 'load', () => loadPopupHtml(l));
+    }
+    popup511Ref.current = builders;
+
+    const apply = () => {
+      const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features };
+      const src = map.getSource('ontario511') as maplibregl.GeoJSONSource | undefined;
+      if (src) {
+        src.setData(data);
+        return;
+      }
+      map.addSource('ontario511', { type: 'geojson', data, attribution: 'Highways © Ontario 511' });
+      map.addLayer({
+        id: 'ontario511-lines',
+        type: 'line',
+        source: 'ontario511',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': ['case', ['==', ['get', 'kind'], 'condition'], 5, 4],
+          'line-opacity': 0.85,
+          'line-dasharray': ['case', ['==', ['get', 'kind'], 'eventline'], ['literal', [2, 2]], ['literal', [1, 0]]],
+        },
+      });
+      map.addLayer({
+        id: 'ontario511-points',
+        type: 'circle',
+        source: 'ontario511',
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: {
+          'circle-radius': ['case', ['==', ['get', 'kind'], 'closure'], 8, 6.5],
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#020617',
+          'circle-stroke-width': 2,
+        },
+      });
+      // One pop-up per click: a marker wins over the road line underneath it
+      map.on('click', (e) => {
+        const hits = map.queryRenderedFeatures(e.point, { layers: ['ontario511-points', 'ontario511-lines'] });
+        if (!hits.length) return;
+        const hit = hits.find((f) => f.layer.id === 'ontario511-points') ?? hits[0];
+        const idx = hit.properties?.idx;
+        const build = typeof idx === 'number' ? popup511Ref.current[idx] : undefined;
+        if (!build) return;
+        new maplibregl.Popup({ maxWidth: '300px', className: 'cam-popup' }).setLngLat(e.lngLat).setHTML(build()).addTo(map);
+      });
+      for (const id of ['ontario511-points', 'ontario511-lines']) {
+        map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
+        map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
+      }
+    };
+    // isStyleLoaded() is false while tiles load, and 'load' has usually fired long ago, so wait for idle
+    if (map.isStyleLoaded()) apply();
+    else map.once('idle', apply);
+    return () => {
+      map.off('idle', apply);
+    };
+  }, [ontario511, mapInst]);
 
   // ---- Satellite dots ----
   useEffect(() => {

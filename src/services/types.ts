@@ -181,6 +181,7 @@ export interface ActiveLayers {
   clouds: boolean;
   wind: boolean;
   fires: boolean;
+  roads511: boolean; // Ontario 511 closures, conditions, construction, load limits
 }
 
 export type OpticMode = 'normal' | 'flir' | 'nvg' | 'crt';

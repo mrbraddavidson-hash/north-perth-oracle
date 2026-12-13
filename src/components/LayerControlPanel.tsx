@@ -19,6 +19,7 @@ import {
   Zap,
   Cloud,
   Flame,
+  TrafficCone,
 } from 'lucide-react';
 import { ActiveLayers, OpticMode } from '../services/types';
 
@@ -77,6 +78,7 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
       title: 'Around town',
       items: [
         { key: 'towns', label: 'Town names', hint: 'Listowel, Atwood, Monkton and more', icon: <MapPin className="w-4 h-4" /> },
+        { key: 'roads511', label: 'Highway closures and conditions', hint: 'Ontario 511: closures, winter roads, load limits', icon: <TrafficCone className="w-4 h-4" /> },
         { key: 'cams', label: 'Road cameras', hint: 'Ontario 511 highway cameras', icon: <Camera className="w-4 h-4" />, count: camCount },
         { key: 'river', label: 'River levels', hint: 'Maitland River gauges', icon: <Waves className="w-4 h-4" /> },
         { key: 'helipad', label: 'Hospital helipad', hint: 'Listowel Memorial Hospital', icon: <Crosshair className="w-4 h-4" /> },

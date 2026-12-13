@@ -72,6 +72,8 @@ import {
 export type { RightPanelTab } from './HeaderHUD';
 import type { RightPanelTab } from './HeaderHUD';
 import { SPRAY_LABEL } from './HeaderHUD';
+import { Highways511Card } from './Highways511Card';
+import type { Ontario511Report } from '../services/ontario511';
 
 interface RightIntelPanelProps {
   weather: WeatherTelemetry | null;
@@ -91,6 +93,7 @@ interface RightIntelPanelProps {
   onFlyToCoord?: (coords: [number, number], zoom?: number) => void;
   isDroughtLayerActive?: boolean;
   onToggleDroughtLayer?: () => void;
+  ontario511?: Ontario511Report | null;
 }
 
 // A closed-by-default section for less-used cards
@@ -118,6 +121,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
   onFlyToCoord,
   isDroughtLayerActive = false,
   onToggleDroughtLayer,
+  ontario511 = null,
 }) => {
   const [internalTab, setInternalTab] = useState<RightPanelTab>('weather');
   const currentTab = controlledTab ?? internalTab;
@@ -815,6 +819,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
 
             {/* School bus delays/cancellations (HPSTS) — weather-driven, so it lives with the weather */}
             <SchoolBusCard />
+            <Highways511Card report={ontario511} />
 
             {/* Hydro One outages around North Perth */}
             <PowerOutagesCard onFlyToCoord={onFlyToCoord} />

@@ -4,10 +4,19 @@ import {
   FlightData,
   RiverGaugeData,
   TrafficCamera,
-  RoadCondition,
   ActiveLayers,
-  LiveIncidentEvent,
 } from '../services/types';
+import {
+  Ontario511Report,
+  Ontario511Event,
+  eventKind,
+  EVENT_STYLE,
+  conditionLevel,
+  CONDITION_STYLE,
+  eventPopupHtml,
+  conditionPopupHtml,
+  loadPopupHtml,
+} from '../services/ontario511';
 import { NORTH_PERTH_COORDS, NORTH_PERTH_TOWNS, TownMarker } from '../services/api';
 import { NORTH_PERTH_AGRI_HUBS, AgriHubLocation } from '../services/agri';
 import { formatUpdated } from './UpdatedStamp';
@@ -73,6 +82,7 @@ interface MapProps {
   onSelectVessel?: (vessel: MaritimeVessel | null) => void;
   milFlights?: MilitaryFlight[];
   cameras?: TrafficCamera[];
+  ontario511?: Ontario511Report | null; // null when the layer is off
   onSwitchTo3D?: () => void;
 }
 
@@ -96,6 +106,7 @@ export const MapView: React.FC<MapProps> = ({
   onSelectVessel,
   milFlights = [],
   cameras = [],
+  ontario511 = null,
   onSwitchTo3D,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -135,6 +146,7 @@ export const MapView: React.FC<MapProps> = ({
   const militaryGroupRef = useRef<L.LayerGroup | null>(null);
   const agriHubsGroupRef = useRef<L.LayerGroup | null>(null);
   const camsGroupRef = useRef<L.LayerGroup | null>(null);
+  const roads511GroupRef = useRef<L.LayerGroup | null>(null);
   const [cameraTrackLock, setCameraTrackLock] = useState<boolean>(false);
   const [currentCenter, setCurrentCenter] = useState<[number, number]>(NORTH_PERTH_COORDS);
   const [currentZoom, setCurrentZoom] = useState<number>(11);
@@ -233,6 +245,7 @@ export const MapView: React.FC<MapProps> = ({
     vesselsGroupRef.current = L.layerGroup().addTo(map);
     militaryGroupRef.current = L.layerGroup().addTo(map);
     agriHubsGroupRef.current = L.layerGroup().addTo(map);
+    roads511GroupRef.current = L.layerGroup().addTo(map);
     camsGroupRef.current = L.layerGroup().addTo(map);
 
     const updateMapCenterAndZoom = () => {
@@ -663,6 +676,48 @@ export const MapView: React.FC<MapProps> = ({
         .addTo(camsGroupRef.current!);
     });
   }, [cameras, layers.cams]);
+
+  // Render Ontario 511: winter road conditions (coloured lines), closures/incidents/roadwork, load limits
+  useEffect(() => {
+    const group = roads511GroupRef.current;
+    if (!group || !mapInstanceRef.current) return;
+    group.clearLayers();
+    if (!ontario511?.configured) return;
+
+    for (const c of ontario511.conditions ?? []) {
+      const color = CONDITION_STYLE[conditionLevel(c)].color;
+      for (const line of c.lines) {
+        L.polyline(line, { color, weight: 5, opacity: 0.85, lineCap: 'round' })
+          .bindPopup(() => conditionPopupHtml(c), { maxWidth: 300 })
+          .addTo(group);
+      }
+    }
+
+    const eventIcon = (color: string, glyph: string) =>
+      L.divIcon({
+        className: 'ontario511-icon',
+        html: `<div style="background:${color}" class="flex items-center justify-center w-6 h-6 rounded-md border-2 border-slate-950 text-[11px] font-black text-slate-950 shadow-lg cursor-pointer">${glyph}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+    const glyph = { closure: '⛔', incident: '!', roadwork: '⚒' } as const;
+    const drawEvent = (e: Ontario511Event) => {
+      const kind = eventKind(e);
+      const { color } = EVENT_STYLE[kind];
+      if (e.line) L.polyline(e.line, { color, weight: 4, opacity: 0.9, dashArray: '6 6' }).addTo(group);
+      L.marker([e.lat, e.lon], { icon: eventIcon(color, glyph[kind]), zIndexOffset: kind === 'closure' ? 80 : 70 })
+        .bindPopup(() => eventPopupHtml(e), { maxWidth: 300 })
+        .addTo(group);
+    };
+    (ontario511.construction ?? []).forEach(drawEvent);
+    (ontario511.events ?? []).forEach(drawEvent);
+
+    for (const l of ontario511.loads ?? []) {
+      L.marker([l.lat, l.lon], { icon: eventIcon('#a78bfa', '½'), zIndexOffset: 65 })
+        .bindPopup(() => loadPopupHtml(l), { maxWidth: 300 })
+        .addTo(group);
+    }
+  }, [ontario511]);
 
   // Render Flights
   useEffect(() => {
