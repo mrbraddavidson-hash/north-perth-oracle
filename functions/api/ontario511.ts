@@ -132,7 +132,8 @@ const byDistance = (a: { distanceKm: number }, b: { distanceKm: number }) => a.d
 const keep = <T,>(v: T | null): v is T => v !== null;
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const key = context.env.ONTARIO_511_KEY;
+  // Pasted keys sometimes carry spaces, a line break or quotes
+  const key = context.env.ONTARIO_511_KEY?.trim().replace(/^['"]|['"]$/g, '');
   if (!key) return json({ configured: false });
 
   const origin = new URL(context.request.url).origin;
@@ -148,30 +149,40 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     });
 
   const base = context.env.ONTARIO_511_BASE || 'https://511on.ca';
+  // Endpoint paths as listed on 511on.ca/developers/doc (road conditions moved to v3)
   const get = async (endpoint: string) => {
-    const res = await fetch(`${base}/api/v2/get/${endpoint}?format=json&lang=en&key=${encodeURIComponent(key)}`, {
+    const res = await fetch(`${base}/api/${endpoint}?format=json&lang=en&key=${encodeURIComponent(key)}`, {
       headers: { Accept: 'application/json', 'User-Agent': 'north-perth-dashboard/1.0' },
     });
-    if (!res.ok) throw new Error(`${endpoint}: HTTP ${res.status}`);
+    if (!res.ok) {
+      const why = (await res.text().catch(() => '')).trim().slice(0, 80); // e.g. "Invalid Key"
+      throw new Error(`${endpoint}: HTTP ${res.status}${why ? ` (${why})` : ''}`);
+    }
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error(`${endpoint}: unexpected response`);
     return data as any[];
   };
 
   try {
-    const [events, construction, conditions, loads] = await Promise.all([
-      get('event'),
-      get('constructionprojects'),
-      get('roadconditions'),
-      get('seasonalloads'),
+    // Each feed stands alone: one failing feed leaves the others showing
+    const results = await Promise.allSettled([
+      get('v2/get/event'),
+      get('v2/get/constructionprojects'),
+      get('v3/get/roadconditions'),
+      get('v2/get/seasonalloadapi'),
     ]);
+    const names = ['events', 'construction', 'conditions', 'loads'];
+    const failed = results.flatMap((r, i) => (r.status === 'rejected' ? [`${names[i]}: ${String(r.reason?.message ?? r.reason)}`] : []));
+    if (failed.length === results.length) throw new Error(failed.join('; '));
+    const list = (i: number) => (results[i].status === 'fulfilled' ? (results[i] as PromiseFulfilledResult<any[]>).value : null);
     const body = JSON.stringify({
       configured: true,
       fetchedAt: new Date().toISOString(),
-      events: events.map(mapEvent).filter(keep).sort(byDistance),
-      construction: construction.map(mapEvent).filter(keep).sort(byDistance),
-      conditions: conditions.map(mapCondition).filter(keep).sort(byDistance),
-      loads: loads.map(mapLoad).filter(keep).sort(byDistance),
+      ...(failed.length ? { partialError: failed } : {}),
+      events: list(0)?.map(mapEvent).filter(keep).sort(byDistance) ?? null,
+      construction: list(1)?.map(mapEvent).filter(keep).sort(byDistance) ?? null,
+      conditions: list(2)?.map(mapCondition).filter(keep).sort(byDistance) ?? null,
+      loads: list(3)?.map(mapLoad).filter(keep).sort(byDistance) ?? null,
     });
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' };
     context.waitUntil(

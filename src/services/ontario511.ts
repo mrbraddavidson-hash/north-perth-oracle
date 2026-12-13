@@ -47,10 +47,12 @@ export interface Ontario511Report {
   configured: boolean; // false until the site's 511 developer key is set
   fetchedAt?: string;
   error?: string;
-  events?: Ontario511Event[];
-  construction?: Ontario511Event[];
-  conditions?: Ontario511Condition[];
-  loads?: Ontario511Load[];
+  partialError?: string[]; // feeds 511 didn't answer this time
+  // null = that feed is unavailable right now (not the same as "nothing reported")
+  events?: Ontario511Event[] | null;
+  construction?: Ontario511Event[] | null;
+  conditions?: Ontario511Condition[] | null;
+  loads?: Ontario511Load[] | null;
 }
 
 export async function fetchOntario511(): Promise<Ontario511Report> {
@@ -71,7 +73,7 @@ export function eventKind(e: Ontario511Event): EventKind {
 }
 
 export const EVENT_STYLE: Record<EventKind, { label: string; color: string }> = {
-  closure: { label: 'Road closed', color: '#ef4444' },
+  closure: { label: 'Closure', color: '#ef4444' }, // can be a ramp or lanes, not always the whole road
   incident: { label: 'Collision or incident', color: '#f97316' },
   roadwork: { label: 'Roadwork', color: '#f59e0b' },
 };
@@ -99,7 +101,11 @@ export const CONDITION_STYLE: Record<ConditionLevel, { label: string; color: str
   unknown: { label: 'Not reported', color: '#64748b' },
 };
 
-export const roadName = (road: string) => (/^\d+[A-Z]?$/i.test(road.trim()) ? `Highway ${road.trim()}` : road.replace(/^HWY\b/i, 'Highway'));
+// "23", "7/8", "7 & 85", "HWY 23" -> "Highway 23", "Highway 7/8", "Highway 7 & 85", "Highway 23"
+export const roadName = (road: string) => {
+  const r = road.trim();
+  return /^\d/.test(r) ? `Highway ${r}` : r.replace(/^HWY\b/i, 'Highway');
+};
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);

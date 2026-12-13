@@ -50,7 +50,9 @@ export const Highways511Card: React.FC<{ report: Ontario511Report | null }> = ({
   // Nothing to show until the site's 511 developer key is set
   if (!report?.configured) return null;
 
-  const nearby = <T extends { distanceKm: number }>(list: T[] | undefined) => (list ?? []).filter((x) => x.distanceKm <= NEARBY_KM);
+  const nearby = <T extends { distanceKm: number }>(list: T[] | null | undefined) => (list ?? []).filter((x) => x.distanceKm <= NEARBY_KM);
+  const UNAVAILABLE = "Ontario 511 didn't send this just now; it will be retried in a few minutes.";
+  const emptyText = (list: unknown[] | null | undefined, none: string) => (list == null ? UNAVAILABLE : none);
   const events = nearby(report.events);
   const closuresFirst = [...events].sort((a, b) => Number(eventKind(b) === 'closure') - Number(eventKind(a) === 'closure') || a.distanceKm - b.distanceKm);
   const construction = nearby(report.construction);
@@ -76,13 +78,13 @@ export const Highways511Card: React.FC<{ report: Ontario511Report | null }> = ({
         <div className="text-[11px] text-slate-400">Ontario 511 isn't responding right now. The site will try again in a few minutes.</div>
       ) : (
         <>
-          <Section title="Closures and incidents" empty={`None reported within ${NEARBY_KM} km.`}>
+          <Section title="Closures and incidents" empty={emptyText(report.events, `None reported within ${NEARBY_KM} km.`)}>
             {closuresFirst.slice(0, 6).map((e) => (
               <EventRow key={`e-${e.id}`} e={e} />
             ))}
           </Section>
 
-          <Section title="Road conditions" empty="No winter road reports for nearby highways.">
+          <Section title="Road conditions" empty={emptyText(report.conditions, 'No winter road reports for nearby highways.')}>
             {conditions.slice(0, 8).map((c, i) => {
               const style = CONDITION_STYLE[conditionLevel(c)];
               const [lat, lon] = c.lines[0][Math.floor(c.lines[0].length / 2)];
@@ -109,7 +111,7 @@ export const Highways511Card: React.FC<{ report: Ontario511Report | null }> = ({
             })}
           </Section>
 
-          <Section title="Construction" empty={`No highway construction within ${NEARBY_KM} km.`}>
+          <Section title="Construction" empty={emptyText(report.construction, `No highway construction within ${NEARBY_KM} km.`)}>
             {construction.slice(0, 4).map((e) => (
               <EventRow key={`k-${e.id}`} e={e} />
             ))}
