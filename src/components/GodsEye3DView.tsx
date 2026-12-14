@@ -61,6 +61,7 @@ import {
   nextPasses,
 } from '../services/satellites';
 import { SatellitePanel, UpcomingPass } from './godseye/SatellitePanel';
+import { AIRCRAFT_CREDIT, ONTARIO511_CREDIT } from '../services/credits';
 import {
   RotateCw,
   Compass,
@@ -137,6 +138,9 @@ const markerHtmlPopup = (html: string) =>
 
 // Esri basemap layers swapped out while Google 3D tiles are on (Google's tiles replace the imagery and terrain)
 const ESRI_BASEMAP_LAYERS = ['satellite-layer', 'roads-layer', 'labels-layer'];
+// Sources and layers can be added once the base style is in. Not isStyleLoaded(): that stays false
+// while any tiles load, and by then 'load' has usually fired, so a layer waiting on it never appears.
+const styleReady = (map: maplibregl.Map) => !!map.getLayer('roads-layer');
 const MAP_TERRAIN = { source: 'dem-terrain', exaggeration: 1.6 };
 
 const formatRadarTime = (iso: string) =>
@@ -737,7 +741,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         color,
       ]);
     };
-    if (map.isStyleLoaded()) draw();
+    if (styleReady(map)) draw();
     else map.once('load', draw);
     return () => {
       map.off('load', draw);
@@ -848,7 +852,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       map.on('mouseenter', 'fires-core', () => (map.getCanvas().style.cursor = 'pointer'));
       map.on('mouseleave', 'fires-core', () => (map.getCanvas().style.cursor = ''));
     };
-    if (map.isStyleLoaded()) apply();
+    if (styleReady(map)) apply();
     else map.once('load', apply);
     return () => {
       map.off('load', apply);
@@ -889,7 +893,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         src.setData(data);
         return;
       }
-      map.addSource('ontario511', { type: 'geojson', data, attribution: 'Highways © Ontario 511' });
+      map.addSource('ontario511', { type: 'geojson', data, attribution: ONTARIO511_CREDIT });
       map.addLayer({
         id: 'ontario511-lines',
         type: 'line',
@@ -930,13 +934,35 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
       }
     };
-    // isStyleLoaded() is false while tiles load, and 'load' has usually fired long ago, so wait for idle
-    if (map.isStyleLoaded()) apply();
-    else map.once('idle', apply);
+    if (styleReady(map)) apply();
+    else map.once('load', apply);
     return () => {
-      map.off('idle', apply);
+      map.off('load', apply);
     };
   }, [ontario511, mapInst]);
+
+  // ---- Aircraft data credit (adsb.fi's terms ask for it) while planes are shown ----
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const show = layers.flights || layers.military;
+    const apply = () => {
+      const has = !!map.getSource('aircraft-credit');
+      if (show && !has) {
+        // MapLibre credits only sources a layer uses, so pair an empty source with an invisible layer
+        map.addSource('aircraft-credit', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: AIRCRAFT_CREDIT });
+        map.addLayer({ id: 'aircraft-credit', type: 'circle', source: 'aircraft-credit', paint: { 'circle-radius': 0 } });
+      } else if (!show && has) {
+        map.removeLayer('aircraft-credit');
+        map.removeSource('aircraft-credit');
+      }
+    };
+    if (styleReady(map)) apply();
+    else map.once('load', apply);
+    return () => {
+      map.off('load', apply);
+    };
+  }, [layers.flights, layers.military, mapInst]);
 
   // ---- Satellite dots ----
   useEffect(() => {
@@ -978,7 +1004,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       map.on('mouseenter', 'sats-core', () => (map.getCanvas().style.cursor = 'pointer'));
       map.on('mouseleave', 'sats-core', () => (map.getCanvas().style.cursor = ''));
     };
-    if (map.isStyleLoaded()) apply();
+    if (styleReady(map)) apply();
     else map.once('load', apply);
     return () => {
       map.off('load', apply);
@@ -1554,7 +1580,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         })
         .catch((err) => setGoogleError(String(err?.message ?? err)));
     };
-    if (map.isStyleLoaded()) enable();
+    if (styleReady(map)) enable();
     else map.once('load', enable);
 
     return () => {

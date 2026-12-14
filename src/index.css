@@ -98,6 +98,25 @@ body {
   }
 }
 
+/* 2D map credits: one compact line; tapping it shows all of them */
+.leaflet-control-attribution.np-credits {
+  font-family: system-ui, sans-serif;
+  font-size: 9px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  color: #cbd5e1;
+  background: rgba(2, 6, 23, 0.75) !important;
+}
+.leaflet-control-attribution.np-credits a {
+  color: #67e8f9;
+}
+.leaflet-control-attribution.np-credits.np-credits-open {
+  white-space: normal;
+}
+
 .leaflet-div-icon {
   background: transparent !important;
   border: none !important;

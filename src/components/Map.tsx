@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { AIRCRAFT_CREDIT, ONTARIO511_CREDIT, RIVER_CREDIT } from '../services/credits';
 import {
   FlightData,
   RiverGaugeData,
@@ -147,6 +148,7 @@ export const MapView: React.FC<MapProps> = ({
   const agriHubsGroupRef = useRef<L.LayerGroup | null>(null);
   const camsGroupRef = useRef<L.LayerGroup | null>(null);
   const roads511GroupRef = useRef<L.LayerGroup | null>(null);
+  const creditsRef = useRef<L.Control.Attribution | null>(null);
   const [cameraTrackLock, setCameraTrackLock] = useState<boolean>(false);
   const [currentCenter, setCurrentCenter] = useState<[number, number]>(NORTH_PERTH_COORDS);
   const [currentZoom, setCurrentZoom] = useState<number>(11);
@@ -182,6 +184,7 @@ export const MapView: React.FC<MapProps> = ({
     // 1. OpenStreetMap Standard (Full detail, every town, road & street name)
     const osmBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       subdomains: ['a', 'b', 'c'],
     });
     osmBaseRef.current = osmBase;
@@ -191,6 +194,7 @@ export const MapView: React.FC<MapProps> = ({
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       {
         maxZoom: 18,
+        attribution: 'Imagery © Esri and its data providers',
       }
     );
     satBaseRef.current = satBase;
@@ -200,6 +204,7 @@ export const MapView: React.FC<MapProps> = ({
       'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
       {
         maxZoom: 18,
+        attribution: 'Labels © Esri',
         zIndex: 14,
       }
     );
@@ -220,12 +225,30 @@ export const MapView: React.FC<MapProps> = ({
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
       {
         maxZoom: 18,
+        attribution: 'Topo map © Esri and its data providers',
       }
     );
     topoBaseRef.current = topoBase;
 
     // Add initial base layer
     osmBase.addTo(map);
+
+    // Data credits (bottom right, under the zoom buttons). One line; tap to see all of it.
+    const credits = L.control.attribution({ position: 'bottomright', prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' }).addTo(map);
+    const creditsEl = credits.getContainer();
+    if (creditsEl) {
+      creditsEl.classList.add('np-credits');
+      creditsEl.title = 'Map and data credits (tap to show all)';
+      creditsEl.addEventListener('click', (ev) => {
+        if ((ev.target as HTMLElement).closest('a')) return;
+        creditsEl.classList.toggle('np-credits-open');
+      });
+      // Keep the line inside the map, which is narrow when both side panels are open
+      const fit = () => (creditsEl.style.maxWidth = `${Math.min(520, Math.max(120, map.getSize().x - 70))}px`);
+      fit();
+      map.on('resize', fit);
+    }
+    creditsRef.current = credits;
 
     // Zoom control at bottom right
     L.control
@@ -281,6 +304,7 @@ export const MapView: React.FC<MapProps> = ({
         transparent: true,
         opacity: 0.3, // light tint so the base map stays readable (matches 3D)
         zIndex: 19,
+        attribution: 'Drought © Agriculture and Agri-Food Canada',
       }
     );
     droughtLayerRef.current = droughtWms;
@@ -718,6 +742,21 @@ export const MapView: React.FC<MapProps> = ({
         .addTo(group);
     }
   }, [ontario511]);
+
+  // Credits for data layers, shown only while the layer is on (adsb.fi's terms ask for the aircraft one)
+  useEffect(() => {
+    const credits = creditsRef.current;
+    if (!credits) return;
+    const wanted: [string, boolean][] = [
+      [AIRCRAFT_CREDIT, layers.flights || layers.military],
+      [ONTARIO511_CREDIT, layers.roads511 && !!ontario511?.configured],
+      [RIVER_CREDIT, layers.river],
+    ];
+    for (const [text, on] of wanted) {
+      credits.removeAttribution(text); // Leaflet counts additions; keep each at most once
+      if (on) credits.addAttribution(text);
+    }
+  }, [layers.flights, layers.military, layers.roads511, layers.river, ontario511?.configured]);
 
   // Render Flights
   useEffect(() => {

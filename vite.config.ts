@@ -2,12 +2,24 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+// One id per build: baked into the page and written to /version.json, so an open page can tell
+// when a newer build has gone live (src/components/UpdateBanner.tsx)
+const BUILD_ID = Date.now().toString(36);
+
 export default defineConfig({
   // satellite.js ships an optional WASM worker (unused here) with top-level await; ES workers can bundle it
   worker: { format: 'es' },
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'build-version',
+      apply: 'build',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID }) });
+      },
+    },
   ],
   server: {
     port: 3000,

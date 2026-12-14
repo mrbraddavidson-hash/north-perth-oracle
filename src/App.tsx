@@ -32,6 +32,7 @@ import { fetchLiveMilitaryFlights, MilitaryFlight } from './services/godseye';
 import { Layers, Sprout, Construction } from 'lucide-react';
 import { readSharedView } from './services/shareLink';
 import { fetchOntario511, Ontario511Report } from './services/ontario511';
+import { UpdateBanner } from './components/UpdateBanner';
 
 // A shared link (#view=3d&cam=…&layers=…) opens with the sender's view, layers and sensor look
 const SHARED_VIEW = readSharedView();
@@ -314,6 +315,7 @@ export function App() {
 
   return (
     <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-[#070a11] text-slate-100 select-none">
+      <UpdateBanner />
       {/* Top HUD Bar */}
       <HeaderHUD
         weather={weather}
