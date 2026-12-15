@@ -73,6 +73,7 @@ export type { RightPanelTab } from './HeaderHUD';
 import type { RightPanelTab } from './HeaderHUD';
 import { SPRAY_LABEL } from './HeaderHUD';
 import { Highways511Card } from './Highways511Card';
+import { ManureCheckCard, WheatFieldCard, DryingDaysCard } from './FieldCards';
 import type { Ontario511Report } from '../services/ontario511';
 
 interface RightIntelPanelProps {
@@ -344,6 +345,10 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
             {/* 1b. Spray windows over the next 48 h */}
             <SprayPlannerCard />
 
+            {/* 1c. Field work: manure spreading, winter wheat and field check */}
+            <ManureCheckCard />
+            <WheatFieldCard />
+
             {/* 2. Livestock: heat stress (THI) in warm weather, cold stress below 15 °C */}
             {temp! < 15 ? (
               <ColdStressCard tempC={temp!} windKmh={wind!} updatedAt={weather?.updatedAt} />
@@ -392,6 +397,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
 
             {/* 3b. Rain totals: last 7 / 30 days and the coming week */}
             <RainfallCard />
+            <DryingDaysCard />
 
             {/* 6. Open-air fire ban status (North Perth notices) */}
             <BurnStatusCard />
@@ -732,46 +738,63 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                 <span className="text-[11px] text-slate-400">Delayed ~10 min</span>
               </div>
 
-              <div className="space-y-1.5">
-                {commodities.length > 0 ? (
-                  commodities.map((c) => (
-                    <div
-                      key={c.symbol}
-                      className="flex items-center justify-between p-1.5 rounded bg-slate-950/70 border border-slate-800 text-xs"
-                    >
-                      <div>
-                        <div className="text-white font-bold">{c.name}</div>
-                        <div className="text-[11px] text-slate-400">
-                          {c.exchange}
-                          {c.contract && ` · ${c.contract} contract`}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-bold text-slate-200 font-mono">
-                          ${c.price.toFixed(2)} <span className="text-[11px] text-slate-400">{c.unit}</span>
-                        </div>
+              {commodities.length > 0 ? (
+                (
+                  [
+                    ['grain', 'Grain'],
+                    ['livestock', 'Livestock and milk'],
+                  ] as const
+                ).map(([group, heading]) => {
+                  const rows = commodities.filter((c) => c.group === group);
+                  if (rows.length === 0) return null;
+                  return (
+                    <div key={group} className="space-y-1.5">
+                      <div className="text-[11px] font-semibold text-slate-300 pt-1">{heading}</div>
+                      {rows.map((c) => (
                         <div
-                          className={`text-[11px] font-mono font-semibold ${
-                            c.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                          }`}
+                          key={c.symbol}
+                          className="flex items-center justify-between p-1.5 rounded bg-slate-950/70 border border-slate-800 text-xs"
                         >
-                          {c.changePercent >= 0 ? '+' : ''}
-                          {c.changePercent.toFixed(2)}%
+                          <div>
+                            <div className="text-white font-bold">{c.name}</div>
+                            <div className="text-[11px] text-slate-400">
+                              {c.exchange}
+                              {c.contract && ` · ${c.contract} contract`}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold text-slate-200 font-mono">
+                              US${c.price.toFixed(2)} <span className="text-[11px] text-slate-400">{c.unit}</span>
+                            </div>
+                            {usdCadRate !== null && (
+                              <div className="text-[11px] text-slate-400">
+                                about C${(c.price * usdCadRate).toFixed(2)}
+                              </div>
+                            )}
+                            <div
+                              className={`text-[11px] font-mono font-semibold ${
+                                c.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                              }`}
+                            >
+                              {c.changePercent >= 0 ? '+' : ''}
+                              {c.changePercent.toFixed(2)}%
+                            </div>
+                            {c.marketTime && (
+                              <div className="text-[10px] text-slate-400 font-mono">as of {formatUpdated(c.marketTime)}</div>
+                            )}
+                          </div>
                         </div>
-                        {c.marketTime && (
-                          <div className="text-[10px] text-slate-400 font-mono">as of {formatUpdated(c.marketTime)}</div>
-                        )}
-                      </div>
+                      ))}
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center py-2 text-slate-400 text-xs">
-                    Loading prices…
-                  </div>
-                )}
-              </div>
+                  );
+                })
+              ) : (
+                <div className="text-center py-2 text-slate-400 text-xs">Loading prices…</div>
+              )}
               <p className="text-[11px] text-slate-400">
-                Futures quotes are delayed about 10 minutes. % change is since the previous day's settle.
+                Futures quotes are delayed about 10 minutes. % change is since the previous day's settle. Canadian dollar figures are the US
+                price converted at today's rate, not a local cash price. Class III milk is a US price; Ontario milk is priced by Dairy Farmers of
+                Ontario.
               </p>
               <UpdatedStamp at={agriUpdated.markets} label="Checked" />
             </div>

@@ -21,10 +21,10 @@ export const BurnStatusCard: React.FC<{ variant?: 'row' | 'card' }> = ({ variant
 
   const ban = status?.status === 'BAN';
   const badge = !status
-    ? { text: failed ? 'UNKNOWN' : 'CHECKING…', cls: 'text-slate-300 bg-slate-800 border-slate-600' }
+    ? { text: failed ? 'Unknown' : 'Checking…', cls: 'text-slate-300 bg-slate-800 border-slate-600' }
     : ban
       ? { text: 'Fire ban', cls: 'text-rose-300 bg-rose-950/80 border-rose-500/60' }
-      : { text: 'NO BAN POSTED', cls: 'text-emerald-400 bg-emerald-950/80 border-emerald-500/40' };
+      : { text: 'No ban posted', cls: 'text-emerald-400 bg-emerald-950/80 border-emerald-500/40' };
 
   const detail = !status
     ? failed
@@ -72,7 +72,7 @@ export const BurnStatusCard: React.FC<{ variant?: 'row' | 'card' }> = ({ variant
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-slate-200">
           <Flame className="w-3.5 h-3.5 text-amber-400" />
-          Open-Air Fire Ban (North Perth):
+          Fire ban (North Perth)
         </span>
         <span className={`font-bold px-2 py-0.5 rounded border ${badge.cls}`}>{badge.text}</span>
       </div>

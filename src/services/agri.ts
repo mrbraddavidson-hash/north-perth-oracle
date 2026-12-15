@@ -23,6 +23,7 @@ export interface SoilTelemetry {
 export interface CommodityFuture {
   symbol: string;
   name: string;
+  group: 'grain' | 'livestock';
   contract: string;
   unit: string;
   price: number;
@@ -137,12 +138,15 @@ export async function fetchLiveSoilTelemetry(): Promise<SoilTelemetry | null> {
 }
 
 // 3. Fetch live CBOT / CME Agricultural Commodity Futures
-const COMMODITY_SYMBOLS = [
-  { symbol: 'ZC=F', name: 'Corn (CBOT)', unit: '$/bu', divisor: 100 },
-  { symbol: 'ZS=F', name: 'Soybeans (CBOT)', unit: '$/bu', divisor: 100 },
-  { symbol: 'ZW=F', name: 'SRW Wheat (CBOT)', unit: '$/bu', divisor: 100 },
-  { symbol: 'LE=F', name: 'Live Cattle (CME)', unit: '¢/lb', divisor: 1 },
-  { symbol: 'HE=F', name: 'Lean Hogs (CME)', unit: '¢/lb', divisor: 1 },
+const COMMODITY_SYMBOLS: { symbol: string; name: string; unit: string; divisor: number; group: CommodityFuture['group'] }[] = [
+  { symbol: 'ZC=F', name: 'Corn', unit: '/bu', divisor: 100, group: 'grain' },
+  { symbol: 'ZS=F', name: 'Soybeans', unit: '/bu', divisor: 100, group: 'grain' },
+  { symbol: 'ZW=F', name: 'Wheat (soft red winter)', unit: '/bu', divisor: 100, group: 'grain' },
+  // Yahoo quotes livestock in cents per pound, the same number as dollars per hundredweight (cwt)
+  { symbol: 'LE=F', name: 'Live cattle', unit: '/cwt', divisor: 1, group: 'livestock' },
+  { symbol: 'GF=F', name: 'Feeder cattle', unit: '/cwt', divisor: 1, group: 'livestock' },
+  { symbol: 'HE=F', name: 'Lean hogs', unit: '/cwt', divisor: 1, group: 'livestock' },
+  { symbol: 'DC=F', name: 'Class III milk (US)', unit: '/cwt', divisor: 1, group: 'livestock' },
 ];
 
 export async function fetchLiveCommodities(): Promise<CommodityFuture[]> {
@@ -164,6 +168,7 @@ export async function fetchLiveCommodities(): Promise<CommodityFuture[]> {
         return {
           symbol: c.symbol,
           name: c.name,
+          group: c.group,
           // "Corn Futures,Mar-2027" -> "Mar 2027" (the front-month contract Yahoo quotes)
           // Yahoo sometimes truncates the year ("…,Mar-2"); then show the month only rather than guess the year
           contract: (/,\s*([A-Za-z]{3})-(\d{4})?/.exec(meta.shortName || '') ?? []).slice(1).filter(Boolean).join(' '),
