@@ -14,6 +14,7 @@ import {
   EVENT_STYLE,
   conditionLevel,
   CONDITION_STYLE,
+  ROAD_CASING,
   eventPopupHtml,
   conditionPopupHtml,
   loadPopupHtml,
@@ -711,7 +712,9 @@ export const MapView: React.FC<MapProps> = ({
     for (const c of ontario511.conditions ?? []) {
       const color = CONDITION_STYLE[conditionLevel(c)].color;
       for (const line of c.lines) {
-        L.polyline(line, { color, weight: 5, opacity: 0.85, lineCap: 'round' })
+        // Dark outline first, then the colour on top, so the colour shows on any base map
+        L.polyline(line, { color: ROAD_CASING, weight: 12, opacity: 0.85, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(group);
+        L.polyline(line, { color, weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round' })
           .bindPopup(() => conditionPopupHtml(c), { maxWidth: 300 })
           .addTo(group);
       }
@@ -728,7 +731,10 @@ export const MapView: React.FC<MapProps> = ({
     const drawEvent = (e: Ontario511Event) => {
       const kind = eventKind(e);
       const { color } = EVENT_STYLE[kind];
-      if (e.line) L.polyline(e.line, { color, weight: 4, opacity: 0.9, dashArray: '6 6' }).addTo(group);
+      if (e.line) {
+        L.polyline(e.line, { color: ROAD_CASING, weight: 9, opacity: 0.8, lineCap: 'round', interactive: false }).addTo(group);
+        L.polyline(e.line, { color, weight: 5, opacity: 1, dashArray: '8 7' }).bindPopup(() => eventPopupHtml(e), { maxWidth: 300 }).addTo(group);
+      }
       L.marker([e.lat, e.lon], { icon: eventIcon(color, glyph[kind]), zIndexOffset: kind === 'closure' ? 80 : 70 })
         .bindPopup(() => eventPopupHtml(e), { maxWidth: 300 })
         .addTo(group);

@@ -6,6 +6,7 @@ import { MapView } from './components/Map';
 import { GodsEye3DView } from './components/GodsEye3DView';
 import { MunicipalRoadsModal } from './components/MunicipalRoadsModal';
 import { DroughtLegend } from './components/DroughtLegend';
+import { RoadConditionKey } from './components/RoadConditionKey';
 import {
   ActiveLayers,
   FlightData,
@@ -501,10 +502,11 @@ export function App() {
             />
           )}
 
-          {/* Drought layer legend (both map views) */}
-          {layers.drought && (
-            <div className="absolute left-3 top-14 sm:top-28 z-10 pointer-events-none">
-              <DroughtLegend />
+          {/* Map keys (both map views): highway colours and the drought tint, when those layers are on */}
+          {((layers.roads511 && ontario511?.configured) || layers.drought) && (
+            <div data-map-overlay className="absolute left-3 top-14 sm:top-28 z-10 pointer-events-none flex flex-col gap-2">
+              {layers.roads511 && ontario511?.configured && <RoadConditionKey />}
+              {layers.drought && <DroughtLegend />}
             </div>
           )}
 

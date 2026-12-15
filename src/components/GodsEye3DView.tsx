@@ -27,6 +27,7 @@ import {
   EVENT_STYLE,
   conditionLevel,
   CONDITION_STYLE,
+  ROAD_CASING,
   eventPopupHtml,
   conditionPopupHtml,
   loadPopupHtml,
@@ -894,6 +895,19 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         return;
       }
       map.addSource('ontario511', { type: 'geojson', data, attribution: ONTARIO511_CREDIT });
+      // Dark outline under the coloured line so it stands out on satellite imagery; wider as you zoom in
+      map.addLayer({
+        id: 'ontario511-casing',
+        type: 'line',
+        source: 'ontario511',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ROAD_CASING,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 7, 6.5, 11, 12, 15, 18],
+          'line-opacity': 0.85,
+        },
+      });
       map.addLayer({
         id: 'ontario511-lines',
         type: 'line',
@@ -902,9 +916,9 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': ['get', 'color'],
-          'line-width': ['case', ['==', ['get', 'kind'], 'condition'], 5, 4],
-          'line-opacity': 0.85,
-          'line-dasharray': ['case', ['==', ['get', 'kind'], 'eventline'], ['literal', [2, 2]], ['literal', [1, 0]]],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3.5, 11, 7, 15, 11],
+          'line-opacity': 1,
+          'line-dasharray': ['case', ['==', ['get', 'kind'], 'eventline'], ['literal', [2, 1.5]], ['literal', [1, 0]]],
         },
       });
       map.addLayer({
@@ -921,7 +935,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       });
       // One pop-up per click: a marker wins over the road line underneath it
       map.on('click', (e) => {
-        const hits = map.queryRenderedFeatures(e.point, { layers: ['ontario511-points', 'ontario511-lines'] });
+        const hits = map.queryRenderedFeatures(e.point, { layers: ['ontario511-points', 'ontario511-lines', 'ontario511-casing'] });
         if (!hits.length) return;
         const hit = hits.find((f) => f.layer.id === 'ontario511-points') ?? hits[0];
         const idx = hit.properties?.idx;
@@ -929,7 +943,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         if (!build) return;
         new maplibregl.Popup({ maxWidth: '300px', className: 'cam-popup' }).setLngLat(e.lngLat).setHTML(build()).addTo(map);
       });
-      for (const id of ['ontario511-points', 'ontario511-lines']) {
+      for (const id of ['ontario511-points', 'ontario511-lines', 'ontario511-casing']) {
         map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
       }

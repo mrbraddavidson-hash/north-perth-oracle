@@ -92,14 +92,21 @@ export function conditionLevel(c: Ontario511Condition): ConditionLevel {
   return 'unknown';
 }
 
+// Bright colours, drawn over a dark outline on the maps so they stand out on street and satellite maps alike
 export const CONDITION_STYLE: Record<ConditionLevel, { label: string; color: string }> = {
-  good: { label: 'Bare and dry', color: '#22c55e' },
-  fair: { label: 'Wet or partly snow covered', color: '#eab308' },
-  poor: { label: 'Snow covered', color: '#f97316' },
+  good: { label: 'Bare and dry', color: '#4ade80' },
+  fair: { label: 'Wet or partly snow covered', color: '#fde047' },
+  poor: { label: 'Snow covered', color: '#fb923c' },
   bad: { label: 'Icy or snow packed', color: '#ef4444' },
-  closed: { label: 'Closed', color: '#a855f7' },
-  unknown: { label: 'Not reported', color: '#64748b' },
+  closed: { label: 'Closed', color: '#e879f9' },
+  unknown: { label: 'Not reported', color: '#94a3b8' },
 };
+
+// Order for the map key, best to worst
+export const CONDITION_ORDER: ConditionLevel[] = ['good', 'fair', 'poor', 'bad', 'closed', 'unknown'];
+
+// Dark outline drawn under each road line
+export const ROAD_CASING = '#0b1120';
 
 // "23", "7/8", "7 & 85", "HWY 23" -> "Highway 23", "Highway 7/8", "Highway 7 & 85", "Highway 23"
 export const roadName = (road: string) => {
