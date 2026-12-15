@@ -58,10 +58,10 @@ export const MunicipalRoadsModal: React.FC<MunicipalRoadsModalProps> = ({ isOpen
           <div className="flex items-center gap-2 min-w-0">
             <Construction className="w-4 h-4 text-amber-400 flex-shrink-0" />
             <div className="min-w-0">
-              <h2 id="municipal-roads-title" className="font-tactical text-sm font-bold text-white tracking-wider truncate">
+              <h2 id="municipal-roads-title" className="font-tactical text-sm font-bold text-white truncate">
                 Roads: closures, load limits and cameras
               </h2>
-              <p className="text-[10px] text-slate-400 truncate">
+              <p className="text-xs text-slate-400 truncate">
                 Township & county closures, construction, truck/farm restrictions and road cams — live from Municipal511
               </p>
             </div>
@@ -71,7 +71,7 @@ export const MunicipalRoadsModal: React.FC<MunicipalRoadsModalProps> = ({ isOpen
               href={embedUrl(false)}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:flex items-center gap-1 px-2 py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 hover:text-white text-[10px] font-bold no-underline"
+              className="hidden sm:flex items-center gap-1 px-2 py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 hover:text-white text-xs font-bold no-underline"
             >
               FULL SITE <ExternalLink className="w-3 h-3" />
             </a>
@@ -93,7 +93,7 @@ export const MunicipalRoadsModal: React.FC<MunicipalRoadsModalProps> = ({ isOpen
           referrerPolicy="no-referrer-when-downgrade"
         />
 
-        <div className="px-3 py-1 text-[9px] text-slate-500 border-t border-slate-800 bg-slate-950">
+        <div className="px-3 py-1 text-[11px] text-slate-400 border-t border-slate-800 bg-slate-950">
           Map and data © Municipal511 / Transnomis Solutions, shown via their official embed. Click an icon for details.
         </div>
       </div>

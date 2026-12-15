@@ -94,16 +94,17 @@ interface RightIntelPanelProps {
   isDroughtLayerActive?: boolean;
   onToggleDroughtLayer?: () => void;
   ontario511?: Ontario511Report | null;
+  asPage?: boolean; // laid out across the summary page instead of as a side panel
 }
 
 // A closed-by-default section for less-used cards
 const MoreSection: React.FC<{ label: string; detail: string; children: React.ReactNode }> = ({ label, detail, children }) => (
   <details className="group rounded-md border border-slate-800 bg-slate-950/60">
     <summary className="flex items-center gap-2 px-3 py-2.5 cursor-pointer list-none select-none hover:bg-slate-900 rounded-md [&::-webkit-details-marker]:hidden">
-      <ChevronRight className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-90" />
+      <ChevronRight className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" />
       <span className="flex-1">
         <span className="block text-xs font-semibold text-slate-200">{label}</span>
-        <span className="block text-[10px] text-slate-500">{detail}</span>
+        <span className="block text-xs text-slate-400">{detail}</span>
       </span>
     </summary>
     <div className="space-y-3 p-3 pt-1">{children}</div>
@@ -122,7 +123,10 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
   isDroughtLayerActive = false,
   onToggleDroughtLayer,
   ontario511 = null,
+  asPage = false,
 }) => {
+  // As a page the cards flow into two columns on wider screens, and the page itself scrolls
+  const tabBody = asPage ? 'md:columns-2 gap-3 [&>*]:break-inside-avoid [&>*]:mb-3' : 'space-y-3';
   const [internalTab, setInternalTab] = useState<RightPanelTab>('weather');
   const currentTab = controlledTab ?? internalTab;
   const setTab = (t: RightPanelTab) => {
@@ -238,9 +242,18 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
   const estimatedRevenueCad = cashPricing ? Math.round(estimatedTotalBushels * cashPricing.cashCadPerBu) : null;
 
   return (
-    <aside className="w-80 sm:w-96 flex-shrink-0 flex flex-col bg-slate-950/95 border-l border-emerald-500/25 backdrop-blur-md overflow-hidden z-20 shadow-2xl">
+    <aside
+      className={
+        asPage
+          ? 'w-full flex flex-col'
+          : 'w-80 sm:w-96 flex-shrink-0 flex flex-col bg-slate-950/95 border-l border-emerald-500/25 backdrop-blur-md overflow-hidden z-20 shadow-2xl'
+      }
+    >
       {/* Tabs (and close) */}
-      <div className="flex items-stretch border-b border-slate-800 bg-slate-950 text-xs" role="tablist">
+      <div
+        className={`flex items-stretch border-b border-slate-800 bg-slate-950 ${asPage ? 'sticky top-0 z-10 text-base rounded-t-xl' : 'text-xs'}`}
+        role="tablist"
+      >
         {(
           [
             ['weather', 'Weather', <CloudSun key="i" className="w-3.5 h-3.5 text-cyan-400" />],
@@ -274,12 +287,12 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+      <div className={asPage ? 'py-3 text-xs' : 'flex-1 overflow-y-auto p-3 space-y-3 text-xs'}>
         {/* ========================================================================= */}
         {/* TAB 1: AGRI & SOIL (SPRAY, SOIL PHYSICS, DAIRY HEAT STRESS, CHU) */}
         {/* ========================================================================= */}
         {currentTab === 'farm' && (
-          <div className="space-y-3">
+          <div className={tabBody}>
             {sprayInfo && dairyStress ? (
             <>
             {/* 1. Delta-T & Chemical Spray Window */}
@@ -290,7 +303,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   Spray conditions
                 </span>
                 <span
-                  className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
                     sprayInfo.status === 'OPTIMAL'
                       ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)]'
                       : sprayInfo.status === 'DRIFT_RISK' || sprayInfo.status === 'INVERSION_RISK'
@@ -304,12 +317,12 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
 
               <div className="flex items-center justify-between bg-slate-950/70 p-2 rounded border border-slate-800">
                 <div>
-                  <div className="text-[10px] text-slate-400">Delta-T</div>
+                  <div className="text-xs text-slate-400">Delta-T</div>
                   <div className="text-xl font-bold font-mono text-emerald-400">
                     {sprayInfo.deltaTCelsius}°C
                   </div>
                 </div>
-                <div className="text-right text-[10px] space-y-0.5">
+                <div className="text-right text-xs space-y-0.5">
                   <div className="text-slate-300">
                     Wind: <span className="text-white font-bold">{wind} km/h</span>
                   </div>
@@ -322,7 +335,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                 </div>
               </div>
 
-              <div className="text-[10px] text-slate-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20">
+              <div className="text-xs text-slate-300 leading-relaxed bg-emerald-950/20 p-2 rounded border border-emerald-500/20">
                 {sprayInfo.recommendation}
               </div>
               <UpdatedStamp at={weather?.updatedAt} />
@@ -342,7 +355,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   Livestock heat stress
                 </span>
                 <span
-                  className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded border ${
                     dairyStress.level === 'COMFORT'
                       ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500'
                       : dairyStress.level === 'MILD_STRESS'
@@ -354,12 +367,12 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                 </span>
               </div>
 
-              <div className="text-[10px] space-y-1 bg-slate-950/60 p-2 rounded border border-slate-800">
+              <div className="text-xs space-y-1 bg-slate-950/60 p-2 rounded border border-slate-800">
                 <div className="text-slate-200">
                   <span className="text-blue-300 font-semibold">Milk yield:</span>{' '}
                   {dairyStress.milkYieldImpact}
                 </div>
-                <div className="text-slate-300 text-[9px] leading-relaxed">
+                <div className="text-slate-300 text-[11px] leading-relaxed">
                   <span className="text-slate-400 font-semibold">In the barn:</span>{' '}
                   {dairyStress.barnVentilationAdvice}
                 </div>
@@ -370,7 +383,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
 
             </>
             ) : (
-              <div className="p-3 rounded bg-slate-900/90 border border-slate-700 text-[10px] text-slate-400">
+              <div className="p-3 rounded bg-slate-900/90 border border-slate-700 text-xs text-slate-400">
                 {weatherLoading
                   ? 'Loading live weather…'
                   : 'Live weather is unavailable right now, so spray and livestock advice is paused until readings return.'}
@@ -390,27 +403,27 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   <Thermometer className="w-3.5 h-3.5 text-amber-400" />
                   Soil temperature and moisture
                 </span>
-                <span className="text-[9px] text-amber-400">Listowel area</span>
+                <span className="text-[11px] text-amber-400">Listowel area</span>
               </div>
 
               {soil ? (
                 <div className="space-y-2">
                   <div className="grid grid-cols-3 gap-1.5 text-center">
                     <div className="bg-slate-950/80 p-1.5 rounded border border-slate-800">
-                      <div className="text-[9px] text-slate-400">Surface</div>
+                      <div className="text-[11px] text-slate-400">Surface</div>
                       <div className="text-sm font-bold text-amber-300">{soil.soilTemp0cm}°C</div>
                     </div>
                     <div className="bg-slate-950/80 p-1.5 rounded border border-emerald-500/40">
-                      <div className="text-[9px] text-emerald-400 font-semibold">Seedbed (6 cm)</div>
+                      <div className="text-[11px] text-emerald-400 font-semibold">Seedbed (6 cm)</div>
                       <div className="text-sm font-bold text-emerald-300">{soil.soilTemp6cm}°C</div>
                     </div>
                     <div className="bg-slate-950/80 p-1.5 rounded border border-slate-800">
-                      <div className="text-[9px] text-slate-400">Roots (18 cm)</div>
+                      <div className="text-[11px] text-slate-400">Roots (18 cm)</div>
                       <div className="text-sm font-bold text-amber-300">{soil.soilTemp18cm}°C</div>
                     </div>
                   </div>
 
-                  <div className="bg-slate-950/80 p-2 rounded border border-slate-800 space-y-1.5 text-[10px]">
+                  <div className="bg-slate-950/80 p-2 rounded border border-slate-800 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between text-slate-300">
                       <span>Topsoil moisture (0–1 cm)</span>
                       <span className="font-bold text-white">{soil.soilMoisture0to1cm}% vol</span>
@@ -433,7 +446,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                       ></div>
                     </div>
 
-                    <div className="flex items-center justify-between text-slate-400 pt-1 text-[9px]">
+                    <div className="flex items-center justify-between text-slate-400 pt-1 text-[11px]">
                       <span>VPD: {soil.vpdKpa} kPa</span>
                       <span>FAO-56 ET₀: {soil.et0Mm ?? '—'} mm/day</span>
                     </div>
@@ -441,7 +454,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   <UpdatedStamp at={agriUpdated.soil} />
                 </div>
               ) : (
-                <div className="text-center py-2 text-slate-500 text-[10px] animate-pulse">
+                <div className="text-center py-2 text-slate-400 text-xs animate-pulse">
                   Loading soil readings…
                 </div>
               )}
@@ -454,21 +467,21 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   <Sun className="w-3.5 h-3.5 text-yellow-400" />
                   Crop heat units (CHU)
                 </span>
-                <span className="text-[9px] text-emerald-400 font-bold">Target 2,850</span>
+                <span className="text-[11px] text-emerald-400 font-bold">Target 2,850</span>
               </div>
 
               {chuData ? (
-                <div className="space-y-2 text-[10px]">
+                <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between bg-slate-950/70 p-2 rounded border border-slate-800">
                     <div>
-                      <div className="text-[9px] text-slate-400">So far this season</div>
+                      <div className="text-[11px] text-slate-400">So far this season</div>
                       <div className="text-lg font-bold text-yellow-400">
                         {chuData.accumulatedChu}{' '}
-                        <span className="text-[10px] text-slate-400 font-normal">/ 2,850</span>
+                        <span className="text-xs text-slate-400 font-normal">/ 2,850</span>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-[9px] text-slate-400">Toward maturity</div>
+                      <div className="text-[11px] text-slate-400">Toward maturity</div>
                       <div className="text-lg font-bold text-emerald-400">
                         {chuData.percentMaturity}%
                       </div>
@@ -482,14 +495,14 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     ></div>
                   </div>
 
-                  <div className="bg-slate-950/60 p-2 rounded border border-slate-800 space-y-0.5 text-[9px]">
+                  <div className="bg-slate-950/60 p-2 rounded border border-slate-800 space-y-0.5 text-[11px]">
                     <div className="text-white font-bold">{chuData.cropPhase}</div>
                     <div className="text-slate-300">{chuData.phaseDescription}</div>
                   </div>
                   <UpdatedStamp at={agriUpdated.chu} />
                 </div>
               ) : (
-                <div className="text-center py-2 text-slate-500 text-[10px] animate-pulse">
+                <div className="text-center py-2 text-slate-400 text-xs animate-pulse">
                   Working out heat units…
                 </div>
               )}
@@ -497,11 +510,11 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
 
             {/* 5. AAFC Canadian Drought Monitor Toggle */}
             <div className="p-2.5 rounded bg-slate-900/90 border border-slate-800 flex items-center justify-between">
-              <div className="text-[10px]">
+              <div className="text-xs">
                 <div className="text-white font-semibold">Drought map</div>
-                <div className="text-slate-400 text-[9px]">Show Agriculture Canada's drought monitor on the map</div>
+                <div className="text-slate-400 text-[11px]">Show Agriculture Canada's drought monitor on the map</div>
                 {droughtMapDate && (
-                  <div className="text-slate-500 text-[9px] font-mono">
+                  <div className="text-slate-400 text-[11px] font-mono">
                     Latest map: {droughtMapDate.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
                   </div>
                 )}
@@ -509,7 +522,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               {onToggleDroughtLayer && (
                 <button
                   onClick={onToggleDroughtLayer}
-                  className={`px-2.5 py-1 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition-all cursor-pointer ${
                     isDroughtLayerActive
                       ? 'bg-amber-500 text-slate-950 shadow-[0_0_8px_#f59e0b]'
                       : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
@@ -523,11 +536,11 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
             {/* 7. Ontario Field Crop News */}
             <CropNewsCard />
               <div className="space-y-2.5">
-                <div className="text-[11px] font-semibold text-slate-200 px-1">Ag businesses near North Perth</div>
-            <div className="text-[10px] text-slate-400 px-1">
+                <div className="text-[13px] font-semibold text-slate-200 px-1">Ag businesses near North Perth</div>
+            <div className="text-xs text-slate-400 px-1">
               Elevators, feed mills, livestock auction and agronomy in and around North Perth, from public business
               listings. Call ahead to confirm hours and services.
-              <span className="block text-[9px] text-slate-500 font-mono mt-0.5">Listings checked Nov 28, 2026</span>
+              <span className="block text-[11px] text-slate-400 font-mono mt-0.5">Listings checked Nov 28, 2026</span>
             </div>
 
             {NORTH_PERTH_AGRI_HUBS.map((hub) => (
@@ -537,15 +550,15 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               >
                 <div className="flex items-start justify-between gap-1">
                   <div>
-                    <div className="text-white font-bold text-[11px]">{hub.name}</div>
-                    <div className="text-[9px] text-emerald-400 font-mono">
+                    <div className="text-white font-bold text-[13px]">{hub.name}</div>
+                    <div className="text-[11px] text-emerald-400 font-mono">
                       {hub.category.replace('_', ' ').toLowerCase()} · {hub.town}
                     </div>
                   </div>
                   {onFlyToCoord && (
                     <button
                       onClick={() => onFlyToCoord([hub.lat, hub.lng], 14)}
-                      className="px-2 py-0.5 rounded bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold cursor-pointer transition-colors"
+                      className="px-2 py-0.5 rounded bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold cursor-pointer transition-colors"
                       title="Zoom to location on map"
                     >
                       Show on map
@@ -553,9 +566,9 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   )}
                 </div>
 
-                <p className="text-[9px] text-slate-300 leading-relaxed">{hub.description}</p>
+                <p className="text-[11px] text-slate-300 leading-relaxed">{hub.description}</p>
 
-                <div className="pt-1 border-t border-slate-800/80 text-[9px] text-slate-400 font-mono">
+                <div className="pt-1 border-t border-slate-800/80 text-[11px] text-slate-400 font-mono">
                   {hub.address}
                   {hub.approximatePin && ' · pin approximate'}
                 </div>
@@ -570,14 +583,14 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
         {/* TAB 2: GRAIN MARKETS & LOCAL ELEVATOR CASH BIDS */}
         {/* ========================================================================= */}
         {currentTab === 'prices' && (
-          <div className="space-y-3">
+          <div className={tabBody}>
             {/* Currency FX Benchmark */}
-            <div className="flex items-center justify-between p-2 rounded bg-slate-900/80 border border-slate-800 text-[10px]">
+            <div className="flex items-center justify-between p-2 rounded bg-slate-900/80 border border-slate-800 text-xs">
               <span className="text-slate-400">US dollar</span>
               <span className="font-bold text-emerald-400 font-mono">
                 {usdCadRate !== null ? `1 USD = $${usdCadRate.toFixed(4)} CAD` : 'unavailable'}
                 {(fxTime ?? agriUpdated.fx) && (
-                  <span className="block text-[9px] text-slate-500 font-normal text-right">
+                  <span className="block text-[11px] text-slate-400 font-normal text-right">
                     {fxTime ? `Rate as of ${formatUpdated(fxTime)}` : `Updated ${formatUpdated(agriUpdated.fx!)}`}
                   </span>
                 )}
@@ -591,11 +604,11 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   <Scale className="w-3.5 h-3.5 text-amber-400" />
                   Cash price calculator
                 </span>
-                <span className="text-[9px] text-amber-300">CAD per bushel and tonne</span>
+                <span className="text-[11px] text-amber-300">CAD per bushel and tonne</span>
               </div>
 
               {/* Crop Selector */}
-              <div className="flex rounded border border-slate-800 overflow-hidden text-[10px] bg-slate-950">
+              <div className="flex rounded border border-slate-800 overflow-hidden text-xs bg-slate-950">
                 <button
                   onClick={() => setSelectedCrop('corn')}
                   className={`flex-1 py-1 font-bold transition-colors cursor-pointer ${
@@ -624,7 +637,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
 
               {/* Basis: the user's own elevator's posted basis (no public feed has it) */}
               <div className="space-y-1">
-                <label htmlFor={basisInputId} className="text-[10px] text-slate-400">
+                <label htmlFor={basisInputId} className="text-xs text-slate-400">
                   Your elevator's basis (CAD $/bu)
                 </label>
                 <input
@@ -634,21 +647,21 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   placeholder="From your elevator's bid sheet"
                   value={activeBasis ?? ''}
                   onChange={(e) => setActiveBasis(e.target.value === '' ? null : Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200 font-mono focus:outline-none"
+                  className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[13px] text-slate-200 font-mono focus:outline-none"
                 />
-                <p className="text-[9px] text-slate-500">Basis differs by elevator, crop and delivery month. Saved in this browser.</p>
+                <p className="text-[11px] text-slate-400">Basis differs by elevator, crop and delivery month. Saved in this browser.</p>
               </div>
 
               {/* Price Calculation Output */}
               <div className="p-2.5 rounded bg-slate-950/90 border border-emerald-500/30 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400">Futures (USD)</span>
+                  <span className="text-xs text-slate-400">Futures (USD)</span>
                   <span className="font-bold text-white font-mono">
                     {activeCbotPrice !== null ? `$${activeCbotPrice.toFixed(2)} / bu` : 'unavailable'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-slate-400">Your basis (CAD)</span>
+                  <span className="text-xs text-slate-400">Your basis (CAD)</span>
                   <span className="font-bold text-amber-300 font-mono">
                     {activeBasis !== null ? `${activeBasis >= 0 ? '+' : '-'}$${Math.abs(activeBasis).toFixed(2)} / bu` : 'not entered'}
                   </span>
@@ -659,14 +672,14 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     <div className="text-right">
                       <span className="text-base font-bold text-emerald-300 font-mono">
                         ${cashPricing.cashCadPerBu.toFixed(2)}{' '}
-                        <span className="text-[10px] text-slate-400 font-normal">CAD/bu</span>
+                        <span className="text-xs text-slate-400 font-normal">CAD/bu</span>
                       </span>
-                      <div className="text-[9px] text-slate-400">
+                      <div className="text-[11px] text-slate-400">
                         ${cashPricing.cashCadPerTonne.toFixed(2)} CAD/tonne
                       </div>
                     </div>
                   ) : (
-                    <span className="text-[10px] text-slate-400 text-right">
+                    <span className="text-xs text-slate-400 text-right">
                       {activeBasis === null ? 'Enter your basis' : 'Live prices unavailable'}
                     </span>
                   )}
@@ -674,14 +687,14 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               </div>
 
               {/* Quick Field Revenue Estimator */}
-              <div className="p-2 rounded bg-slate-950/70 border border-slate-800 space-y-1.5 text-[10px]">
+              <div className="p-2 rounded bg-slate-950/70 border border-slate-800 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between font-bold text-slate-300">
                   <span>Field revenue estimate</span>
                   <span className="text-emerald-400 font-mono">
                     {estimatedRevenueCad !== null ? `$${estimatedRevenueCad.toLocaleString()} CAD` : '-'}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-[9px]">
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div>
                     <label className="text-slate-400">Acres:</label>
                     <input
@@ -706,7 +719,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                 at={activeFuture?.marketTime}
                 label={`CBOT ${activeFuture?.contract ? `${activeFuture.contract} ` : ''}price as of`}
               />
-              <p className="text-[9px] text-slate-500">Futures quotes are delayed about 10 minutes. Checked {agriUpdated.markets ? formatUpdated(agriUpdated.markets) : '—'}</p>
+              <p className="text-[11px] text-slate-400">Futures quotes are delayed about 10 minutes. Checked {agriUpdated.markets ? formatUpdated(agriUpdated.markets) : '—'}</p>
             </div>
 
             {/* Live CBOT / CME Commodity Futures */}
@@ -716,7 +729,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
                   Futures prices
                 </span>
-                <span className="text-[9px] text-slate-400">Delayed ~10 min</span>
+                <span className="text-[11px] text-slate-400">Delayed ~10 min</span>
               </div>
 
               <div className="space-y-1.5">
@@ -724,21 +737,21 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                   commodities.map((c) => (
                     <div
                       key={c.symbol}
-                      className="flex items-center justify-between p-1.5 rounded bg-slate-950/70 border border-slate-800 text-[10px]"
+                      className="flex items-center justify-between p-1.5 rounded bg-slate-950/70 border border-slate-800 text-xs"
                     >
                       <div>
                         <div className="text-white font-bold">{c.name}</div>
-                        <div className="text-[9px] text-slate-400">
+                        <div className="text-[11px] text-slate-400">
                           {c.exchange}
                           {c.contract && ` · ${c.contract} contract`}
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="font-bold text-slate-200 font-mono">
-                          ${c.price.toFixed(2)} <span className="text-[9px] text-slate-400">{c.unit}</span>
+                          ${c.price.toFixed(2)} <span className="text-[11px] text-slate-400">{c.unit}</span>
                         </div>
                         <div
-                          className={`text-[9px] font-mono font-semibold ${
+                          className={`text-[11px] font-mono font-semibold ${
                             c.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'
                           }`}
                         >
@@ -746,18 +759,18 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                           {c.changePercent.toFixed(2)}%
                         </div>
                         {c.marketTime && (
-                          <div className="text-[8px] text-slate-500 font-mono">as of {formatUpdated(c.marketTime)}</div>
+                          <div className="text-[10px] text-slate-400 font-mono">as of {formatUpdated(c.marketTime)}</div>
                         )}
                       </div>
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-2 text-slate-500 text-[10px]">
+                  <div className="text-center py-2 text-slate-400 text-xs">
                     Loading prices…
                   </div>
                 )}
               </div>
-              <p className="text-[9px] text-slate-500">
+              <p className="text-[11px] text-slate-400">
                 Futures quotes are delayed about 10 minutes. % change is since the previous day's settle.
               </p>
               <UpdatedStamp at={agriUpdated.markets} label="Checked" />
@@ -769,7 +782,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
         {/* TAB 3: LOCAL WEATHER & MAITLAND RIVER DRAINAGE */}
         {/* ========================================================================= */}
         {currentTab === 'weather' && (
-          <div className="space-y-3">
+          <div className={tabBody}>
             {/* Weather Alerts if any */}
             {weatherAlerts.map((alert) => (
               <div
@@ -782,20 +795,20 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                       : 'bg-amber-950/50 border-amber-500/70 text-amber-200'
                 }`}
               >
-                <div className="flex items-center justify-between font-bold text-[11px] mb-1">
+                <div className="flex items-center justify-between font-bold text-[13px] mb-1">
                   <span className="flex items-center gap-1.5">
                     <CloudLightning className="w-3.5 h-3.5 text-cyan-400" />
                     {alert.title}
                   </span>
-                  <span className="text-[9px] px-1 rounded bg-slate-950/80 border border-slate-700 font-mono">
+                  <span className="text-[11px] px-1 rounded bg-slate-950/80 border border-slate-700 font-mono">
                     {alert.issuedTime}
                   </span>
                 </div>
-                <p className={`text-[10px] text-slate-300/90 leading-relaxed whitespace-pre-line ${alert.source === 'ECCC' ? 'line-clamp-6' : ''}`}>
+                <p className={`text-xs text-slate-300/90 leading-relaxed whitespace-pre-line ${alert.source === 'ECCC' ? 'line-clamp-6' : ''}`}>
                   {alert.description}
                 </p>
-                <div className="mt-1 flex items-center justify-between text-[9px]">
-                  <span className="text-slate-500">
+                <div className="mt-1 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400">
                     {alert.type === 'NORMAL'
                       ? alert.source === 'ECCC'
                         ? 'Checked against Environment Canada'
@@ -815,7 +828,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
             <UpdatedStamp at={alertsUpdatedAt} label="Environment Canada alerts checked" className="px-1 -mt-1" />
 
             {/* Current conditions, next 12 hours, next 3 days */}
-            {weather && <WeatherNowCard weather={weather} />}
+            {weather && <WeatherNowCard weather={weather} hideNow={asPage} />}
 
             {/* School bus delays/cancellations (HPSTS) — weather-driven, so it lives with the weather */}
             <SchoolBusCard />
@@ -836,8 +849,8 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
               <MvcaNoticeBlock />
 
               {/* Water Levels for drainage monitoring */}
-              <div className="space-y-1.5 pt-1.5 border-t border-slate-800/80 text-[10px]">
-                <div className="text-slate-400 font-semibold text-[9px] uppercase tracking-wider">
+              <div className="space-y-1.5 pt-1.5 border-t border-slate-800/80 text-xs">
+                <div className="text-slate-400 font-semibold text-[11px]">
                   River levels
                 </div>
                 {riverGauges.map((g) => (
@@ -847,7 +860,7 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
                     </span>
                     <span className="font-bold text-white font-mono text-right">
                       {g.waterLevelMeters.toFixed(2)}m <span className="text-slate-400 font-normal">({g.dischargeM3s.toFixed(2)} m³/s)</span>
-                      <span className="block text-[8px] text-slate-500 font-normal">Reading {formatUpdated(g.timestamp)}</span>
+                      <span className="block text-[10px] text-slate-400 font-normal">Reading {formatUpdated(g.timestamp)}</span>
                     </span>
                   </div>
                 ))}

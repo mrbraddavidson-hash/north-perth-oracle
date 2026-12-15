@@ -115,7 +115,7 @@ const when = (isoTime: string | null) =>
     ? new Date(isoTime).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
     : null;
 
-const SOURCE = '<div class="mt-2 text-[10px] text-slate-500">Source: <a href="https://511on.ca/map" target="_blank" rel="noopener noreferrer" class="underline">Ontario 511</a></div>';
+const SOURCE = '<div class="mt-2 text-xs text-slate-400">Source: <a href="https://511on.ca/map" target="_blank" rel="noopener noreferrer" class="underline">Ontario 511</a></div>';
 
 /** Pop-up HTML for an event or construction project (2D and 3D maps). */
 export function eventPopupHtml(e: Ontario511Event): string {
@@ -125,7 +125,7 @@ export function eventPopupHtml(e: Ontario511Event): string {
     e.impact && `<div><span class="text-slate-400">Impact:</span> ${escapeHtml(e.impact)}</div>`,
     e.comment && `<div class="text-slate-300">${escapeHtml(e.comment)}</div>`,
     e.plannedEnd && `<div><span class="text-slate-400">Expected to end:</span> ${when(e.plannedEnd)}</div>`,
-    e.updated && `<div class="text-slate-500">Updated ${when(e.updated)}</div>`,
+    e.updated && `<div class="text-slate-400">Updated ${when(e.updated)}</div>`,
   ].filter(Boolean);
   return `<div class="text-xs text-slate-200 space-y-1" style="min-width:200px;max-width:280px">
     <div class="font-semibold" style="color:${style.color}">${style.label}${e.direction && e.direction !== 'Unknown' ? ` · ${escapeHtml(e.direction)}` : ''}</div>
@@ -144,7 +144,7 @@ export function conditionPopupHtml(c: Ontario511Condition): string {
     <div class="font-semibold" style="color:${style.color}">${escapeHtml(c.condition.join(', ') || style.label)}</div>
     ${c.visibility ? `<div><span class="text-slate-400">Visibility:</span> ${escapeHtml(c.visibility)}</div>` : ''}
     ${c.drifting ? `<div><span class="text-slate-400">Drifting snow:</span> ${escapeHtml(c.drifting)}</div>` : ''}
-    ${c.updated ? `<div class="text-slate-500">Updated ${when(c.updated)}</div>` : ''}
+    ${c.updated ? `<div class="text-slate-400">Updated ${when(c.updated)}</div>` : ''}
     ${SOURCE}
   </div>`;
 }

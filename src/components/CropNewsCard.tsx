@@ -24,7 +24,7 @@ export const CropNewsCard: React.FC = () => {
           href="https://fieldcropnews.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-[9px] text-slate-400 hover:text-lime-300"
+          className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-lime-300"
           title="Field Crop News"
         >
           SITE <ExternalLink className="w-3 h-3" />
@@ -32,7 +32,7 @@ export const CropNewsCard: React.FC = () => {
       </div>
 
       {!data ? (
-        <p className="text-[10px] text-slate-400">{failed ? 'Field Crop News unavailable right now.' : 'Loading Field Crop News…'}</p>
+        <p className="text-xs text-slate-400">{failed ? 'Field Crop News unavailable right now.' : 'Loading Field Crop News…'}</p>
       ) : (
         <div className="space-y-1">
           {data.map((p) => (
@@ -41,11 +41,11 @@ export const CropNewsCard: React.FC = () => {
               href={p.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="block px-2 py-1.5 rounded border border-slate-800 bg-black/30 hover:border-lime-500/50 text-[10px]"
+              className="block px-2 py-1.5 rounded border border-slate-800 bg-black/30 hover:border-lime-500/50 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-white font-bold leading-snug">{p.title}</span>
-                <span className="shrink-0 text-[9px] text-slate-500">{formatDate(p.date)}</span>
+                <span className="shrink-0 text-[11px] text-slate-400">{formatDate(p.date)}</span>
               </div>
             </a>
           ))}

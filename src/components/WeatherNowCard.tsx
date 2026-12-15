@@ -20,7 +20,7 @@ import { WeatherTelemetry } from '../services/types';
 import { UpdatedStamp } from './UpdatedStamp';
 
 // WMO weather code -> icon and colour
-function weatherIcon(code: number, isDay = true): { Icon: LucideIcon; color: string } {
+export function weatherIcon(code: number, isDay = true): { Icon: LucideIcon; color: string } {
   if (code === 0) return isDay ? { Icon: Sun, color: 'text-amber-300' } : { Icon: Moon, color: 'text-slate-200' };
   if (code <= 2) return isDay ? { Icon: CloudSun, color: 'text-amber-200' } : { Icon: CloudMoon, color: 'text-slate-300' };
   if (code === 3) return { Icon: Cloud, color: 'text-slate-300' };
@@ -47,7 +47,8 @@ const dayLabel = (date: string, i: number) =>
   i === 0 ? 'Today' : new Date(`${date}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short' }).replace('.', '');
 
 // Current conditions, the next 12 hours and the next 3 days for Listowel (Open-Meteo model forecast).
-export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry }> = ({ weather }) => {
+// hideNow: the summary page already shows the current conditions large, so start at the details
+export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry; hideNow?: boolean }> = ({ weather, hideNow = false }) => {
   const now = weatherIcon(weather.weatherCode, weather.isDay);
   const today = weather.dailyForecast?.[0];
   const hours = weather.hourlyForecast ?? [];
@@ -61,15 +62,16 @@ export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry }> = ({ weathe
   return (
     <section className="rounded-lg bg-gradient-to-b from-slate-900 to-slate-950 border border-cyan-500/30 shadow-sm overflow-hidden">
       {/* Now */}
+      {!hideNow && (
       <div className="p-4 flex items-center gap-4">
         <now.Icon className={`w-14 h-14 shrink-0 ${now.color}`} strokeWidth={1.5} aria-hidden />
         <div className="flex-1 min-w-0">
-          <div className="text-[9px] text-slate-400 uppercase tracking-wider">Listowel now</div>
+          <div className="text-[11px] text-slate-400">Listowel now</div>
           <div className="flex items-baseline gap-2">
             <span className="text-4xl font-bold text-white leading-none">{round(weather.temperatureC)}°</span>
             <span className="text-sm text-slate-200 truncate">{weather.conditionLabel}</span>
           </div>
-          <div className="text-[11px] text-slate-400 mt-1">
+          <div className="text-[13px] text-slate-400 mt-1">
             Feels like {round(weather.apparentTempC)}°
             {today && (
               <>
@@ -80,11 +82,12 @@ export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry }> = ({ weathe
           </div>
         </div>
       </div>
+      )}
 
       {/* Details */}
-      <dl className="grid grid-cols-2 gap-px bg-slate-800/60 border-y border-slate-800 text-[10px]">
+      <dl className={`grid grid-cols-2 gap-px bg-slate-800/60 border-slate-800 text-xs ${hideNow ? 'border-b' : 'border-y'}`}>
         <div className="bg-slate-950 px-3 py-2">
-          <dt className="text-slate-500 flex items-center gap-1">
+          <dt className="text-slate-400 flex items-center gap-1">
             <Navigation2
               className="w-3 h-3 text-cyan-400"
               style={{ transform: `rotate(${weather.windDirectionDeg + 180}deg)` }}
@@ -98,21 +101,21 @@ export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry }> = ({ weathe
           </dd>
         </div>
         <div className="bg-slate-950 px-3 py-2">
-          <dt className="text-slate-500 flex items-center gap-1">
+          <dt className="text-slate-400 flex items-center gap-1">
             <Droplets className="w-3 h-3 text-cyan-400" aria-hidden />
             Humidity
           </dt>
           <dd className="text-white font-semibold">{weather.humidityPercent}%</dd>
         </div>
         <div className="bg-slate-950 px-3 py-2">
-          <dt className="text-slate-500 flex items-center gap-1">
+          <dt className="text-slate-400 flex items-center gap-1">
             <Thermometer className="w-3 h-3 text-cyan-400" aria-hidden />
             Dewpoint
           </dt>
           <dd className="text-white font-semibold">{weather.dewPointC !== null ? `${round(weather.dewPointC)}°` : '—'}</dd>
         </div>
         <div className="bg-slate-950 px-3 py-2">
-          <dt className="text-slate-500 flex items-center gap-1">
+          <dt className="text-slate-400 flex items-center gap-1">
             <Gauge className="w-3 h-3 text-cyan-400" aria-hidden />
             Pressure
           </dt>
@@ -123,16 +126,16 @@ export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry }> = ({ weathe
       {/* Next 12 hours */}
       {hours.length > 0 && (
         <div className="px-3 pt-3">
-          <h3 className="text-[9px] text-slate-400 uppercase tracking-wider mb-1.5">Next 12 hours</h3>
+          <h3 className="text-[11px] text-slate-400 mb-1.5">Next 12 hours</h3>
           <ol className="flex overflow-x-auto pb-2 -mx-1">
             {hours.map((h, i) => {
               const { Icon, color } = weatherIcon(h.weatherCode, h.isDay);
               return (
                 <li key={h.time + i} className="flex-1 min-w-[46px] flex flex-col items-center gap-1 px-1 text-center">
-                  <span className="text-[9px] text-slate-400 whitespace-nowrap">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
+                  <span className="text-[11px] text-slate-400 whitespace-nowrap">{i === 0 ? 'Now' : hourLabel(h.time)}</span>
                   <Icon className={`w-5 h-5 ${color}`} aria-hidden />
                   <span className="text-xs font-semibold text-white">{round(h.tempC)}°</span>
-                  <span className={`text-[9px] ${h.precipProb >= 30 ? 'text-sky-300 font-semibold' : 'text-slate-600'}`}>
+                  <span className={`text-[11px] ${h.precipProb >= 30 ? 'text-sky-300 font-semibold' : 'text-slate-500'}`}>
                     {h.precipProb}%
                   </span>
                 </li>
@@ -151,11 +154,11 @@ export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry }> = ({ weathe
               const left = ((d.tempMinC - lo) / span) * 100;
               const width = Math.max(4, ((d.tempMaxC - d.tempMinC) / span) * 100);
               return (
-                <li key={d.date} className="flex items-center gap-2 py-2 text-[11px]">
+                <li key={d.date} className="flex items-center gap-2 py-2 text-[13px]">
                   <span className="w-16 shrink-0 text-slate-200 font-semibold">{dayLabel(d.date, i)}</span>
                   <Icon className={`w-4 h-4 shrink-0 ${color}`} aria-hidden />
                   <span className="flex-1 min-w-0 truncate text-slate-400">{d.conditionLabel}</span>
-                  <span className={`w-8 shrink-0 text-right text-[10px] ${(d.precipProbMax ?? 0) >= 30 ? 'text-sky-300' : 'text-slate-600'}`}>
+                  <span className={`w-8 shrink-0 text-right text-xs ${(d.precipProbMax ?? 0) >= 30 ? 'text-sky-300' : 'text-slate-500'}`}>
                     {d.precipProbMax !== null ? `${d.precipProbMax}%` : ''}
                   </span>
                   <span className="w-6 shrink-0 text-right text-slate-400">{round(d.tempMinC)}°</span>
@@ -174,7 +177,7 @@ export const WeatherNowCard: React.FC<{ weather: WeatherTelemetry }> = ({ weathe
       )}
 
       <div className="px-3 pb-3 space-y-0.5">
-        <p className="text-[9px] text-slate-500">Open-Meteo model forecast · % = chance of rain or snow</p>
+        <p className="text-[11px] text-slate-400">Open-Meteo model forecast · % = chance of rain or snow</p>
         <UpdatedStamp at={weather.updatedAt} />
       </div>
     </section>

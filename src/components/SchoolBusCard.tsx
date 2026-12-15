@@ -41,7 +41,7 @@ function groupAlerts(alerts: SchoolBusAlert[]): AlertGroup[] {
 
 const AlertRow: React.FC<{ g: AlertGroup }> = ({ g }) => (
   <div
-    className={`px-2 py-1.5 rounded border text-[10px] ${
+    className={`px-2 py-1.5 rounded border text-xs ${
       g.cancelled ? 'bg-rose-950/40 border-rose-500/50' : 'bg-amber-950/30 border-amber-500/40'
     }`}
     title={g.runs.map((r) => `${r.title}${r.operator ? ` (${r.operator})` : ''} · posted ${r.postedAt}`).join('\n')}
@@ -109,20 +109,20 @@ export const SchoolBusCard: React.FC = () => {
           href={HPSTS_ALERTS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-[9px] text-slate-400 hover:text-yellow-300"
+          className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-yellow-300"
           title="Official Huron-Perth Student Transportation Services alerts"
         >
-          HPSTS <ExternalLink className="w-3 h-3" />
+          Bus site <ExternalLink className="w-3 h-3" />
         </a>
       </div>
 
       {!status ? (
-        <p className="text-[10px] text-slate-400">{failed ? 'Bus alerts unavailable right now. Check HPSTS directly.' : 'Loading today’s bus alerts…'}</p>
+        <p className="text-xs text-slate-400">{failed ? 'Bus alerts unavailable right now. Check HPSTS directly.' : 'Loading today’s bus alerts…'}</p>
       ) : total === 0 ? (
-        <p className="text-[10px] text-emerald-400 font-bold">NO DELAYS OR CANCELLATIONS POSTED TODAY</p>
+        <p className="text-xs text-emerald-400 font-bold">NO DELAYS OR CANCELLATIONS POSTED TODAY</p>
       ) : (
         <>
-          <p className="text-[10px] text-slate-400">
+          <p className="text-xs text-slate-400">
             {cancelledCount > 0 && <span className="text-rose-300 font-bold">{cancelledCount} cancelled</span>}
             {cancelledCount > 0 && delayedCount > 0 && ' · '}
             {delayedCount > 0 && <span className="text-amber-300 font-bold">{delayedCount} delayed</span>}
@@ -130,9 +130,9 @@ export const SchoolBusCard: React.FC = () => {
           </p>
 
           <div className="space-y-1">
-            <div className="text-[9px] text-slate-500 font-bold">LISTOWEL / NORTH PERTH AREA</div>
+            <div className="text-[11px] text-slate-400 font-bold">Listowel / North Perth area</div>
             {near.length === 0 ? (
-              <p className="text-[10px] text-emerald-400">No alerts for Listowel-area schools.</p>
+              <p className="text-xs text-emerald-400">No alerts for Listowel-area schools.</p>
             ) : (
               near.map((g) => <AlertRow key={g.key} g={g} />)
             )}
@@ -144,9 +144,9 @@ export const SchoolBusCard: React.FC = () => {
                 type="button"
                 onClick={() => setShowOthers((v) => !v)}
                 aria-expanded={showOthers}
-                className="flex w-full items-center justify-between text-[9px] text-slate-400 hover:text-white font-bold cursor-pointer"
+                className="flex w-full items-center justify-between text-[11px] text-slate-400 hover:text-white font-bold cursor-pointer"
               >
-                <span>REST OF HURON-PERTH ({others.length})</span>
+                <span>Rest of Huron-Perth ({others.length})</span>
                 {showOthers ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
               {showOthers && others.map((g) => <AlertRow key={g.key} g={g} />)}
@@ -156,7 +156,7 @@ export const SchoolBusCard: React.FC = () => {
       )}
 
       {status && (
-        <p className="text-[9px] text-slate-500">
+        <p className="text-[11px] text-slate-400">
           Updated {formatUpdated(status.fetchedAt)}
           {failed && ' · refresh failed, showing last list'}
         </p>

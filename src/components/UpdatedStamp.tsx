@@ -15,7 +15,7 @@ export const UpdatedStamp: React.FC<{ at: Date | string | null | undefined; labe
   if (!text) return null;
   const iso = (typeof at === 'string' ? new Date(at) : at).toISOString();
   return (
-    <p className={`text-[9px] text-slate-500 font-mono ${className}`}>
+    <p className={`text-[11px] text-slate-400 font-mono ${className}`}>
       {label} <time dateTime={iso}>{text}</time>
     </p>
   );

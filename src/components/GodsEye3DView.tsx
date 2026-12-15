@@ -1207,7 +1207,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
           el.innerHTML = `
             <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/80 border ${
               town.isHQ ? 'border-cyan-400 text-cyan-300 shadow-[0_0_10px_#00f2fe]' : 'border-slate-700 text-slate-300'
-            } font-mono text-[9px] font-bold backdrop-blur-md">
+            } font-mono text-[11px] font-bold backdrop-blur-md">
               <span class="w-1.5 h-1.5 rounded-full ${town.isHQ ? 'bg-cyan-400 animate-ping' : 'bg-slate-400'}"></span>
               <span>${town.name}</span>
             </div>
@@ -1234,7 +1234,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
           const el = document.createElement('div');
           el.className = 'cursor-pointer select-none';
           el.innerHTML = `
-            <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/90 border border-emerald-400 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.4)] font-mono text-[9px] font-bold backdrop-blur-md hover:scale-110 transition-transform">
+            <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/90 border border-emerald-400 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.4)] font-mono text-[11px] font-bold backdrop-blur-md hover:scale-110 transition-transform">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>${hub.name.split('(')[0].trim()}</span>
             </div>
@@ -1261,17 +1261,17 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         el.innerHTML = `
           <div class="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-950/95 border-2 border-rose-500 text-rose-400 shadow-[0_0_15px_rgba(239,68,68,0.5)]">
             <span class="font-tactical font-black text-xs">H</span>
-            <span class="absolute -bottom-4 whitespace-nowrap text-[8px] bg-slate-950/90 text-rose-300 px-1 rounded border border-rose-500/40 font-mono">LMH HELIPORT</span>
+            <span class="absolute -bottom-4 whitespace-nowrap text-[10px] bg-slate-950/90 text-rose-300 px-1 rounded border border-rose-500/40 font-mono">Hospital helipad</span>
           </div>`;
         currentMarkers[id] = new maplibregl.Marker({ element: el })
           .setLngLat([LISTOWEL_HELIPAD_COORDS[1], LISTOWEL_HELIPAD_COORDS[0]])
           .setPopup(
             markerHtmlPopup(`
               <div class="p-2 space-y-1 text-xs font-mono">
-                <div class="font-bold text-rose-400 text-sm border-b border-rose-500/30 pb-1">LISTOWEL MEMORIAL HOSPITAL · CPN5</div>
-                <div class="text-[11px] text-slate-300">Primary operator: <span class="text-rose-300 font-semibold">Ornge Air Ambulance</span></div>
-                <div class="text-[11px] text-slate-300">Coordinates: <span class="text-white">43.7372°N, 80.9568°W</span></div>
-                <div class="text-[10px] text-slate-400 pt-1">Dashed ring: 1.2 km approach area</div>
+                <div class="font-bold text-rose-400 text-sm border-b border-rose-500/30 pb-1">Listowel Memorial Hospital helipad · CPN5</div>
+                <div class="text-[13px] text-slate-300">Primary operator: <span class="text-rose-300 font-semibold">Ornge Air Ambulance</span></div>
+                <div class="text-[13px] text-slate-300">Coordinates: <span class="text-white">43.7372°N, 80.9568°W</span></div>
+                <div class="text-xs text-slate-400 pt-1">Dashed ring: 1.2 km approach area</div>
               </div>`)
           )
           .addTo(map);
@@ -1292,7 +1292,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             big
               ? 'bg-rose-500/30 border-2 border-rose-400 shadow-[0_0_15px_#f43f5e] text-rose-200'
               : 'bg-amber-500/25 border-2 border-amber-400 shadow-[0_0_10px_#f59e0b] text-amber-200'
-          } text-[9px] font-bold font-mono">${eq.magnitude}</div>`;
+          } text-[11px] font-bold font-mono">${eq.magnitude}</div>`;
         currentMarkers[id] = new maplibregl.Marker({ element: el })
           .setLngLat([eq.longitude, eq.latitude])
           .setPopup(
@@ -1300,11 +1300,11 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
               <div class="p-2 space-y-1 text-xs font-mono">
                 <div class="flex items-center justify-between border-b border-amber-500/40 pb-1">
                   <span class="font-bold text-amber-400 text-sm">M ${eq.magnitude} EARTHQUAKE</span>
-                  <span class="text-[9px] text-slate-400 font-bold">USGS</span>
+                  <span class="text-[11px] text-slate-400 font-bold">USGS</span>
                 </div>
                 <div class="text-white font-semibold">${escapeHtml(eq.place)}</div>
-                <div class="text-[11px] text-slate-300">Depth: <span class="text-white">${eq.depthKm} km</span> · ${escapeHtml(eq.time)}</div>
-                <div class="text-[11px] text-cyan-300">Distance to Listowel: <span class="font-bold text-white">${eq.distanceKmToListowel} km</span></div>
+                <div class="text-[13px] text-slate-300">Depth: <span class="text-white">${eq.depthKm} km</span> · ${escapeHtml(eq.time)}</div>
+                <div class="text-[13px] text-cyan-300">Distance to Listowel: <span class="font-bold text-white">${eq.distanceKmToListowel} km</span></div>
               </div>`)
           )
           .addTo(map);
@@ -1322,7 +1322,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
         el.innerHTML = `
           <div class="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-950/95 border-2 border-purple-400 text-purple-300 shadow-[0_0_15px_#c084fc]">
             <svg class="w-4 h-4 animate-spin" style="animation-duration: 30s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 12h3M18 12h3M12 3v3M12 18v3"/></svg>
-            <span data-iss-label class="absolute -bottom-4 whitespace-nowrap text-[8px] bg-slate-950/90 text-purple-300 px-1 rounded border border-purple-500/40 font-mono"></span>
+            <span data-iss-label class="absolute -bottom-4 whitespace-nowrap text-[10px] bg-slate-950/90 text-purple-300 px-1 rounded border border-purple-500/40 font-mono"></span>
           </div>`;
         el.onclick = () => selectByKeyRef.current('satellite:25544');
         currentMarkers[id] = new maplibregl.Marker({ element: el }).setLngLat([iss.longitude, iss.latitude]).addTo(map);
@@ -1405,7 +1405,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
                   <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
                 </svg>
               </div>
-              <div class="px-1.5 py-0.5 rounded bg-slate-950/90 border border-amber-500/40 text-[8px] font-mono font-bold text-amber-200 mt-0.5 whitespace-nowrap shadow-md">
+              <div class="px-1.5 py-0.5 rounded bg-slate-950/90 border border-amber-500/40 text-[10px] font-mono font-bold text-amber-200 mt-0.5 whitespace-nowrap shadow-md">
                 ${flight.callsign} <span class="text-amber-400 font-normal">(${altFt})</span>
               </div>
             </div>
@@ -1444,7 +1444,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
                   <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
                 </svg>
               </div>
-              <div class="px-1.5 py-0.5 rounded bg-slate-950 border border-cyan-400 text-[8px] font-mono font-bold text-cyan-200 mt-0.5 whitespace-nowrap shadow-[0_0_10px_rgba(0,242,254,0.4)]">
+              <div class="px-1.5 py-0.5 rounded bg-slate-950 border border-cyan-400 text-[10px] font-mono font-bold text-cyan-200 mt-0.5 whitespace-nowrap shadow-[0_0_10px_rgba(0,242,254,0.4)]">
                 MIL: ${mil.callsign} <span class="text-white">(${altFt})</span>
               </div>
             </div>
@@ -1469,7 +1469,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
           const el = document.createElement('div');
           el.className = 'cursor-pointer select-none';
           el.innerHTML = `
-            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-950/90 border border-cyan-500 text-cyan-300 text-[8px] font-mono font-bold shadow-[0_0_8px_rgba(0,242,254,0.3)]">
+            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-950/90 border border-cyan-500 text-cyan-300 text-[10px] font-mono font-bold shadow-[0_0_8px_rgba(0,242,254,0.3)]">
               <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
               <span>${base.name.split('(')[0].trim()}</span>
             </div>
@@ -1495,7 +1495,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
           const el = document.createElement('div');
           el.className = 'cursor-pointer select-none';
           el.innerHTML = `
-            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-teal-200 text-[8px] font-mono font-bold shadow-md">
+            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-teal-950/90 border border-teal-400 text-teal-200 text-[10px] font-mono font-bold shadow-md">
               <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
               <span>${v.name} (${v.speedKnots ?? 0}kn)</span>
             </div>
@@ -1524,7 +1524,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
           const el = document.createElement('div');
           el.className = 'cursor-pointer select-none';
           el.innerHTML = `
-            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-emerald-200 text-[8px] font-mono font-bold shadow-md">
+            <div class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-400 text-emerald-200 text-[10px] font-mono font-bold shadow-md">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>${gauge.waterLevelMeters.toFixed(2)}m</span>
             </div>
@@ -1609,10 +1609,10 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             onClick={onClick}
             className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
           >
-            <span className={on ? 'text-cyan-400' : 'text-slate-500'}>{icon}</span>
+            <span className={on ? 'text-cyan-400' : 'text-slate-400'}>{icon}</span>
             <span className="flex-1">
               {label}
-              <span className="block text-[10px] text-slate-500">{hint}</span>
+              <span className="block text-xs text-slate-400">{hint}</span>
             </span>
             <span className={`w-7 h-4 rounded-full p-0.5 transition-colors ${on ? 'bg-cyan-500' : 'bg-slate-700'}`}>
               <span className={`block w-3 h-3 rounded-full bg-white transition-transform ${on ? 'translate-x-3' : ''}`} />
@@ -1638,7 +1638,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
                 role="menu"
                 className="absolute left-0 bottom-full mb-1.5 sm:bottom-auto sm:top-full sm:mt-1.5 sm:mb-0 w-64 py-1 rounded-lg bg-slate-900 border border-slate-700 shadow-2xl z-50"
               >
-                <div className="px-3 pt-1.5 pb-1 text-[10px] uppercase tracking-wider text-slate-500">Go to</div>
+                <div className="px-3 pt-1.5 pb-1 text-xs text-slate-400">Go to</div>
                 <div className="grid grid-cols-2 gap-1 px-2 pb-2">
                   {(
                     [
@@ -1686,7 +1686,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
                     }}
                     className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
                   >
-                    <Share2 className="w-4 h-4 text-slate-500" />
+                    <Share2 className="w-4 h-4 text-slate-400" />
                     Copy a link to this view
                   </button>
                 </div>
@@ -1728,25 +1728,25 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
               trailPoints={trackKey ? trailsRef.current.get(trackKey)?.length ?? 0 : 0}
             >
               {!tracked && (
-                <p className="text-[10px] text-amber-300">Not in the latest feed. Showing its last known position.</p>
+                <p className="text-xs text-amber-300">Not in the latest feed. Showing its last known position.</p>
               )}
               {trackedSat && (
-                <div className="pt-1.5 border-t border-slate-800 text-[10px]">
-                  <div className="text-purple-200 font-bold mb-0.5">NEXT PASSES OVER LISTOWEL</div>
+                <div className="pt-1.5 border-t border-slate-800 text-xs">
+                  <div className="text-purple-200 font-bold mb-0.5">Next passes over Listowel</div>
                   {trackedSatPasses.length === 0 ? (
-                    <p className="text-slate-500">None above 10° in the next 24 h.</p>
+                    <p className="text-slate-400">None above 10° in the next 24 h.</p>
                   ) : (
                     <ul className="space-y-0.5">
                       {trackedSatPasses.map((pp) => (
                         <li key={pp.rise.getTime()} className="text-slate-300">
                           {pp.rise.toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', hour: 'numeric', minute: '2-digit' })}
                           {' '}· up to {pp.maxElevationDeg}°{' '}
-                          <span className={pp.visible ? 'text-emerald-300' : 'text-slate-500'}>{pp.visible ? 'visible' : 'not visible'}</span>
+                          <span className={pp.visible ? 'text-emerald-300' : 'text-slate-400'}>{pp.visible ? 'visible' : 'not visible'}</span>
                         </li>
                       ))}
                     </ul>
                   )}
-                  <p className="text-[9px] text-slate-500 mt-0.5">Elements epoch {trackedSat.epoch.slice(0, 16).replace('T', ' ')} UTC</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Elements epoch {trackedSat.epoch.slice(0, 16).replace('T', ' ')} UTC</p>
                 </div>
               )}
             </TrackCard>
@@ -1773,7 +1773,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
 
       {/* RADAR LOOP CONTROL (bottom right, above the map attribution) */}
       {layers.radar && radarTimes.length > 0 && (
-        <div data-map-overlay className="absolute bottom-16 sm:bottom-10 right-3 z-20 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 max-w-[17rem] sm:max-w-none whitespace-nowrap px-2.5 py-1 rounded-2xl sm:rounded-full bg-slate-950/95 border border-cyan-500/50 font-mono text-[10px] text-slate-300 shadow-[0_0_15px_rgba(0,242,254,0.15)] backdrop-blur-md">
+        <div data-map-overlay className="absolute bottom-16 sm:bottom-10 right-3 z-20 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 max-w-[17rem] sm:max-w-none whitespace-nowrap px-2.5 py-1 rounded-2xl sm:rounded-full bg-slate-950/95 border border-cyan-500/50 font-mono text-xs text-slate-300 shadow-[0_0_15px_rgba(0,242,254,0.15)] backdrop-blur-md">
           <button
             type="button"
             onClick={() => setIsRadarPlaying((p) => !p)}
@@ -1782,7 +1782,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
           >
             {isRadarPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
           </button>
-          <span className="text-cyan-300 font-bold">ECCC RADAR</span>
+          <span className="text-cyan-300 font-bold">Radar</span>
           <span className="text-white font-bold tabular-nums">{formatRadarTime(radarTimes[radarFrame] ?? radarTimes[radarTimes.length - 1])}</span>
           <span className="hidden sm:flex items-center gap-0.5" aria-hidden="true">
             {radarTimes.map((t, i) => (
@@ -1822,7 +1822,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       {/* GOOGLE 3D TILES ATTRIBUTION (required: "Google Maps" plus the providers of the tiles on screen) */}
       {isGoogle3D && (
         <div className="absolute bottom-[46px] sm:bottom-0 inset-x-0 z-30 flex justify-center px-2 sm:pr-10 pointer-events-none">
-          <div className="max-w-full truncate px-2 py-0.5 rounded-t bg-black/70 font-sans text-[10px] text-white" aria-label="Google Maps attribution">
+          <div className="max-w-full truncate px-2 py-0.5 rounded-t bg-black/70 font-sans text-xs text-white" aria-label="Google Maps attribution">
             {googleError ? (
               <span className="text-amber-300">Google 3D tiles unavailable: {googleError}</span>
             ) : (
@@ -1857,7 +1857,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       )}
 
       {/* CAMERA READOUT (collapsed by default; desktop only) */}
-      <div className="hidden sm:block absolute bottom-4 left-4 z-20 font-mono text-[10px]">
+      <div className="hidden sm:block absolute bottom-4 left-4 z-20 font-mono text-xs">
         {showTelemetry ? (
           <div className="bg-slate-950/95 border border-cyan-500/50 rounded-lg p-2 shadow-xl backdrop-blur-md">
             <div className="flex items-center justify-between gap-3 text-cyan-300 font-bold mb-1">
@@ -1871,7 +1871,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             <div className="text-slate-300 tabular-nums">
               Pitch {pitch}° · Bearing {bearing}° · Zoom {zoom}
             </div>
-            <div className="text-slate-500">
+            <div className="text-slate-400">
               {Math.abs(center[1])}°{center[1] >= 0 ? 'N' : 'S'}, {Math.abs(center[0])}°{center[0] >= 0 ? 'E' : 'W'} · right-drag to tilt/rotate
             </div>
           </div>

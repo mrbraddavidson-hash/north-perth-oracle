@@ -680,7 +680,7 @@ export function cameraPopupHtml(cam: import('./types').TrafficCamera): string {
       ? `<div class="flex flex-wrap gap-1">${views
           .map(
             (v, i) =>
-              `<button type="button" data-cam-view="${v.id}" class="px-1.5 py-0.5 rounded border text-[9px] font-bold cursor-pointer ${
+              `<button type="button" data-cam-view="${v.id}" class="px-1.5 py-0.5 rounded border text-[11px] font-bold cursor-pointer ${
                 i === 0 ? 'bg-indigo-900 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-400'
               }">${escapeHtml(v.description.replace(/^Looking\s+/i, ''))}</button>`
           )
@@ -690,33 +690,33 @@ export function cameraPopupHtml(cam: import('./types').TrafficCamera): string {
     <div class="p-2 space-y-2 text-xs font-mono w-[280px] text-slate-200" data-cam-popup>
       <div class="flex items-center justify-between border-b border-indigo-500/30 pb-1">
         <span class="font-bold text-indigo-300 text-sm">${escapeHtml(cam.highway)} CAM</span>
-        <span class="flex items-center gap-1 text-[9px] text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40 font-bold">
+        <span class="flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40 font-bold">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>AUTO-REFRESH 30s
         </span>
       </div>
-      <div class="text-[11px] font-semibold text-white">${escapeHtml(cam.name)}</div>
+      <div class="text-[13px] font-semibold text-white">${escapeHtml(cam.name)}</div>
       <div class="relative rounded overflow-hidden border border-slate-700 bg-slate-900 aspect-video">
-        <div data-cam-status class="absolute inset-0 flex items-center justify-center p-3 text-center text-[10px] text-slate-400">Loading snapshot…</div>
+        <div data-cam-status class="absolute inset-0 flex items-center justify-center p-3 text-center text-xs text-slate-400">Loading snapshot…</div>
         <img data-cam-img src="${first ? `${snapshotUrl(first.id)}?t=${Date.now()}` : ''}" alt="${escapeHtml(cam.name)}" class="w-full h-full object-cover" loading="eager" />
-        ${cam.distanceKm !== undefined ? `<div class="absolute top-1 left-1 text-[9px] bg-slate-950/85 px-1.5 py-0.5 text-slate-300 rounded border border-slate-700">${cam.distanceKm} km from Listowel</div>` : ''}
-        <div data-cam-age class="absolute bottom-1 right-1 text-[9px] bg-black/85 px-1.5 py-0.5 text-cyan-300 rounded">Checking image time…</div>
+        ${cam.distanceKm !== undefined ? `<div class="absolute top-1 left-1 text-[11px] bg-slate-950/85 px-1.5 py-0.5 text-slate-300 rounded border border-slate-700">${cam.distanceKm} km from Listowel</div>` : ''}
+        <div data-cam-age class="absolute bottom-1 right-1 text-[11px] bg-black/85 px-1.5 py-0.5 text-cyan-300 rounded">Checking image time…</div>
       </div>
-      <div class="flex items-center justify-between text-[10px] text-slate-400">
+      <div class="flex items-center justify-between text-xs text-slate-400">
         <span>View: <strong data-cam-dir class="text-white">${escapeHtml(first?.description ?? cam.direction)}</strong></span>
         ${views.length > 1 ? `<span class="text-indigo-300 font-semibold">${views.length} angles</span>` : ''}
       </div>
       ${angleButtons}
       <a data-cam-link href="https://511on.ca/map/Cctv/${first?.id ?? ''}" target="_blank" rel="noopener noreferrer"
-         class="flex items-center justify-center w-full py-1.5 rounded bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 hover:text-white border border-indigo-500/40 text-[11px] font-bold no-underline">
+         class="flex items-center justify-center w-full py-1.5 rounded bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 hover:text-white border border-indigo-500/40 text-[13px] font-bold no-underline">
         OPEN ON 511ON.CA ↗
       </a>
     </div>`;
 }
 
 function describeAge(lastModified: string | null): string {
-  if (!lastModified) return 'LIVE MTO SNAPSHOT';
+  if (!lastModified) return 'Live MTO snapshot';
   const taken = new Date(lastModified);
-  if (Number.isNaN(taken.getTime())) return 'LIVE MTO SNAPSHOT';
+  if (Number.isNaN(taken.getTime())) return 'Live MTO snapshot';
   const mins = Math.max(0, Math.round((Date.now() - taken.getTime()) / 60000));
   return `Taken ${formatUpdated(taken)} (${mins === 0 ? 'just now' : `${mins} min ago`})`;
 }
@@ -782,7 +782,7 @@ export function attachLiveCamera(root: HTMLElement | null | undefined, cam: impo
       const res = await fetch(snapshotUrl(viewId), { method: 'HEAD', cache: 'no-store' });
       if (!stopped && ageEl) ageEl.textContent = describeAge(res.headers.get('Last-Modified'));
     } catch {
-      if (!stopped && ageEl) ageEl.textContent = 'LIVE MTO SNAPSHOT';
+      if (!stopped && ageEl) ageEl.textContent = 'Live MTO snapshot';
     }
   };
 

@@ -570,7 +570,7 @@ export const MapView: React.FC<MapProps> = ({
         ? `
           <div class="town-badge flex items-center gap-1.5 cursor-pointer pointer-events-auto select-none group">
             <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_6px_#00f2fe] ring-2 ring-cyan-400/30"></span>
-            <span class="font-mono text-[11px] font-bold tracking-widest uppercase text-cyan-200 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-cyan-300 transition-colors">
+            <span class="font-mono text-[13px] font-bold text-cyan-200 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-cyan-300 transition-colors">
               ${town.name}
             </span>
           </div>
@@ -578,7 +578,7 @@ export const MapView: React.FC<MapProps> = ({
         : `
           <div class="town-badge flex items-center gap-1.5 cursor-pointer pointer-events-auto select-none group opacity-85 hover:opacity-100 transition-opacity">
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400/80 group-hover:bg-cyan-400 transition-colors"></span>
-            <span class="font-mono text-[10px] font-medium tracking-wider text-slate-200 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-white transition-colors">
+            <span class="font-mono text-xs font-medium text-slate-200 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-white transition-colors">
               ${town.name}
             </span>
           </div>
@@ -601,10 +601,10 @@ export const MapView: React.FC<MapProps> = ({
         <div class="p-2 space-y-1 font-mono text-xs">
           <div class="flex items-center justify-between border-b border-cyan-500/30 pb-1">
             <span class="font-bold text-cyan-300 text-sm">${town.name}</span>
-            <span class="text-[10px] text-slate-400 font-bold">${town.population ?? ''}</span>
+            <span class="text-xs text-slate-400 font-bold">${town.population ?? ''}</span>
           </div>
-          <div class="text-[11px] text-slate-300 pt-1">Sector: <span class="text-white">${town.sector}</span></div>
-          <div class="text-[10px] text-cyan-400 pt-1">Coordinates: ${town.coords[0].toFixed(4)}°N, ${Math.abs(town.coords[1]).toFixed(4)}°W</div>
+          <div class="text-[13px] text-slate-300 pt-1">Sector: <span class="text-white">${town.sector}</span></div>
+          <div class="text-xs text-cyan-400 pt-1">Coordinates: ${town.coords[0].toFixed(4)}°N, ${Math.abs(town.coords[1]).toFixed(4)}°W</div>
         </div>
       `);
     });
@@ -639,10 +639,10 @@ export const MapView: React.FC<MapProps> = ({
             </svg>
           </div>
           <div class="flex flex-col">
-            <span class="font-mono text-[10px] font-bold tracking-wider text-slate-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-emerald-300 transition-colors">
+            <span class="font-mono text-xs font-bold text-slate-100 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-emerald-300 transition-colors">
               ${hub.name.split('(')[0].trim()}
             </span>
-            <span class="font-mono text-[8px] font-semibold tracking-wider text-emerald-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+            <span class="font-mono text-[10px] font-semibold text-emerald-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
               ${hub.category.replace('_', ' ')}
             </span>
           </div>
@@ -667,9 +667,9 @@ export const MapView: React.FC<MapProps> = ({
           <div class="flex items-center justify-between border-b border-emerald-500/30 pb-1">
             <span class="font-bold text-emerald-300 text-sm">${hub.name}</span>
           </div>
-          <div class="text-[10px] text-amber-300 font-bold">${hub.category.replace('_', ' ')} // ${hub.town}</div>
-          <p class="text-[11px] text-slate-300 leading-relaxed">${hub.description}</p>
-          <div class="pt-1 border-t border-slate-800 text-[10px] text-slate-400">
+          <div class="text-xs text-amber-300 font-bold">${hub.category.replace('_', ' ')} // ${hub.town}</div>
+          <p class="text-[13px] text-slate-300 leading-relaxed">${hub.description}</p>
+          <div class="pt-1 border-t border-slate-800 text-xs text-slate-400">
             ${hub.address}${hub.approximatePin ? ' · pin approximate' : ''}
           </div>
         </div>
@@ -720,7 +720,7 @@ export const MapView: React.FC<MapProps> = ({
     const eventIcon = (color: string, glyph: string) =>
       L.divIcon({
         className: 'ontario511-icon',
-        html: `<div style="background:${color}" class="flex items-center justify-center w-6 h-6 rounded-md border-2 border-slate-950 text-[11px] font-black text-slate-950 shadow-lg cursor-pointer">${glyph}</div>`,
+        html: `<div style="background:${color}" class="flex items-center justify-center w-6 h-6 rounded-md border-2 border-slate-950 text-[13px] font-black text-slate-950 shadow-lg cursor-pointer">${glyph}</div>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12],
       });
@@ -785,7 +785,7 @@ export const MapView: React.FC<MapProps> = ({
               <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
             </svg>
           </div>
-          <div class="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/95 text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+          <div class="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/95 text-xs font-mono px-1.5 py-0.5 rounded border ${
             isOrnge ? 'border-rose-500/60 text-rose-300' : 'border-cyan-500/50 text-cyan-300'
           }">
             ${flight.callsign} <span class="text-white font-bold">${flight.altitudeFeet ? `${Math.round(flight.altitudeFeet / 1000)}k'` : ''}</span>
@@ -808,18 +808,18 @@ export const MapView: React.FC<MapProps> = ({
         <div class="p-2 space-y-1 text-xs font-mono">
           <div class="flex items-center justify-between border-b border-cyan-500/30 pb-1">
             <span class="font-bold text-cyan-400 text-sm">${flight.callsign}</span>
-            <span class="text-[10px] text-slate-400">${flight.originCountry}</span>
+            <span class="text-xs text-slate-400">${flight.originCountry}</span>
           </div>
-          ${flight.aircraftType ? `<div class="text-[10px] text-slate-300 font-mono">${flight.aircraftType}</div>` : ''}
+          ${flight.aircraftType ? `<div class="text-xs text-slate-300 font-mono">${flight.aircraftType}</div>` : ''}
           <div class="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-slate-300">
-            <div>ALT: <span class="text-white font-bold">${flight.altitudeFeet?.toLocaleString() ?? 'Ground'} ft</span></div>
-            <div>SPD: <span class="text-white font-bold">${flight.velocityKmh ?? 'N/A'} km/h</span></div>
-            <div>HDG: <span class="text-white">${flight.trackHeading ?? 'N/A'}°</span></div>
-            <div>SQUAWK: <span class="text-amber-400 font-bold">${flight.squawk ?? '1200'}</span></div>
+            <div>Altitude: <span class="text-white font-bold">${flight.altitudeFeet?.toLocaleString() ?? 'Ground'} ft</span></div>
+            <div>Speed: <span class="text-white font-bold">${flight.velocityKmh ?? 'N/A'} km/h</span></div>
+            <div>Heading: <span class="text-white">${flight.trackHeading ?? 'N/A'}°</span></div>
+            <div>Transponder: <span class="text-amber-400 font-bold">${flight.squawk ?? '1200'}</span></div>
             <div class="col-span-2 pt-1 border-t border-slate-800 text-cyan-300">
               DIST TO LISTOWEL: <span class="font-bold text-white">${flight.distanceKmToListowel} km</span>
             </div>
-            <div class="col-span-2 text-[9px] text-emerald-400 font-bold">
+            <div class="col-span-2 text-[11px] text-emerald-400 font-bold">
               • LIVE ADS-B TRANSPONDER
             </div>
           </div>
@@ -856,7 +856,7 @@ export const MapView: React.FC<MapProps> = ({
               <path d="M12 2l4 4"/>
             </svg>
           </div>
-          <div class="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/95 text-[9px] font-mono px-1.5 py-0.2 rounded border border-slate-700 text-slate-300 font-bold group-hover:border-cyan-400 shadow-md">
+          <div class="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/95 text-[11px] font-mono px-1.5 py-0.2 rounded border border-slate-700 text-slate-300 font-bold group-hover:border-cyan-400 shadow-md">
             ${vessel.name.substring(0, 12)}
           </div>
         </div>
@@ -879,20 +879,20 @@ export const MapView: React.FC<MapProps> = ({
         <div class="p-2 space-y-1 text-xs font-mono">
           <div class="flex items-center justify-between border-b border-cyan-500/30 pb-1">
             <span class="font-bold text-cyan-400 text-sm">${vessel.name}</span>
-            <span class="text-[9px] px-1 rounded bg-slate-800 text-slate-300 font-bold">${vessel.flag || 'AIS'}</span>
+            <span class="text-[11px] px-1 rounded bg-slate-800 text-slate-300 font-bold">${vessel.flag || 'AIS'}</span>
           </div>
-          <div class="text-[10px] text-slate-300 font-tactical">${vessel.vesselType}</div>
-          <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1 text-[10px] text-slate-300">
-            <div>SPD: <span class="text-white font-bold">${vessel.speedKnots} kts</span></div>
-            <div>HDG: <span class="text-white font-bold">${vessel.headingDeg}°</span></div>
+          <div class="text-xs text-slate-300 font-tactical">${vessel.vesselType}</div>
+          <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1 text-xs text-slate-300">
+            <div>Speed: <span class="text-white font-bold">${vessel.speedKnots} kts</span></div>
+            <div>Heading: <span class="text-white font-bold">${vessel.headingDeg}°</span></div>
             <div>MMSI: <span class="text-slate-400">${vessel.mmsi}</span></div>
-            <div>DEST: <span class="text-slate-400">${vessel.destination || 'LAKE HURON'}</span></div>
+            <div>Going to: <span class="text-slate-400">${vessel.destination || 'Lake Huron'}</span></div>
           </div>
-          <div class="flex items-center justify-between text-[10px] text-cyan-300 pt-1 border-t border-slate-800">
+          <div class="flex items-center justify-between text-xs text-cyan-300 pt-1 border-t border-slate-800">
             <span>Range: ${vessel.distanceKmToListowel} km (${Math.round(vessel.distanceKmToListowel * 0.54)} NM)</span>
             <span>Brg: ${vessel.bearingFromListowelDeg}°</span>
           </div>
-          <div class="text-[9px] text-emerald-400 font-bold pt-0.5">
+          <div class="text-[11px] text-emerald-400 font-bold pt-0.5">
             • LIVE OPENWATERS AIS STREAM
           </div>
         </div>
@@ -915,7 +915,7 @@ export const MapView: React.FC<MapProps> = ({
       const icon = L.divIcon({
         className: 'river-marker-icon',
         html: `
-          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-950/95 border-2 border-emerald-400 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.4)] font-mono text-[11px] whitespace-nowrap cursor-pointer hover:scale-105 transition-transform pointer-events-auto">
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-950/95 border-2 border-emerald-400 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.4)] font-mono text-[13px] whitespace-nowrap cursor-pointer hover:scale-105 transition-transform pointer-events-auto">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             <span>${gauge.stationId === '02FE003' ? 'LISTOWEL' : gauge.stationId === '02FE011' ? 'HARRISTON' : 'ETHEL'}: ${gauge.waterLevelMeters.toFixed(2)}m</span>
           </div>
@@ -930,12 +930,12 @@ export const MapView: React.FC<MapProps> = ({
           <div class="font-bold text-emerald-400 text-sm border-b border-emerald-500/30 pb-1">
             ${gauge.stationName}
           </div>
-          <div class="text-[11px] text-slate-300">Station ID: <span class="text-white font-bold">${gauge.stationId}</span></div>
-          <div class="text-[11px] text-slate-300">Water Level: <span class="text-emerald-300 font-bold">${gauge.waterLevelMeters.toFixed(3)} m</span></div>
-          <div class="text-[11px] text-slate-300">Discharge Flow: <span class="text-cyan-300 font-bold">${gauge.dischargeM3s.toFixed(3)} m³/s</span></div>
-          <div class="text-[11px] text-slate-300">Trend: <span class="text-emerald-400 font-semibold">${gauge.trend}</span></div>
-          <div class="text-[11px] text-slate-300">Reading: <span class="text-white">${formatUpdated(gauge.timestamp)}</span></div>
-          <div class="text-[10px] text-emerald-400 pt-1 font-semibold">• LIVE WATEROFFICE TELEMETRY</div>
+          <div class="text-[13px] text-slate-300">Station ID: <span class="text-white font-bold">${gauge.stationId}</span></div>
+          <div class="text-[13px] text-slate-300">Water Level: <span class="text-emerald-300 font-bold">${gauge.waterLevelMeters.toFixed(3)} m</span></div>
+          <div class="text-[13px] text-slate-300">Discharge Flow: <span class="text-cyan-300 font-bold">${gauge.dischargeM3s.toFixed(3)} m³/s</span></div>
+          <div class="text-[13px] text-slate-300">Trend: <span class="text-emerald-400 font-semibold">${gauge.trend}</span></div>
+          <div class="text-[13px] text-slate-300">Reading: <span class="text-white">${formatUpdated(gauge.timestamp)}</span></div>
+          <div class="text-xs text-emerald-400 pt-1 font-semibold">• LIVE WATEROFFICE TELEMETRY</div>
         </div>
       `);
     });
@@ -953,7 +953,7 @@ export const MapView: React.FC<MapProps> = ({
       html: `
         <div class="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-950/95 border-2 border-rose-500 text-rose-400 shadow-[0_0_15px_rgba(239,68,68,0.5)] cursor-pointer">
           <span class="font-tactical font-black text-xs">H</span>
-          <span class="absolute -bottom-4 whitespace-nowrap text-[8px] bg-slate-950/90 text-rose-300 px-1 rounded border border-rose-500/40 font-mono">LMH HELIPORT</span>
+          <span class="absolute -bottom-4 whitespace-nowrap text-[10px] bg-slate-950/90 text-rose-300 px-1 rounded border border-rose-500/40 font-mono">Hospital helipad</span>
         </div>
       `,
       iconSize: [32, 32],
@@ -976,13 +976,13 @@ export const MapView: React.FC<MapProps> = ({
     marker.bindPopup(`
       <div class="p-2 space-y-1 text-xs font-mono">
         <div class="font-bold text-rose-400 text-sm border-b border-rose-500/30 pb-1 flex items-center justify-between">
-          <span>LISTOWEL MEMORIAL HOSPITAL</span>
-          <span class="text-[9px] bg-rose-950 px-1 rounded border border-rose-500">CPN5</span>
+          <span>Listowel Memorial Hospital helipad</span>
+          <span class="text-[11px] bg-rose-950 px-1 rounded border border-rose-500">CPN5</span>
         </div>
-        <div class="text-[11px] text-slate-300">ICAO / Identifier: <span class="text-white font-bold">CPN5 (Heliport)</span></div>
-        <div class="text-[11px] text-slate-300">Primary Operator: <span class="text-rose-300 font-semibold">Ornge Air Ambulance (Rotary 793)</span></div>
-        <div class="text-[11px] text-slate-300">Coordinates: <span class="text-white">43.7372°N, 80.9568°W</span></div>
-        <div class="text-[10px] text-slate-400 pt-1">Critical Care Trauma Rendezvous & Landing Zone</div>
+        <div class="text-[13px] text-slate-300">ICAO / Identifier: <span class="text-white font-bold">CPN5 (Heliport)</span></div>
+        <div class="text-[13px] text-slate-300">Primary Operator: <span class="text-rose-300 font-semibold">Ornge Air Ambulance (Rotary 793)</span></div>
+        <div class="text-[13px] text-slate-300">Coordinates: <span class="text-white">43.7372°N, 80.9568°W</span></div>
+        <div class="text-xs text-slate-400 pt-1">Critical Care Trauma Rendezvous & Landing Zone</div>
       </div>
     `);
   }, [layers.helipad]);
@@ -1010,9 +1010,9 @@ export const MapView: React.FC<MapProps> = ({
     polygon.bindPopup(`
       <div class="p-2 space-y-1.5 text-xs font-mono max-w-[280px]">
         <div class="font-bold text-sky-400 text-sm border-b border-sky-500/30 pb-1 flex items-center gap-1.5">
-          <span>LAKE-EFFECT SNOW (SITE ESTIMATE)</span>
+          <span>Lake-effect snow (site estimate)</span>
         </div>
-        <div class="text-[10px] text-slate-400 leading-normal">
+        <div class="text-xs text-slate-400 leading-normal">
           ${squallTrajectory?.summary || 'Lake effect squall streamer corridor projected downwind across North Perth.'}
         </div>
       </div>
@@ -1034,7 +1034,7 @@ export const MapView: React.FC<MapProps> = ({
             <circle cx="12" cy="12" r="3"/>
             <path d="M3 12h3M18 12h3M12 3v3M12 18v3"/>
           </svg>
-          <span class="absolute -bottom-4 whitespace-nowrap text-[8px] bg-slate-950/90 text-purple-300 px-1 rounded border border-purple-500/40 font-mono">ISS (${iss.altitudeKm}km)</span>
+          <span class="absolute -bottom-4 whitespace-nowrap text-[10px] bg-slate-950/90 text-purple-300 px-1 rounded border border-purple-500/40 font-mono">ISS (${iss.altitudeKm}km)</span>
         </div>
       `,
       iconSize: [32, 32],
@@ -1060,9 +1060,9 @@ export const MapView: React.FC<MapProps> = ({
         <div class="font-bold text-purple-400 text-sm border-b border-purple-500/30 pb-1">
           INTERNATIONAL SPACE STATION (ISS)
         </div>
-        <div class="text-[11px] text-slate-300">Altitude: <span class="text-white font-bold">${iss.altitudeKm} km</span></div>
-        <div class="text-[11px] text-slate-300">Velocity: <span class="text-white font-bold">${iss.velocityKmh.toLocaleString()} km/h</span></div>
-        <div class="text-[11px] text-slate-300">Dist to Listowel: <span class="text-cyan-300 font-bold">${iss.distanceKmToListowel} km</span></div>
+        <div class="text-[13px] text-slate-300">Altitude: <span class="text-white font-bold">${iss.altitudeKm} km</span></div>
+        <div class="text-[13px] text-slate-300">Velocity: <span class="text-white font-bold">${iss.velocityKmh.toLocaleString()} km/h</span></div>
+        <div class="text-[13px] text-slate-300">Dist to Listowel: <span class="text-cyan-300 font-bold">${iss.distanceKmToListowel} km</span></div>
       </div>
     `);
   }, [layers.satellites, iss]);
@@ -1086,11 +1086,11 @@ export const MapView: React.FC<MapProps> = ({
                 ? 'bg-rose-500/30 border-2 border-rose-400 shadow-[0_0_15px_#f43f5e]'
                 : 'bg-amber-500/25 border-2 border-amber-400 shadow-[0_0_10px_#f59e0b]'
             } flex items-center justify-center">
-              <span class="text-[9px] font-bold font-mono ${isSignificant ? 'text-rose-200' : 'text-amber-200'}">
+              <span class="text-[11px] font-bold font-mono ${isSignificant ? 'text-rose-200' : 'text-amber-200'}">
                 ${eq.magnitude}
               </span>
             </div>
-            <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/90 text-[8px] font-mono px-1 py-0.2 rounded border border-amber-500/40 text-amber-300">
+            <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/90 text-[10px] font-mono px-1 py-0.2 rounded border border-amber-500/40 text-amber-300">
               ${eq.place.split(',')[0]}
             </div>
           </div>
@@ -1106,12 +1106,12 @@ export const MapView: React.FC<MapProps> = ({
         <div class="p-2 space-y-1 text-xs font-mono">
           <div class="flex items-center justify-between border-b border-amber-500/40 pb-1">
             <span class="font-bold text-amber-400 text-sm">M ${eq.magnitude} EARTHQUAKE</span>
-            <span class="text-[9px] text-slate-400 font-bold">USGS LIVE</span>
+            <span class="text-[11px] text-slate-400 font-bold">USGS</span>
           </div>
           <div class="text-white font-semibold text-xs pt-0.5">${eq.place}</div>
-          <div class="grid grid-cols-2 gap-x-2 gap-y-1 pt-1 text-slate-300 text-[11px]">
-            <div>DEPTH: <span class="text-white">${eq.depthKm} km</span></div>
-            <div>TIME: <span class="text-slate-400">${eq.time}</span></div>
+          <div class="grid grid-cols-2 gap-x-2 gap-y-1 pt-1 text-slate-300 text-[13px]">
+            <div>Depth: <span class="text-white">${eq.depthKm} km</span></div>
+            <div>Time: <span class="text-slate-400">${eq.time}</span></div>
             <div class="col-span-2 pt-1 border-t border-slate-800 text-cyan-300">
               DISTANCE TO LISTOWEL: <span class="font-bold text-white">${eq.distanceKmToListowel} km</span>
             </div>
@@ -1146,7 +1146,7 @@ export const MapView: React.FC<MapProps> = ({
             <div class="w-6 h-6 rounded-md ${typeColor} flex items-center justify-center border shadow-[0_0_12px_rgba(239,68,68,0.5)]">
               <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
             </div>
-            <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/90 text-[8px] font-mono px-1 py-0.2 rounded border border-red-500/50 text-red-300 font-bold shadow-lg">
+            <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/90 text-[10px] font-mono px-1 py-0.2 rounded border border-red-500/50 text-red-300 font-bold shadow-lg">
               ${base.name.split('(')[0].trim()}
             </div>
           </div>
@@ -1161,14 +1161,14 @@ export const MapView: React.FC<MapProps> = ({
       marker.bindPopup(`
         <div class="p-2 space-y-1.5 text-xs font-mono">
           <div class="flex items-center justify-between border-b border-red-500/40 pb-1">
-            <span class="font-bold text-red-400 text-xs">CAF INSTALLATION</span>
-            <span class="text-[9px] px-1 py-0.2 bg-red-950 text-red-200 border border-red-500/40 rounded">${base.type}</span>
+            <span class="font-bold text-red-400 text-xs">Canadian Forces base</span>
+            <span class="text-[11px] px-1 py-0.2 bg-red-950 text-red-200 border border-red-500/40 rounded">${base.type}</span>
           </div>
           <div class="text-white font-bold text-sm">${base.name}</div>
-          <div class="text-[11px] text-slate-300">${base.description}</div>
-          <div class="pt-1.5 border-t border-slate-800 grid grid-cols-2 gap-1 text-[10px]">
-            <div>COMMAND: <span class="text-cyan-300 font-semibold">${base.command}</span></div>
-            <div>DIST TO LISTOWEL: <span class="text-amber-300 font-bold">${base.distanceKmToListowel} km</span></div>
+          <div class="text-[13px] text-slate-300">${base.description}</div>
+          <div class="pt-1.5 border-t border-slate-800 grid grid-cols-2 gap-1 text-xs">
+            <div>Command: <span class="text-cyan-300 font-semibold">${base.command}</span></div>
+            <div>From Listowel: <span class="text-amber-300 font-bold">${base.distanceKmToListowel} km</span></div>
           </div>
         </div>
       `);
@@ -1184,7 +1184,7 @@ export const MapView: React.FC<MapProps> = ({
             <div class="w-6 h-6 rounded-full bg-red-950/90 border border-red-400 flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.7)]" style="transform: rotate(${heading}deg);">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" class="text-red-400"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.3c.4-.2.6-.6.5-1.1z"/></svg>
             </div>
-            <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-red-950 text-[8px] font-mono px-1 py-0.2 rounded border border-red-500 text-red-200 font-bold">
+            <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap bg-red-950 text-[10px] font-mono px-1 py-0.2 rounded border border-red-500 text-red-200 font-bold">
               ${ac.callsign}
             </div>
           </div>
@@ -1201,7 +1201,7 @@ export const MapView: React.FC<MapProps> = ({
         onSelectFlight({
           icao24: ac.hex,
           callsign: ac.callsign,
-          originCountry: 'MILITARY / DND',
+          originCountry: 'Military (DND)',
           latitude: ac.latitude,
           longitude: ac.longitude,
           altitudeMeters: ac.altitudeFeet ? Math.round(ac.altitudeFeet * 0.3048) : null,
@@ -1221,17 +1221,17 @@ export const MapView: React.FC<MapProps> = ({
         <div class="p-2 space-y-1.5 text-xs font-mono">
           <div class="flex items-center justify-between border-b border-red-500/40 pb-1">
             <span class="font-bold text-red-400 text-xs">${ac.callsign}</span>
-            <span class="text-[9px] px-1 py-0.2 bg-red-900 text-white rounded font-bold">MIL ADSB</span>
+            <span class="text-[11px] px-1 py-0.2 bg-red-900 text-white rounded font-bold">Military</span>
           </div>
-          <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-300">
-            <div>TYPE: <span class="text-white font-bold">${ac.aircraftType || 'N/A'}</span></div>
-            <div>REG: <span class="text-white font-bold">${ac.registration || ac.hex}</span></div>
-            <div>ALT: <span class="text-white font-bold">${ac.altitudeFeet ? ac.altitudeFeet.toLocaleString() + ' ft' : 'N/A'}</span></div>
-            <div>SPEED: <span class="text-white font-bold">${ac.speedKnots ? ac.speedKnots + ' kts' : 'N/A'}</span></div>
-            <div>HEADING: <span class="text-white font-bold">${ac.headingDeg ?? 0}°</span></div>
-            <div>SQUAWK: <span class="text-amber-300 font-bold">${ac.squawk || 'AUTO'}</span></div>
+          <div class="grid grid-cols-2 gap-1 text-[13px] text-slate-300">
+            <div>Type: <span class="text-white font-bold">${ac.aircraftType || 'N/A'}</span></div>
+            <div>Registration: <span class="text-white font-bold">${ac.registration || ac.hex}</span></div>
+            <div>Altitude: <span class="text-white font-bold">${ac.altitudeFeet ? ac.altitudeFeet.toLocaleString() + ' ft' : 'N/A'}</span></div>
+            <div>Speed: <span class="text-white font-bold">${ac.speedKnots ? ac.speedKnots + ' kts' : 'N/A'}</span></div>
+            <div>Heading: <span class="text-white font-bold">${ac.headingDeg ?? 0}°</span></div>
+            <div>Transponder: <span class="text-amber-300 font-bold">${ac.squawk || 'AUTO'}</span></div>
           </div>
-          <div class="pt-1.5 border-t border-slate-800 text-cyan-300 text-[10px]">
+          <div class="pt-1.5 border-t border-slate-800 text-cyan-300 text-xs">
             DISTANCE TO LISTOWEL: <span class="text-white font-bold">${ac.distanceKmToListowel} km</span>
           </div>
         </div>
@@ -1245,15 +1245,15 @@ export const MapView: React.FC<MapProps> = ({
 
       {/* Top Floating Quick Preset Bar */}
       {onApplyPreset && (
-        <div className="absolute top-3 left-3 sm:left-4 z-20 flex items-center gap-1.5 p-1 rounded bg-slate-950/90 border border-cyan-500/40 backdrop-blur-md font-mono text-[10px] shadow-2xl overflow-x-auto max-w-[calc(100vw-32px)]">
-          <span className="text-[9px] text-slate-500 px-1 font-semibold uppercase tracking-wider hidden sm:inline">
-            PRESETS:
+        <div className="absolute top-3 left-3 sm:left-4 z-20 flex items-center gap-1.5 p-1 rounded bg-slate-950/90 border border-cyan-500/40 backdrop-blur-md font-mono text-xs shadow-2xl overflow-x-auto max-w-[calc(100vw-32px)]">
+          <span className="text-[11px] text-slate-400 px-1 font-semibold hidden sm:inline">
+            Quick picks:
           </span>
           <button
             onClick={() => onApplyPreset('all')}
             className="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition-all whitespace-nowrap"
           >
-            ALL
+            All
           </button>
           <button
             onClick={() => onApplyPreset('weather')}
@@ -1283,7 +1283,7 @@ export const MapView: React.FC<MapProps> = ({
           <div className="flex items-center justify-between pb-1.5 border-b border-cyan-500/30 mb-2">
             <div className="flex items-center gap-1.5">
               <Target className="w-4 h-4 text-cyan-400" />
-              <span className="font-tactical font-bold text-white tracking-wider text-xs">
+              <span className="font-tactical font-bold text-white text-xs">
                 Tracking
               </span>
             </div>
@@ -1305,16 +1305,16 @@ export const MapView: React.FC<MapProps> = ({
           <div className="pt-2 mt-2 border-t border-slate-800 flex items-center justify-between">
             <button
               onClick={() => setCameraTrackLock(!cameraTrackLock)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-tactical font-bold cursor-pointer transition-colors ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-tactical font-bold cursor-pointer transition-colors ${
                 cameraTrackLock
                   ? 'bg-cyan-500 text-black shadow-[0_0_12px_#00f2fe]'
                   : 'bg-black/60 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-950/40'
               }`}
             >
               {cameraTrackLock ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-              {cameraTrackLock ? 'TRACK LOCK: ENGAGED' : 'CAMERA TRACK LOCK'}
+              {cameraTrackLock ? 'Following on the map' : 'Follow on the map'}
             </button>
-            <span className="text-[9px] text-slate-500 font-mono">NORTH PERTH SENSOR MESH</span>
+            <span className="text-[11px] text-slate-400 font-mono">North Perth</span>
           </div>
         </div>
       )}
@@ -1326,12 +1326,12 @@ export const MapView: React.FC<MapProps> = ({
         }`}>
           {isRadarMinimized ? (
             /* Compact / Minimized Single-Row Mode */
-            <div className="flex items-center justify-between gap-2 text-[10px]">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-1.5 font-bold text-white">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="text-[10px] tracking-wider text-cyan-200">
-                  {radarEngine === 'loop' ? 'RADAR' : 'ECCC'}
+                <span className="text-xs text-cyan-200">
+                  Radar
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -1346,10 +1346,10 @@ export const MapView: React.FC<MapProps> = ({
                     <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
                   )}
                 </button>
-                <span className="text-[9px] font-bold text-cyan-300 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/30">
+                <span className="text-[11px] font-bold text-cyan-300 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/30">
                   {radarFrameIndex >= 0 && radarData.frames[radarFrameIndex]
                     ? radarData.frames[radarFrameIndex].formattedTime
-                    : 'LIVE'}
+                    : 'Latest'}
                 </span>
                 <button
                   onClick={() => setIsRadarMinimized(false)}
@@ -1368,25 +1368,25 @@ export const MapView: React.FC<MapProps> = ({
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
-                  <span className="text-[11px] font-tactical font-bold text-white tracking-wider">
-                    {radarEngine === 'loop' ? 'EXETER COMPOSITE LOOP' : 'ECCC 1KM NATIVE RADAR'}
+                  <span className="text-[13px] font-tactical font-bold text-white">
+                    {radarEngine === 'loop' ? 'Rain and snow radar (loop)' : 'Rain and snow radar (Environment Canada)'}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <div className="flex items-center bg-black/60 rounded border border-slate-800 p-0.5">
                     <button
                       onClick={() => setRadarEngine('loop')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer transition-colors ${
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
                         radarEngine === 'loop'
                           ? 'bg-cyan-500 text-black'
                           : 'text-slate-400 hover:text-white'
                       }`}
                     >
-                      LOOP
+                      Loop
                     </button>
                     <button
                       onClick={() => setRadarEngine('eccc')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer transition-colors ${
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-bold cursor-pointer transition-colors ${
                         radarEngine === 'eccc'
                           ? 'bg-cyan-500 text-black'
                           : 'text-slate-400 hover:text-white'
@@ -1398,7 +1398,7 @@ export const MapView: React.FC<MapProps> = ({
 
                   {radarEngine === 'loop' && (
                     <span
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold ${
                         isPlayingRadar
                           ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40'
                           : 'bg-amber-950/60 text-amber-300 border border-amber-500/40'
@@ -1409,16 +1409,16 @@ export const MapView: React.FC<MapProps> = ({
                           isPlayingRadar ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
                         }`}
                       />
-                      {isPlayingRadar ? 'LOOPING' : 'PAUSED'}
+                      {isPlayingRadar ? 'Playing' : 'Paused'}
                     </span>
                   )}
 
-                  <span className="text-[10px] font-bold text-cyan-400 bg-cyan-950/40 px-1.5 py-0.5 rounded border border-cyan-500/30">
+                  <span className="text-xs font-bold text-cyan-400 bg-cyan-950/40 px-1.5 py-0.5 rounded border border-cyan-500/30">
                     {radarEngine === 'loop'
                       ? radarFrameIndex >= 0 && radarData.frames[radarFrameIndex]
                         ? `${radarData.frames[radarFrameIndex].formattedTime} (${radarFrameIndex + 1}/${radarData.frames.length})`
-                        : 'LIVE'
-                      : 'NATIVE ECCC'}
+                        : 'Latest'
+                      : 'Environment Canada'}
                   </span>
 
                   <button
@@ -1431,14 +1431,6 @@ export const MapView: React.FC<MapProps> = ({
                 </div>
               </div>
 
-              {/* North Perth Radar Atmospheric Status */}
-              <div className="flex items-center justify-between text-[9px] bg-slate-900/80 rounded px-2 py-1 mb-2 border border-slate-800">
-                <span className="flex items-center gap-1.5 text-slate-300 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  NORTH PERTH: <span className="text-white font-bold">CLEAR (0.0 mm/h)</span>
-                </span>
-                <span className="text-slate-500 font-mono">13 FRAMES BUFFERED</span>
-              </div>
 
               {/* Controls Bar */}
               <div className="flex items-center gap-2 mb-2">
@@ -1494,25 +1486,25 @@ export const MapView: React.FC<MapProps> = ({
               </div>
 
               {/* Color Scheme & Status Footer */}
-              <div className="flex items-center justify-between text-[9px] text-slate-400 pt-1 border-t border-slate-800/60">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/60">
                 <div className="flex items-center gap-1.5">
-                  <span>PALETTE:</span>
+                  <span>Colours:</span>
                   <button
                     onClick={() => setRadarColorScheme(2)}
                     className={`px-1.5 py-0.5 rounded cursor-pointer ${
                       radarColorScheme === 2
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'text-slate-500 hover:text-slate-300'
+                        : 'text-slate-400 hover:text-slate-300'
                     }`}
                   >
-                    BLUE
+                    Blue
                   </button>
                   <button
                     onClick={() => setRadarColorScheme(8)}
                     className={`px-1.5 py-0.5 rounded cursor-pointer ${
                       radarColorScheme === 8
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'text-slate-500 hover:text-slate-300'
+                        : 'text-slate-400 hover:text-slate-300'
                     }`}
                   >
                     NEXRAD
@@ -1522,26 +1514,26 @@ export const MapView: React.FC<MapProps> = ({
                     className={`px-1.5 py-0.5 rounded cursor-pointer ${
                       radarColorScheme === 4
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'text-slate-500 hover:text-slate-300'
+                        : 'text-slate-400 hover:text-slate-300'
                     }`}
                   >
-                    RAINBOW
+                    Rainbow
                   </button>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => mapInstanceRef.current?.flyTo([46.0, -81.5], 6.5, { duration: 1.2 })}
-                    className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 cursor-pointer text-[9px] font-bold"
+                    className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 cursor-pointer text-[11px] font-bold"
                     title="Pan to view active regional precipitation storm echoes over Ontario / Great Lakes"
                   >
-                    REGIONAL STORM
+                    Ontario
                   </button>
                   <button
                     onClick={() => mapInstanceRef.current?.flyTo(NORTH_PERTH_COORDS, 11, { duration: 1.2 })}
-                    className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 cursor-pointer text-[9px] font-bold"
+                    className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 cursor-pointer text-[11px] font-bold"
                     title="Focus on North Perth / Listowel HQ"
                   >
-                    LISTOWEL HQ
+                    Listowel
                   </button>
                 </div>
               </div>
@@ -1564,7 +1556,7 @@ export const MapView: React.FC<MapProps> = ({
       )}
 
       {/* Map Style Selector Bar */}
-      <div data-map-overlay className="absolute bottom-16 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-20 flex flex-wrap items-center bg-slate-950/95 border border-cyan-500/40 rounded p-1 font-mono text-[10px] sm:text-xs backdrop-blur-md shadow-2xl gap-1 max-w-[calc(100vw-24px)] overflow-x-auto">
+      <div data-map-overlay className="absolute bottom-16 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-20 flex flex-wrap items-center bg-slate-950/95 border border-cyan-500/40 rounded p-1 font-mono text-xs sm:text-xs backdrop-blur-md shadow-2xl gap-1 max-w-[calc(100vw-24px)] overflow-x-auto">
         <button
           onClick={() => setMapStyle('streets')}
           className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded transition-all font-semibold whitespace-nowrap ${
@@ -1619,7 +1611,7 @@ export const MapView: React.FC<MapProps> = ({
             e.target.value = '';
           }}
           defaultValue=""
-          className="bg-slate-900 border border-slate-700/80 rounded px-1.5 py-1 text-[10px] sm:text-[11px] text-slate-300 font-mono hover:border-cyan-500/50 focus:outline-none cursor-pointer max-w-[120px] sm:max-w-none"
+          className="bg-slate-900 border border-slate-700/80 rounded px-1.5 py-1 text-xs sm:text-[13px] text-slate-300 font-mono hover:border-cyan-500/50 focus:outline-none cursor-pointer max-w-[120px] sm:max-w-none"
         >
           <option value="" disabled>
             Go to town…

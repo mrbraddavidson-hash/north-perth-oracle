@@ -47,15 +47,15 @@ export const SprayPlannerCard: React.FC = () => {
       </div>
 
       {!data ? (
-        <p className="text-[10px] text-slate-400">{failed ? 'Forecast unavailable right now.' : 'Checking the forecast…'}</p>
+        <p className="text-xs text-slate-400">{failed ? 'Forecast unavailable right now.' : 'Checking the forecast…'}</p>
       ) : data.windows.length === 0 ? (
-        <p className="text-[10px] text-amber-300">No good daylight spray hours in the next 48 h. {mainReason(data)}</p>
+        <p className="text-xs text-amber-300">No good daylight spray hours in the next 48 h. {mainReason(data)}</p>
       ) : (
         <div className="space-y-1">
           {data.windows.slice(0, 4).map((w) => (
             <div
               key={w.start}
-              className="flex items-center justify-between px-2 py-1 rounded bg-emerald-950/30 border border-emerald-500/30 text-[10px] font-mono"
+              className="flex items-center justify-between px-2 py-1 rounded bg-emerald-950/30 border border-emerald-500/30 text-xs font-mono"
             >
               <span className="text-emerald-300 font-bold">
                 {hourLabel(w.start, true)} – {hourLabel(nextHour(w.end), false)}
@@ -67,7 +67,7 @@ export const SprayPlannerCard: React.FC = () => {
           ))}
         </div>
       )}
-      <p className="text-[9px] text-slate-500">
+      <p className="text-[11px] text-slate-400">
         Daylight hours with Delta-T 2–8 °C, wind 4–22 km/h and rain unlikely for 3 h, from the Open-Meteo forecast. Always
         follow the product label.
       </p>

@@ -21,23 +21,23 @@ export const RainfallCard: React.FC = () => {
           <CloudRain className="w-3.5 h-3.5 text-sky-400" />
           Rainfall
         </span>
-        <span className="text-[9px] text-slate-500 font-mono">mm, rain + melted snow</span>
+        <span className="text-[11px] text-slate-400 font-mono">mm, rain + melted snow</span>
       </div>
 
       {!data ? (
-        <p className="text-[10px] text-slate-400">{failed ? 'Rainfall data unavailable right now.' : 'Loading rainfall…'}</p>
+        <p className="text-xs text-slate-400">{failed ? 'Rainfall data unavailable right now.' : 'Loading rainfall…'}</p>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-2 text-center font-mono">
             {(
               [
-                ['LAST 7 DAYS', data.past7Mm],
-                ['LAST 30 DAYS', data.past30Mm],
-                ['NEXT 7 DAYS', data.next7Mm],
+                ['Last 7 days', data.past7Mm],
+                ['Last 30 days', data.past30Mm],
+                ['Next 7 days', data.next7Mm],
               ] as [string, number][]
             ).map(([label, mm]) => (
               <div key={label} className="p-1.5 rounded bg-slate-950/70 border border-slate-800">
-                <div className="text-[8px] text-slate-400">{label}</div>
+                <div className="text-[10px] text-slate-400">{label}</div>
                 <div className="text-sm font-bold text-sky-300">{mm}</div>
               </div>
             ))}
@@ -47,12 +47,12 @@ export const RainfallCard: React.FC = () => {
             {data.days.map((d, i) => (
               <div key={d.date} className="flex-1 flex flex-col items-center justify-end h-full" title={`${d.mm} mm`}>
                 <div className="w-full rounded-sm bg-sky-500/70" style={{ height: `${Math.max(2, (d.mm / maxDay) * 100)}%` }} />
-                <span className="text-[8px] text-slate-400 font-mono mt-0.5">{i === 0 ? 'Today' : weekday(d.date)}</span>
+                <span className="text-[10px] text-slate-400 font-mono mt-0.5">{i === 0 ? 'Today' : weekday(d.date)}</span>
               </div>
             ))}
           </div>
 
-          <p className="text-[9px] text-slate-500">
+          <p className="text-[11px] text-slate-400">
             {data.next7SnowCm > 0 && `Includes about ${data.next7SnowCm} cm of snow in the next 7 days. `}
             Model estimates from Open-Meteo, not a rain gauge.
           </p>

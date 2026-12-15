@@ -21,23 +21,23 @@ export const ColdStressCard: React.FC<{ tempC: number; windKmh: number; updatedA
           <Snowflake className="w-3.5 h-3.5 text-blue-300" />
           Livestock cold stress
         </span>
-        <span className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider text-right ${BADGE[c.level]}`}>
+        <span className={`text-[11px] font-bold px-2 py-0.5 rounded border text-right ${BADGE[c.level]}`}>
           {c.label}
         </span>
       </div>
       <div className="flex items-center justify-between bg-slate-950/70 p-2 rounded border border-slate-800 font-mono">
         <div>
-          <div className="text-[10px] text-slate-400">WIND CHILL</div>
+          <div className="text-xs text-slate-400">Wind chill</div>
           <div className="text-xl font-bold text-blue-300">{c.windChill}°C</div>
         </div>
-        <div className="text-right text-[10px] text-slate-300">
+        <div className="text-right text-xs text-slate-300">
           Air: <span className="text-white font-bold">{tempC}°C</span>
           <br />
           Wind: <span className="text-white font-bold">{windKmh} km/h</span>
         </div>
       </div>
-      <p className="text-[10px] text-slate-300 leading-relaxed">{c.advice}</p>
-      <p className="text-[9px] text-slate-500">General guidance for cattle outdoors or in open housing; not veterinary advice.</p>
+      <p className="text-xs text-slate-300 leading-relaxed">{c.advice}</p>
+      <p className="text-[11px] text-slate-400">General guidance for cattle outdoors or in open housing; not veterinary advice.</p>
       <UpdatedStamp at={updatedAt} />
     </div>
   );

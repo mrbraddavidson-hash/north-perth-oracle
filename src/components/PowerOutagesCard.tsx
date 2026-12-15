@@ -33,28 +33,28 @@ export const PowerOutagesCard: React.FC<{ onFlyToCoord?: (coords: [number, numbe
           href={HYDRO_ONE_OUTAGE_MAP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-[9px] text-slate-400 hover:text-amber-300"
+          className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-300"
           title="Hydro One Storm Centre outage map"
         >
-          MAP <ExternalLink className="w-3 h-3" />
+          Hydro One map <ExternalLink className="w-3 h-3" />
         </a>
       </div>
 
       {!report ? (
-        <p className="text-[10px] text-slate-400">
+        <p className="text-xs text-slate-400">
           {failed ? 'Outage data unavailable right now. Check the Hydro One map.' : 'Checking Hydro One outages…'}
         </p>
       ) : outages.length === 0 ? (
-        <p className="text-[10px] text-emerald-400 font-bold">NO OUTAGES REPORTED AROUND NORTH PERTH</p>
+        <p className="text-xs text-emerald-400 font-bold">No outages reported around North Perth</p>
       ) : (
         <>
-          <p className="text-[10px] text-amber-300 font-bold">
+          <p className="text-xs text-amber-300 font-bold">
             {outages.length} {outages.length === 1 ? 'outage' : 'outages'} · {anyEstimate ? 'up to ' : ''}
             {customers.toLocaleString()} customers out
           </p>
           <div className="space-y-1">
             {outages.map((o) => (
-              <div key={`${o.latitude},${o.longitude}`} className="px-2 py-1.5 rounded border border-amber-500/40 bg-amber-950/30 text-[10px]">
+              <div key={`${o.latitude},${o.longitude}`} className="px-2 py-1.5 rounded border border-amber-500/40 bg-amber-950/30 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-white">
                     {o.customersIsEstimate ? '< ' : ''}
@@ -68,7 +68,7 @@ export const PowerOutagesCard: React.FC<{ onFlyToCoord?: (coords: [number, numbe
                       className="flex items-center gap-0.5 text-cyan-400 hover:text-cyan-300 cursor-pointer"
                       aria-label="Show outage on map"
                     >
-                      <MapPin className="w-3 h-3" /> MAP
+                      <MapPin className="w-3 h-3" /> Map
                     </button>
                   )}
                 </div>
@@ -83,7 +83,7 @@ export const PowerOutagesCard: React.FC<{ onFlyToCoord?: (coords: [number, numbe
       )}
 
       {report && (
-        <p className="text-[9px] text-slate-500">
+        <p className="text-[11px] text-slate-400">
           {report.updatedAt ? `Hydro One map as of ${time(report.updatedAt)}` : 'Hydro One map'}
           {failed && ' · refresh failed, showing last list'}
         </p>

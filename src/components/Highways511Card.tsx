@@ -19,8 +19,8 @@ const showOnMap = (lat: number, lon: number) =>
 
 const Section: React.FC<{ title: string; empty: string; children: React.ReactNode[] }> = ({ title, empty, children }) => (
   <div className="space-y-1.5">
-    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{title}</div>
-    {children.length ? children : <div className="text-[11px] text-slate-500">{empty}</div>}
+    <div className="text-xs font-semibold text-slate-400">{title}</div>
+    {children.length ? children : <div className="text-[13px] text-slate-400">{empty}</div>}
   </div>
 );
 
@@ -33,15 +33,15 @@ const EventRow: React.FC<{ e: Ontario511Event }> = ({ e }) => {
       className="w-full text-left rounded-md bg-slate-900/70 hover:bg-slate-800 border border-slate-800 px-2.5 py-2 cursor-pointer"
       title="Show on map"
     >
-      <div className="flex items-center gap-1.5 text-[11px]">
+      <div className="flex items-center gap-1.5 text-[13px]">
         <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: style.color }} />
         <span className="font-semibold" style={{ color: style.color }}>
           {style.label}
         </span>
         <span className="text-slate-300 font-semibold truncate">{roadName(e.road)}</span>
-        <span className="ml-auto text-slate-500 tabular-nums flex-shrink-0">{e.distanceKm} km</span>
+        <span className="ml-auto text-slate-400 tabular-nums flex-shrink-0">{e.distanceKm} km</span>
       </div>
-      <div className="mt-0.5 text-[11px] text-slate-300 line-clamp-2">{e.description}</div>
+      <div className="mt-0.5 text-[13px] text-slate-300 line-clamp-2">{e.description}</div>
     </button>
   );
 };
@@ -68,14 +68,14 @@ export const Highways511Card: React.FC<{ report: Ontario511Report | null }> = ({
           href="https://511on.ca/map"
           target="_blank"
           rel="noopener noreferrer"
-          className="ml-auto text-[10px] text-slate-400 hover:text-white underline"
+          className="ml-auto text-xs text-slate-400 hover:text-white underline"
         >
           Ontario 511
         </a>
       </div>
 
       {report.error && !report.fetchedAt ? (
-        <div className="text-[11px] text-slate-400">Ontario 511 isn't responding right now. The site will try again in a few minutes.</div>
+        <div className="text-[13px] text-slate-400">Ontario 511 isn't responding right now. The site will try again in a few minutes.</div>
       ) : (
         <>
           <Section title="Closures and incidents" empty={emptyText(report.events, `None reported within ${NEARBY_KM} km.`)}>
@@ -93,7 +93,7 @@ export const Highways511Card: React.FC<{ report: Ontario511Report | null }> = ({
                   key={`c-${i}`}
                   type="button"
                   onClick={() => showOnMap(lat, lon)}
-                  className="w-full flex items-start gap-2 text-left text-[11px] px-1 py-0.5 rounded hover:bg-slate-900 cursor-pointer"
+                  className="w-full flex items-start gap-2 text-left text-[13px] px-1 py-0.5 rounded hover:bg-slate-900 cursor-pointer"
                   title="Show on map"
                 >
                   <span className="mt-1 w-2.5 h-1 rounded-full flex-shrink-0" style={{ background: style.color }} />
@@ -124,7 +124,7 @@ export const Highways511Card: React.FC<{ report: Ontario511Report | null }> = ({
                   key={`l-${i}`}
                   type="button"
                   onClick={() => showOnMap(l.lat, l.lon)}
-                  className="w-full text-left text-[11px] px-1 py-0.5 rounded hover:bg-slate-900 cursor-pointer"
+                  className="w-full text-left text-[13px] px-1 py-0.5 rounded hover:bg-slate-900 cursor-pointer"
                   title="Show on map"
                 >
                   <span className="font-semibold text-violet-300">{roadName(l.road)}</span>{' '}
@@ -136,7 +136,7 @@ export const Highways511Card: React.FC<{ report: Ontario511Report | null }> = ({
           )}
 
           {report.fetchedAt && (
-            <div className="text-[10px] text-slate-500">Provincial highways only · {formatUpdated(report.fetchedAt)}</div>
+            <div className="text-xs text-slate-400">Provincial highways only · {formatUpdated(report.fetchedAt)}</div>
           )}
         </>
       )}

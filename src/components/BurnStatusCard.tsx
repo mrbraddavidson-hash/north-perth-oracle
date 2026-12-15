@@ -23,7 +23,7 @@ export const BurnStatusCard: React.FC<{ variant?: 'row' | 'card' }> = ({ variant
   const badge = !status
     ? { text: failed ? 'UNKNOWN' : 'CHECKING…', cls: 'text-slate-300 bg-slate-800 border-slate-600' }
     : ban
-      ? { text: 'FIRE BAN', cls: 'text-rose-300 bg-rose-950/80 border-rose-500/60' }
+      ? { text: 'Fire ban', cls: 'text-rose-300 bg-rose-950/80 border-rose-500/60' }
       : { text: 'NO BAN POSTED', cls: 'text-emerald-400 bg-emerald-950/80 border-emerald-500/40' };
 
   const detail = !status
@@ -51,14 +51,14 @@ export const BurnStatusCard: React.FC<{ variant?: 'row' | 'card' }> = ({ variant
     return (
       <div className={`p-4 rounded border ${ban ? 'border-rose-500/60 bg-rose-950/20' : 'border-slate-800 bg-slate-900/40'}`}>
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="flex items-center gap-2 text-xs font-tactical font-bold tracking-wider text-slate-300">
+          <span className="flex items-center gap-2 text-xs font-tactical font-bold text-slate-300">
             <Flame className="w-4 h-4 text-amber-400" />
             Burn permit and fire ban
           </span>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${badge.cls}`}>{badge.text}</span>
+          <span className={`text-xs font-bold px-2 py-0.5 rounded border ${badge.cls}`}>{badge.text}</span>
         </div>
         <p className="text-xs text-slate-400 mb-2">{detail}</p>
-        <div className="text-[11px] text-slate-500 flex flex-wrap gap-x-3">
+        <div className="text-[13px] text-slate-400 flex flex-wrap gap-x-3">
           <span>Fire Dept: {NORTH_PERTH_FIRE_PHONE}</span>
           {links}
         </div>
@@ -68,7 +68,7 @@ export const BurnStatusCard: React.FC<{ variant?: 'row' | 'card' }> = ({ variant
   }
 
   return (
-    <div className={`p-2.5 rounded border text-[10px] space-y-1 ${ban ? 'bg-rose-950/30 border-rose-500/60' : 'bg-slate-900/90 border-slate-800'}`}>
+    <div className={`p-2.5 rounded border text-xs space-y-1 ${ban ? 'bg-rose-950/30 border-rose-500/60' : 'bg-slate-900/90 border-slate-800'}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-slate-200">
           <Flame className="w-3.5 h-3.5 text-amber-400" />

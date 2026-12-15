@@ -33,6 +33,7 @@ import { Layers, Sprout, Construction } from 'lucide-react';
 import { readSharedView } from './services/shareLink';
 import { fetchOntario511, Ontario511Report } from './services/ontario511';
 import { UpdateBanner } from './components/UpdateBanner';
+import { TodayPage } from './components/TodayPage';
 
 // A shared link (#view=3d&cam=…&layers=…) opens with the sender's view, layers and sensor look
 const SHARED_VIEW = readSharedView();
@@ -73,6 +74,40 @@ export function App() {
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
   const [viewDimension, setViewDimension] = useState<'2d' | '3d'>(SHARED_VIEW?.view ?? '3d');
+  // The site opens on the plain summary page; a shared map link, or last time on the map, opens the map
+  const [screen, setScreen] = useState<'today' | 'map'>(() => {
+    if (SHARED_VIEW) return 'map';
+    try {
+      return localStorage.getItem('np-screen') === 'map' ? 'map' : 'today';
+    } catch {
+      return 'today';
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('np-screen', screen);
+    } catch {
+      // private browsing
+    }
+  }, [screen]);
+  // "Show on map" from the summary page: open the map, then pass the place on once it has started
+  const pendingFocus = React.useRef<unknown>(null);
+  useEffect(() => {
+    if (screen !== 'today') return;
+    const onFocus = (e: Event) => {
+      pendingFocus.current = (e as CustomEvent).detail;
+      setScreen('map');
+    };
+    window.addEventListener('focus-coordinates', onFocus);
+    return () => window.removeEventListener('focus-coordinates', onFocus);
+  }, [screen]);
+  useEffect(() => {
+    if (screen !== 'map' || !pendingFocus.current) return;
+    const detail = pendingFocus.current;
+    pendingFocus.current = null;
+    const t = setTimeout(() => window.dispatchEvent(new CustomEvent('focus-coordinates', { detail })), 1200);
+    return () => clearTimeout(t);
+  }, [screen]);
 
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState<boolean>(false);
@@ -330,6 +365,11 @@ export function App() {
         onToggleLeftPanel={() => setIsLeftPanelOpen((prev) => !prev)}
         isRightPanelOpen={isRightPanelOpen}
         onToggleRightPanel={(tab) => {
+          // On the summary page the cards are already on screen; just pick the tab
+          if (screen === 'today') {
+            setRightPanelTab(tab ?? 'weather');
+            return;
+          }
           // Below lg the desktop panel is hidden, so open the mobile intel drawer instead
           if (window.innerWidth < 1024) {
             if (tab) setRightPanelTab(tab);
@@ -349,7 +389,12 @@ export function App() {
           setIsRightPanelOpen(false);
         }}
         viewDimension={viewDimension}
-        onToggleViewDimension={setViewDimension}
+        onToggleViewDimension={(dim) => {
+          setViewDimension(dim);
+          setScreen('map');
+        }}
+        screen={screen}
+        onShowToday={() => setScreen('today')}
         aurora={aurora}
         iss={iss}
         onTrackIss={handleTrackIss}
@@ -358,7 +403,38 @@ export function App() {
 
       <MunicipalRoadsModal isOpen={isRoadsModalOpen} onClose={closeRoadsModal} />
 
-      {/* Main Workspace */}
+      {screen === 'today' ? (
+        <TodayPage
+          weather={weather}
+          weatherLoading={!weatherChecked}
+          ontario511={ontario511}
+          criticalAlert={criticalAlert}
+          onOpenMap={() => setScreen('map')}
+          onOpenTownRoads={() => setIsRoadsModalOpen(true)}
+          onOpenFarm={() => setRightPanelTab('farm')}
+        >
+          <RightIntelPanel
+            asPage
+            ontario511={ontario511}
+            weather={weather}
+            weatherLoading={!weatherChecked}
+            riverGauges={riverGauges}
+            flights={flights}
+            earthquakes={earthquakes}
+            selectedFlight={selectedFlight}
+            onSelectFlight={handleSelectFlight}
+            vessels={vessels}
+            selectedVessel={selectedVessel}
+            onSelectVessel={handleSelectVessel}
+            milFlights={milFlights}
+            activeTab={rightPanelTab}
+            onChangeTab={setRightPanelTab}
+            isDroughtLayerActive={Boolean(layers.drought)}
+            onToggleDroughtLayer={() => handleToggleLayer('drought')}
+          />
+        </TodayPage>
+      ) : (
+      /* Main Workspace */
       <div className="flex-1 flex overflow-hidden relative">
         {/* DESKTOP Left Layer Control (Collapsible for Full Map Clarity) */}
         {isLeftPanelOpen && (
@@ -550,6 +626,7 @@ export function App() {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }

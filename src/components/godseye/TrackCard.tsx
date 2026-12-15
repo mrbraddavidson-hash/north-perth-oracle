@@ -49,7 +49,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
       <div className="flex items-center justify-between px-3 pt-3 pb-1.5 border-b border-cyan-500/30">
         <div className="flex items-center gap-1.5 min-w-0">
           <Target className="w-4 h-4 shrink-0" style={{ color: style.color }} />
-          <span className="font-tactical font-bold text-white tracking-wider text-xs truncate">
+          <span className="font-tactical font-bold text-white text-xs truncate">
             TRACKING // {style.name.toUpperCase()}
           </span>
         </div>
@@ -63,22 +63,22 @@ export const TrackCard: React.FC<TrackCardProps> = ({
           <div className="text-sm font-bold" style={{ color: style.color }}>
             {target.label}
           </div>
-          <div className="text-[10px] text-slate-400 truncate">{target.detail}</div>
+          <div className="text-xs text-slate-400 truncate">{target.detail}</div>
         </div>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px]">
-          <dt className="text-slate-500">Position</dt>
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
+          <dt className="text-slate-400">Position</dt>
           <dd className="text-white tabular-nums">
             {target.lat.toFixed(3)}, {target.lon.toFixed(3)}
           </dd>
-          <dt className="text-slate-500">From Listowel</dt>
+          <dt className="text-slate-400">From Listowel</dt>
           <dd className="text-white tabular-nums">
             {rangeKm < 1 ? '<1' : Math.round(rangeKm).toLocaleString()} km {compassPoint(brg)}
           </dd>
-          <dt className="text-slate-500">Altitude</dt>
+          <dt className="text-slate-400">Altitude</dt>
           <dd className="text-white tabular-nums">{fmtAlt(target.altM)}</dd>
           {target.speedKmh !== null && (
             <>
-              <dt className="text-slate-500">Speed</dt>
+              <dt className="text-slate-400">Speed</dt>
               <dd className="text-white tabular-nums">
                 {Math.round(target.speedKmh).toLocaleString()} km/h
                 {target.headingDeg !== null && ` · ${Math.round(target.headingDeg)}°`}
@@ -93,27 +93,27 @@ export const TrackCard: React.FC<TrackCardProps> = ({
           <button
             type="button"
             onClick={onToggleLock}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-tactical font-bold cursor-pointer transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-tactical font-bold cursor-pointer transition-colors ${
               locked ? 'bg-cyan-500 text-black shadow-[0_0_12px_#00f2fe]' : 'bg-black/60 text-cyan-400 border border-cyan-500/50 hover:bg-cyan-950/40'
             }`}
           >
             {locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-            {locked ? 'CAMERA LOCKED' : 'LOCK CAMERA'}
+            {locked ? 'Following' : 'Follow'}
           </button>
-          {trailPoints > 1 && <span className="text-[9px] text-slate-500">trail: {trailPoints} fixes</span>}
+          {trailPoints > 1 && <span className="text-[11px] text-slate-400">trail: {trailPoints} fixes</span>}
         </div>
 
         {/* Nearby */}
         <div className="pt-2 mt-1 border-t border-slate-800">
           <div className="flex items-center justify-between mb-1">
-            <span className="flex items-center gap-1 text-[10px] font-bold text-cyan-300">
+            <span className="flex items-center gap-1 text-xs font-bold text-cyan-300">
               <Radar className="w-3 h-3" /> NEARBY ({near.length})
             </span>
             <select
               value={radiusKm}
               onChange={(e) => onRadius(Number(e.target.value))}
               aria-label="Nearby radius"
-              className="bg-slate-900 border border-slate-700 rounded text-[10px] text-slate-200 px-1 py-0.5"
+              className="bg-slate-900 border border-slate-700 rounded text-xs text-slate-200 px-1 py-0.5"
             >
               {NEARBY_RADII.map((r) => (
                 <option key={r} value={r}>
@@ -123,7 +123,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
             </select>
           </div>
           {near.length === 0 ? (
-            <p className="text-[10px] text-slate-500">Nothing loaded within {radiusKm.toLocaleString()} km.</p>
+            <p className="text-xs text-slate-400">Nothing loaded within {radiusKm.toLocaleString()} km.</p>
           ) : (
             <ul className="space-y-0.5 max-h-44 overflow-y-auto pr-1">
               {near.map(({ c, km }) => (
@@ -134,8 +134,8 @@ export const TrackCard: React.FC<TrackCardProps> = ({
                     className="w-full flex items-center gap-2 px-1.5 py-1 rounded hover:bg-cyan-950/50 text-left cursor-pointer"
                   >
                     <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: KIND_STYLE[c.kind].color }} />
-                    <span className="flex-1 min-w-0 truncate text-[10px] text-slate-200">{c.label}</span>
-                    <span className="text-[9px] text-slate-500 tabular-nums">{km < 1 ? '<1' : Math.round(km)} km</span>
+                    <span className="flex-1 min-w-0 truncate text-xs text-slate-200">{c.label}</span>
+                    <span className="text-[11px] text-slate-400 tabular-nums">{km < 1 ? '<1' : Math.round(km)} km</span>
                   </button>
                 </li>
               ))}

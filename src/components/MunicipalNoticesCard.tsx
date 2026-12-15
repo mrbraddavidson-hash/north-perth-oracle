@@ -26,17 +26,17 @@ export const MunicipalNoticesCard: React.FC = () => {
           href={NORTH_PERTH_NEWS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-[9px] text-slate-400 hover:text-cyan-300"
+          className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300"
           title="All North Perth news and notices"
         >
-          ALL NEWS <ExternalLink className="w-3 h-3" />
+          All news <ExternalLink className="w-3 h-3" />
         </a>
       </div>
 
       {!data ? (
-        <p className="text-[10px] text-slate-400">{failed ? 'North Perth notices unavailable right now.' : 'Loading North Perth notices…'}</p>
+        <p className="text-xs text-slate-400">{failed ? 'North Perth notices unavailable right now.' : 'Loading North Perth notices…'}</p>
       ) : data.notices.length === 0 ? (
-        <p className="text-[10px] text-slate-400">No road, water or construction notices posted in the last {data.windowDays} days.</p>
+        <p className="text-xs text-slate-400">No road, water or construction notices posted in the last {data.windowDays} days.</p>
       ) : (
         <div className="space-y-1">
           {data.notices.map((n) => (
@@ -45,13 +45,13 @@ export const MunicipalNoticesCard: React.FC = () => {
               href={n.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="block px-2 py-1.5 rounded border border-slate-800 bg-black/30 hover:border-cyan-500/50 text-[10px]"
+              className="block px-2 py-1.5 rounded border border-slate-800 bg-black/30 hover:border-cyan-500/50 text-xs"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="text-white font-bold leading-snug">{n.title}</span>
-                <span className="shrink-0 text-[9px] text-slate-500">{formatDate(n.date)}</span>
+                <span className="shrink-0 text-[11px] text-slate-400">{formatDate(n.date)}</span>
               </div>
-              <span className="text-[9px] text-cyan-400">{LABEL[n.category] ?? n.category}</span>
+              <span className="text-[11px] text-cyan-400">{LABEL[n.category] ?? n.category}</span>
               {n.summary && <span className="text-slate-400"> · {n.summary}</span>}
             </a>
           ))}

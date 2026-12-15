@@ -48,6 +48,8 @@ interface HeaderHUDProps {
   onCollapseAllPanels?: () => void;
   viewDimension?: '2d' | '3d';
   onToggleViewDimension?: (dim: '2d' | '3d') => void;
+  screen?: 'today' | 'map'; // the summary page or the map
+  onShowToday?: () => void;
   aurora?: AuroraData | null;
   iss?: IssTelemetry | null;
   onTrackIss?: () => void;
@@ -66,6 +68,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   onCollapseAllPanels,
   viewDimension = '2d',
   onToggleViewDimension,
+  screen = 'map',
+  onShowToday,
   aurora = null,
   iss = null,
   onTrackIss,
@@ -147,7 +151,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     >
       <span className="text-slate-400">{icon}</span>
       <span className="flex-1">{label}</span>
-      {hint && <span className="text-[10px] text-slate-500">{hint}</span>}
+      {hint && <span className="text-xs text-slate-400">{hint}</span>}
     </button>
   );
 
@@ -157,8 +161,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
         <MapPin className="hidden sm:block w-5 h-5 text-emerald-400 flex-shrink-0" />
         <div className="min-w-0 leading-tight">
-          <h1 className="text-sm md:text-base font-bold text-slate-100 whitespace-nowrap">North Perth</h1>
-          <p className="hidden sm:block text-[11px] text-slate-400 truncate">Listowel · Atwood · Monkton · Wallace</p>
+          <h1 className="text-sm md:text-base font-bold text-slate-100 whitespace-nowrap truncate">North Perth</h1>
+          <p className="hidden sm:block text-[13px] text-slate-400 truncate">Listowel · Atwood · Monkton · Wallace</p>
         </div>
       </div>
 
@@ -175,7 +179,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
         {spray && (
           <button
             onClick={() => onToggleRightPanel?.('farm')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
+            className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
               spray.status === 'OPTIMAL'
                 ? 'bg-emerald-950/80 border-emerald-600/60 text-emerald-200'
                 : spray.status === 'DRIFT_RISK' || spray.status === 'INVERSION_RISK'
@@ -207,7 +211,8 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               if (isRightPanelOpen && rightPanelTab === 'weather') onToggleRightPanel?.();
               else onToggleRightPanel?.('weather');
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
+            // On phones the summary page already shows the temperature large, and the header is full
+            className={`${screen === 'today' ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 px-2.5 py-1 rounded-md border cursor-pointer transition-colors ${
               isRightPanelOpen && rightPanelTab === 'weather'
                 ? 'bg-slate-800 border-cyan-500/60 text-white'
                 : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
@@ -222,7 +227,19 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
 
         {/* Flat map or 3D */}
         {onToggleViewDimension && (
-          <div className="flex items-center rounded-md border border-slate-700 bg-slate-900 p-0.5" role="group" aria-label="Map view">
+          <div className="flex items-center rounded-md border border-slate-700 bg-slate-900 p-0.5" role="group" aria-label="Page">
+            {onShowToday && (
+              <button
+                onClick={onShowToday}
+                aria-pressed={screen === 'today'}
+                title="Today's summary: weather, roads and farm"
+                className={`flex items-center gap-1 px-2 py-0.5 rounded font-semibold cursor-pointer transition-colors ${
+                  screen === 'today' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Today
+              </button>
+            )}
             {(
               [
                 ['2d', 'Map', 'Flat map'],
@@ -232,10 +249,10 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               <button
                 key={dim}
                 onClick={() => onToggleViewDimension(dim)}
-                aria-pressed={viewDimension === dim}
+                aria-pressed={screen === 'map' && viewDimension === dim}
                 title={title}
                 className={`flex items-center gap-1 px-2 py-0.5 rounded font-semibold cursor-pointer transition-colors ${
-                  viewDimension === dim ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  screen === 'map' && viewDimension === dim ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {dim === '3d' && <Orbit className="w-3 h-3" />}
@@ -273,7 +290,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
                 isKiosk ? undefined : 'keeps screen on'
               )}
               {iss && onTrackIss && menuItem(<Satellite className="w-4 h-4" />, 'Find the space station', onTrackIss)}
-              <div className="mt-1 px-3 pt-2 pb-1 border-t border-slate-800 text-[11px] text-slate-400">
+              <div className="mt-1 px-3 pt-2 pb-1 border-t border-slate-800 text-[13px] text-slate-400">
                 Northern lights: {aurora ? `Kp ${aurora.kpIndex}${auroraLikely ? ', may be visible tonight' : ', unlikely tonight'}` : 'reading unavailable'}
               </div>
             </div>

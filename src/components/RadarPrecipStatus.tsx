@@ -49,13 +49,13 @@ export const RadarPrecipStatus: React.FC<RadarPrecipStatusProps> = ({ time, onSh
   if (!precip) return null;
 
   return (
-    <span className={`flex items-center gap-1.5 font-mono text-[10px] ${className}`}>
+    <span className={`flex items-center gap-1.5 font-mono text-xs ${className}`}>
       {precip.hasPrecip ? (
         <>
           <span className="text-sky-300 font-bold">
             {precip.nearestKm !== null && precip.nearestKm < 3
-              ? 'PRECIP OVERHEAD'
-              : `PRECIP ${precip.nearestKm} KM ${precip.bearing ?? ''}`.trim()}
+              ? 'Rain or snow overhead'
+              : `Rain or snow ${precip.nearestKm} km ${precip.bearing ?? ''}`.trim()}
           </span>
           {onShow && precip.nearest && (precip.nearestKm ?? 0) > 10 && (
             <button
@@ -64,13 +64,13 @@ export const RadarPrecipStatus: React.FC<RadarPrecipStatusProps> = ({ time, onSh
               className="px-1.5 py-0.5 rounded bg-sky-950 border border-sky-500/50 text-sky-300 hover:text-white cursor-pointer"
               title="Zoom out to see the precipitation on radar"
             >
-              SHOW
+              Show
             </button>
           )}
         </>
       ) : (
         <span className="text-slate-400" title="Nothing on Environment Canada radar within ~250 km of Listowel in the latest scan">
-          CLEAR · NO PRECIP NEARBY
+          No rain or snow nearby
         </span>
       )}
     </span>

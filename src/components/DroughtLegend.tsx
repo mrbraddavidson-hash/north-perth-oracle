@@ -31,7 +31,7 @@ export const DroughtLegend: React.FC = () => {
     : 'latest month';
 
   return (
-    <div className="pointer-events-auto w-52 rounded-lg bg-slate-950/90 border border-yellow-500/40 font-mono text-[10px] text-slate-300 shadow-xl backdrop-blur-md">
+    <div className="pointer-events-auto w-52 rounded-lg bg-slate-950/90 border border-yellow-500/40 font-mono text-xs text-slate-300 shadow-xl backdrop-blur-md">
       <button
         type="button"
         onClick={() => setIsOpen((o) => !o)}
@@ -54,7 +54,7 @@ export const DroughtLegend: React.FC = () => {
               <span>{c.label}</span>
             </div>
           ))}
-          <div className="pt-1 mt-1 border-t border-slate-800 text-slate-500 leading-snug">
+          <div className="pt-1 mt-1 border-t border-slate-800 text-slate-400 leading-snug">
             Monthly map by Agriculture and Agri-Food Canada. Shown as a light tint; no colour = no drought.
           </div>
         </div>

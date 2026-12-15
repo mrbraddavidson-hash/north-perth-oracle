@@ -26,7 +26,7 @@ export const Weather4DControl: React.FC<Weather4DControlProps> = ({ index, onInd
   const at = baseMs + offset * 60_000;
   const phase = offset < 0 ? 'OBSERVED' : offset === 0 ? 'NOW' : 'FORECAST';
   return (
-    <div className="w-[min(30rem,calc(100vw-1.5rem))] px-3 py-2 rounded-xl bg-slate-950/95 border border-cyan-500/50 font-mono text-[10px] text-slate-300 shadow-[0_0_15px_rgba(0,242,254,0.15)] backdrop-blur-md space-y-1">
+    <div className="w-[min(30rem,calc(100vw-1.5rem))] px-3 py-2 rounded-xl bg-slate-950/95 border border-cyan-500/50 font-mono text-xs text-slate-300 shadow-[0_0_15px_rgba(0,242,254,0.15)] backdrop-blur-md space-y-1">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -64,7 +64,7 @@ export const Weather4DControl: React.FC<Weather4DControlProps> = ({ index, onInd
         className="w-full accent-cyan-400 cursor-pointer"
       />
       {/* Tick labels at their real positions (past steps are 10 min, future steps are 1 h) */}
-      <div className="relative h-3 text-[9px] text-slate-500" aria-hidden>
+      <div className="relative h-3 text-[11px] text-slate-400" aria-hidden>
         {(
           [
             [0, '−3 h'],
@@ -85,7 +85,7 @@ export const Weather4DControl: React.FC<Weather4DControlProps> = ({ index, onInd
           );
         })}
       </div>
-      {status.length > 0 && <div className="text-[9px] text-slate-400 leading-snug">{status.join(' · ')}</div>}
+      {status.length > 0 && <div className="text-[11px] text-slate-400 leading-snug">{status.join(' · ')}</div>}
     </div>
   );
 };

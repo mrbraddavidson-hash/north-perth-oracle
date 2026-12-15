@@ -24,7 +24,7 @@ export const SatellitePanel: React.FC<SatellitePanelProps> = ({ enabled, counts,
   const [open, setOpen] = useState(false);
   const total = SAT_GROUPS.reduce((n, g) => n + (enabled.has(g.id) ? counts[g.id] ?? 0 : 0), 0);
   return (
-    <div className="font-mono text-[10px] flex flex-col-reverse items-start gap-1">
+    <div className="font-mono text-xs flex flex-col-reverse items-start gap-1">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -43,7 +43,7 @@ export const SatellitePanel: React.FC<SatellitePanelProps> = ({ enabled, counts,
                 <input type="checkbox" checked={enabled.has(g.id)} onChange={() => onToggle(g.id)} className="accent-purple-400" />
                 <span className="w-2 h-2 rounded-full" style={{ background: g.color }} />
                 <span className="flex-1">{g.name}</span>
-                <span className="text-slate-500 tabular-nums">
+                <span className="text-slate-400 tabular-nums">
                   {loading.has(g.id) ? 'loading…' : counts[g.id] !== undefined ? counts[g.id]!.toLocaleString() : ''}
                 </span>
               </label>
@@ -54,9 +54,9 @@ export const SatellitePanel: React.FC<SatellitePanelProps> = ({ enabled, counts,
               <Eye className="w-3 h-3" /> VISIBLE PASSES OVER LISTOWEL
             </div>
             {passes === null ? (
-              <p className="text-slate-500">Working out passes…</p>
+              <p className="text-slate-400">Working out passes…</p>
             ) : passes.length === 0 ? (
-              <p className="text-slate-500">No naked-eye passes of space stations or bright satellites in the next 24 h.</p>
+              <p className="text-slate-400">No naked-eye passes of space stations or bright satellites in the next 24 h.</p>
             ) : (
               <ul className="space-y-0.5">
                 {passes.map((p) => (
@@ -75,7 +75,7 @@ export const SatellitePanel: React.FC<SatellitePanelProps> = ({ enabled, counts,
                 ))}
               </ul>
             )}
-            <p className="mt-1 text-[9px] text-slate-500">Computed from CelesTrak orbits (SGP4). Sunlit satellite, dark sky, 10°+ above the horizon.</p>
+            <p className="mt-1 text-[11px] text-slate-400">Computed from CelesTrak orbits (SGP4). Sunlit satellite, dark sky, 10°+ above the horizon.</p>
           </div>
         </div>
       )}

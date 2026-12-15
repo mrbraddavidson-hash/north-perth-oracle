@@ -135,14 +135,14 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
         {/* Quick picks (switch a set of layers at once) */}
         {onApplyPreset && (
           <div>
-            <div className="mb-1.5 text-[11px] text-slate-400">Quick picks</div>
+            <div className="mb-1.5 text-[13px] text-slate-400">Quick picks</div>
             <div className="grid grid-cols-4 gap-1">
               {presets.map(([preset, label]) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => onApplyPreset(preset)}
-                  className="px-1 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-600 text-[11px] text-slate-200 cursor-pointer"
+                  className="px-1 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-600 text-[13px] text-slate-200 cursor-pointer"
                 >
                   {label}
                 </button>
@@ -153,7 +153,7 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
 
         {groups.map((group) => (
           <div key={group.title}>
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{group.title}</div>
+            <div className="mb-1 text-[13px] font-semibold text-slate-400">{group.title}</div>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const isActive = layers[item.key];
@@ -166,15 +166,15 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
                     onClick={() => onToggleLayer(item.key)}
                     className="w-full flex items-center gap-3 px-2 py-1.5 rounded-md text-left hover:bg-slate-900 cursor-pointer transition-colors"
                   >
-                    <span className={isActive ? 'text-cyan-400' : 'text-slate-600'}>{item.icon}</span>
+                    <span className={isActive ? 'text-cyan-400' : 'text-slate-500'}>{item.icon}</span>
                     <span className="flex-1 min-w-0">
                       <span className={`block text-xs ${isActive ? 'text-slate-100' : 'text-slate-400'}`}>
                         {item.label}
                         {item.count !== undefined && item.count > 0 && (
-                          <span className="ml-1.5 text-[10px] text-slate-500 tabular-nums">{item.count}</span>
+                          <span className="ml-1.5 text-xs text-slate-400 tabular-nums">{item.count}</span>
                         )}
                       </span>
-                      <span className="block text-[10px] text-slate-500 truncate">
+                      <span className="block text-xs text-slate-400 truncate">
                         {item.hint}
                         {item.only3d && ' · 3D view'}
                       </span>
@@ -196,7 +196,7 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
         {/* Radar see-through */}
         {layers.radar && (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
+            <div className="flex items-center justify-between text-[13px] text-slate-400">
               <span>Radar see-through</span>
               <span className="text-slate-300 tabular-nums">{Math.round(radarOpacity * 100)}%</span>
             </div>
@@ -216,7 +216,7 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
         {/* Map colour style */}
         {onChangeOpticMode && (
           <div className="space-y-1.5">
-            <div className="text-[11px] text-slate-400">Map colours</div>
+            <div className="text-[13px] text-slate-400">Map colours</div>
             <div className="grid grid-cols-4 gap-1">
               {(
                 [
@@ -232,7 +232,7 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
                   onClick={() => onChangeOpticMode(mode)}
                   title={title}
                   aria-pressed={opticMode === mode}
-                  className={`py-1 rounded-md border text-[11px] cursor-pointer transition-colors ${
+                  className={`py-1 rounded-md border text-[13px] cursor-pointer transition-colors ${
                     opticMode === mode
                       ? 'bg-cyan-500 text-slate-950 border-cyan-400'
                       : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'

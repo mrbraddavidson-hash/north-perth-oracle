@@ -443,7 +443,7 @@ function toTrafficCamera(c: BundledCamera): TrafficCamera {
     longitude: c.longitude,
     // Snapshot URL without a cache-buster; viewers append ?t= when they open a camera
     imageUrl: `/api/511/map/Cctv/${c.views[0].id}`,
-    lastUpdated: 'LIVE MTO 511 SNAPSHOT',
+    lastUpdated: 'Live MTO 511 snapshot',
     direction: c.direction,
     distanceKm: calculateDistanceKm(NORTH_PERTH_COORDS[0], NORTH_PERTH_COORDS[1], c.latitude, c.longitude),
     views: c.views.map((v) => ({ id: v.id, description: v.description, url: `/api/511/map/Cctv/${v.id}` })),
@@ -752,7 +752,7 @@ export async function fetchEcccAlerts(): Promise<WeatherAlert[] | null> {
           title: String(p.alert_name_en ?? 'Environment Canada alert').toUpperCase(),
           severity: type === 'WARNING' ? 'CRITICAL' : type === 'SPECIAL_STATEMENT' ? 'INFO' : 'ELEVATED',
           issuedTime: Number.isNaN(issued)
-            ? 'ENVIRONMENT CANADA'
+            ? 'Environment Canada'
             : `ECCC ${formatUpdated(issued)}`,
           source: 'ECCC',
           description: String(p.alert_text_en ?? '').trim(),
@@ -901,9 +901,9 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
       alerts.push({
         id: 'squall-huron',
         type: 'WARNING' as const,
-        title: 'SNOW SQUALL CONDITIONS POSSIBLE',
+        title: 'Snow squall conditions possible',
         severity: 'ELEVATED' as const,
-        issuedTime: 'LOCAL ESTIMATE',
+        issuedTime: 'Local estimate',
         source: 'LOCAL' as const,
         description: `Wind off Lake Huron (${weather.windDirectionDeg}° at ${weather.windSpeedKmh} km/h) with temperatures near freezing can bring lake-effect snow squalls and sudden low visibility. Environment Canada issues the official squall warnings.`,
       });
@@ -911,9 +911,9 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
       alerts.push({
         id: 'squall-watch',
         type: 'WATCH' as const,
-        title: 'LAKE-EFFECT SNOW POSSIBLE',
+        title: 'Lake-effect snow possible',
         severity: 'INFO' as const,
-        issuedTime: 'LOCAL ESTIMATE',
+        issuedTime: 'Local estimate',
         source: 'LOCAL' as const,
         description: `Light wind off Lake Huron with temperatures near freezing can carry lake-effect snow bands inland. Environment Canada issues the official squall warnings.`,
       });
@@ -926,7 +926,7 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
         type: 'WARNING' as const,
         title: `DAMAGING GUSTS // ${weather.windGustsKmh} KM/H`,
         severity: 'CRITICAL' as const,
-        issuedTime: 'LOCAL READINGS',
+        issuedTime: 'Local readings',
         source: 'LOCAL' as const,
         description: `Gusts this strong can push high-sided vehicles and trailers on open rural roads and damage loose roofing or equipment.`,
       });
@@ -936,7 +936,7 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
         type: 'ADVISORY' as const,
         title: `ELEVATED GUSTS (${weather.windGustsKmh} KM/H)`,
         severity: 'INFO' as const,
-        issuedTime: 'LOCAL READINGS',
+        issuedTime: 'Local readings',
         source: 'LOCAL' as const,
         description: `Gusty across open farmland; spray drift risk is high.`,
       });
@@ -952,10 +952,10 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
       const low = coldest.tempMinC;
       const level =
         low <= -2
-          ? { title: 'HARD FREEZE', severity: 'CRITICAL' as const, advice: 'Expect damage to tender crops and blossoms; protect what you can and drain exposed lines.' }
+          ? { title: 'Hard freeze', severity: 'CRITICAL' as const, advice: 'Expect damage to tender crops and blossoms; protect what you can and drain exposed lines.' }
           : low <= 0
-            ? { title: 'FROST LIKELY', severity: 'ELEVATED' as const, advice: 'Frost likely on crops and low ground; cover sensitive plants and check livestock water.' }
-            : { title: 'FROST POSSIBLE', severity: 'INFO' as const, advice: 'Patchy frost possible in low-lying fields on a clear, calm night.' };
+            ? { title: 'Frost likely', severity: 'ELEVATED' as const, advice: 'Frost likely on crops and low ground; cover sensitive plants and check livestock water.' }
+            : { title: 'Frost possible', severity: 'INFO' as const, advice: 'Patchy frost possible in low-lying fields on a clear, calm night.' };
       alerts.push({
         id: 'crop-frost',
         type: 'ADVISORY' as const,
@@ -972,9 +972,9 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
       alerts.push({
         id: 'freeze-adv',
         type: 'SPECIAL_STATEMENT' as const,
-        title: 'BELOW FREEZING',
+        title: 'Below freezing',
         severity: 'INFO' as const,
-        issuedTime: 'LOCAL READINGS',
+        issuedTime: 'Local readings',
         source: 'LOCAL' as const,
         description: `Air temperature ${weather.temperatureC}°C. Bridges, overpasses and untreated roads can be icy.`,
       });
@@ -988,9 +988,9 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
         ? {
             id: 'all-clear',
             type: 'NORMAL',
-            title: 'NO ENVIRONMENT CANADA ALERTS FOR NORTH PERTH',
+            title: 'No Environment Canada alerts for North Perth',
             severity: 'INFO',
-            issuedTime: 'ENVIRONMENT CANADA',
+            issuedTime: 'Environment Canada',
             source: 'ECCC',
             description: 'No warnings, watches, advisories or statements in effect, and nothing severe in local readings.',
             link: ECCC_LOCATION_URL,
@@ -998,9 +998,9 @@ export function getWeatherAlerts(weather: WeatherTelemetry | null, official: Wea
         : {
             id: 'all-clear',
             type: 'NORMAL',
-            title: 'NO SEVERE CONDITIONS IN LOCAL READINGS',
+            title: 'No severe conditions in local readings',
             severity: 'INFO',
-            issuedTime: 'LOCAL READINGS',
+            issuedTime: 'Local readings',
             source: 'LOCAL',
             description: "Couldn't reach Environment Canada's alerts just now. Local readings show nothing severe; check weather.gc.ca for official warnings.",
             link: ECCC_LOCATION_URL,
