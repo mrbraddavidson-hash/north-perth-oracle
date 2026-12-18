@@ -48,6 +48,7 @@ interface HeaderHUDProps {
   aurora?: AuroraData | null;
   iss?: IssTelemetry | null;
   onTrackIss?: () => void;
+  onSwitchToSimpleView?: () => void;
 }
 
 export const HeaderHUD: React.FC<HeaderHUDProps> = ({
@@ -70,6 +71,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   aurora = null,
   iss = null,
   onTrackIss,
+  onSwitchToSimpleView,
 }) => {
   const [timeUtc, setTimeUtc] = useState<string>('');
   const [timeLocal, setTimeLocal] = useState<string>('');
@@ -149,6 +151,16 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
     <header className="relative z-20 flex items-center justify-between px-3 md:px-4 py-2 bg-slate-950/95 border-b border-cyan-500/25 backdrop-blur-md h-12 md:h-14 flex-shrink-0 select-none">
       {/* Title & Coordinates */}
       <div className="flex items-center gap-2 md:gap-3 min-w-0">
+        {onSwitchToSimpleView && (
+          <button
+            onClick={onSwitchToSimpleView}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/60 text-emerald-200 font-sans text-xs font-semibold cursor-pointer transition-colors flex-shrink-0"
+            title="Return to Simple Farmer View"
+          >
+            <Sprout className="w-3.5 h-3.5 text-emerald-400" />
+            <span>← Simple View</span>
+          </button>
+        )}
         <div className="flex items-center justify-center w-7 h-7 md:w-9 md:h-9 rounded bg-cyan-950/80 border border-cyan-500/50 text-cyan-400 shadow-[0_0_12px_rgba(0,242,254,0.25)] flex-shrink-0">
           <Crosshair className="w-4 h-4 md:w-5 md:h-5 animate-spin" style={{ animationDuration: '30s' }} />
         </div>

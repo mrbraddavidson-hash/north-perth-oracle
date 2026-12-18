@@ -3,6 +3,7 @@ import { HeaderHUD } from './components/HeaderHUD';
 import { LayerControlPanel } from './components/LayerControlPanel';
 import { RightIntelPanel } from './components/RightIntelPanel';
 import { DroughtLegend } from './components/DroughtLegend';
+import { FarmerDashboard } from './components/FarmerDashboard';
 
 const MapView = lazy(() => import('./components/Map').then((m) => ({ default: m.MapView })));
 const GodsEye3DView = lazy(() => import('./components/GodsEye3DView').then((m) => ({ default: m.GodsEye3DView })));
@@ -66,6 +67,7 @@ const initialLayers = (): ActiveLayers => {
 };
 
 export function App() {
+  const [appMode, setAppMode] = useState<'simple' | 'advanced'>(() => (SHARED_VIEW ? 'advanced' : 'simple'));
   const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
@@ -127,8 +129,8 @@ export function App() {
     setIsRefreshing(true);
     const feed = <T,>(load: () => Promise<T>, apply: (value: T) => void) =>
       load().then(apply, (err) => console.warn('Live feed unavailable:', err));
-    await Promise.all([
-      feed(fetchLiveFlights, setFlights),
+
+    const coreFeeds = [
       feed(fetchRiverGauges, setRiverGauges),
       feed(fetchWeatherTelemetry, (weatherData) => {
         setWeather(weatherData);
@@ -138,15 +140,24 @@ export function App() {
             : null
         );
       }).finally(() => setWeatherChecked(true)),
-      feed(fetchAuroraKp, setAurora),
-      feed(fetchLiveIss, setIss),
-      feed(fetchLiveEarthquakes, setEarthquakes),
-      feed(fetchLiveLakeHuronVessels, setVessels),
-      feed(fetchLiveMilitaryFlights, setMilFlights),
       feed(fetchTrafficCameras, setCameras),
-    ]);
+    ];
+
+    const advancedFeeds =
+      appMode === 'advanced'
+        ? [
+            feed(fetchLiveFlights, setFlights),
+            feed(fetchAuroraKp, setAurora),
+            feed(fetchLiveIss, setIss),
+            feed(fetchLiveEarthquakes, setEarthquakes),
+            feed(fetchLiveLakeHuronVessels, setVessels),
+            feed(fetchLiveMilitaryFlights, setMilFlights),
+          ]
+        : [];
+
+    await Promise.all([...coreFeeds, ...advancedFeeds]);
     setIsRefreshing(false);
-  }, []);
+  }, [appMode]);
 
   useEffect(() => {
     refreshAllFeeds();
@@ -286,6 +297,28 @@ export function App() {
     }
   };
 
+  if (appMode === 'simple') {
+    return (
+      <>
+        <FarmerDashboard
+          weather={weather}
+          weatherLoading={!weatherChecked}
+          riverGauges={riverGauges}
+          cameras={cameras}
+          isRefreshing={isRefreshing}
+          onRefresh={refreshAllFeeds}
+          onOpenAdvancedMap={() => setAppMode('advanced')}
+          onOpenRoadsModal={() => setIsRoadsModalOpen(true)}
+        />
+        <Suspense fallback={null}>
+          {isRoadsModalOpen && (
+            <MunicipalRoadsModal isOpen={isRoadsModalOpen} onClose={closeRoadsModal} />
+          )}
+        </Suspense>
+      </>
+    );
+  }
+
   return (
     <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-[#070a11] text-slate-100 select-none">
       {/* Top HUD Bar */}
@@ -325,6 +358,7 @@ export function App() {
         aurora={aurora}
         iss={iss}
         onTrackIss={handleTrackIss}
+        onSwitchToSimpleView={() => setAppMode('simple')}
       />
 
 
