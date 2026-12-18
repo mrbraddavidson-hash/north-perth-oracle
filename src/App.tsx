@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { HeaderHUD } from './components/HeaderHUD';
 import { LayerControlPanel } from './components/LayerControlPanel';
 import { RightIntelPanel } from './components/RightIntelPanel';
-import { MapView } from './components/Map';
-import { GodsEye3DView } from './components/GodsEye3DView';
-import { AgriFuelModal } from './components/AgriFuelModal';
-import { MunicipalRoadsModal } from './components/MunicipalRoadsModal';
 import { DroughtLegend } from './components/DroughtLegend';
+
+const MapView = lazy(() => import('./components/Map').then((m) => ({ default: m.MapView })));
+const GodsEye3DView = lazy(() => import('./components/GodsEye3DView').then((m) => ({ default: m.GodsEye3DView })));
+const AgriFuelModal = lazy(() => import('./components/AgriFuelModal').then((m) => ({ default: m.AgriFuelModal })));
+const MunicipalRoadsModal = lazy(() => import('./components/MunicipalRoadsModal').then((m) => ({ default: m.MunicipalRoadsModal })));
 import {
   ActiveLayers,
   FlightData,
@@ -327,17 +328,22 @@ export function App() {
       />
 
 
-      {/* Agri & Fuel Intel Modal */}
-      <MunicipalRoadsModal isOpen={isRoadsModalOpen} onClose={closeRoadsModal} />
-
-      <AgriFuelModal
-        isOpen={isAgriModalOpen}
-        onClose={() => setIsAgriModalOpen(false)}
-        weather={weather}
-        weatherLoading={!weatherChecked}
-        isDroughtLayerActive={Boolean(layers.drought)}
-        onToggleDroughtLayer={() => handleToggleLayer('drought')}
-      />
+      {/* Lazy Modals */}
+      <Suspense fallback={null}>
+        {isRoadsModalOpen && (
+          <MunicipalRoadsModal isOpen={isRoadsModalOpen} onClose={closeRoadsModal} />
+        )}
+        {isAgriModalOpen && (
+          <AgriFuelModal
+            isOpen={isAgriModalOpen}
+            onClose={() => setIsAgriModalOpen(false)}
+            weather={weather}
+            weatherLoading={!weatherChecked}
+            isDroughtLayerActive={Boolean(layers.drought)}
+            onToggleDroughtLayer={() => handleToggleLayer('drought')}
+          />
+        )}
+      </Suspense>
 
       {/* Main Workspace */}
       <div className="flex-1 flex overflow-hidden relative">
@@ -362,46 +368,54 @@ export function App() {
 
         {/* Central Tactical Viewport (3D God's Eye or 2D Map) */}
         <main className="flex-1 relative h-full w-full overflow-hidden">
-          {viewDimension === '3d' ? (
-            <GodsEye3DView
-              layers={layers}
-              flights={flights}
-              riverGauges={riverGauges}
-              selectedFlight={selectedFlight}
-              onSelectFlight={handleSelectFlight}
-              radarOpacity={radarOpacity}
-              iss={iss}
-              vessels={vessels}
-              opticMode={opticMode}
-              selectedVessel={selectedVessel}
-              onSelectVessel={handleSelectVessel}
-              milFlights={milFlights}
-              cameras={cameras}
-              squallTrajectory={squallTrajectory}
-              earthquakes={earthquakes}
-            />
-          ) : (
-            <MapView
-              layers={layers}
-              flights={flights}
-              riverGauges={riverGauges}
-              selectedFlight={selectedFlight}
-              onSelectFlight={handleSelectFlight}
-              radarOpacity={radarOpacity}
-              squallTrajectory={squallTrajectory}
-              iss={iss}
-              earthquakes={earthquakes}
-              onApplyPreset={handleApplyPreset}
-              vessels={vessels}
-              opticMode={opticMode}
-              onChangeOpticMode={setOpticMode}
-              selectedVessel={selectedVessel}
-              onSelectVessel={handleSelectVessel}
-              milFlights={milFlights}
-              cameras={cameras}
-              onSwitchTo3D={() => setViewDimension('3d')}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-[#070a11] font-mono text-xs text-cyan-400">
+                INITIALIZING VIEWPORT...
+              </div>
+            }
+          >
+            {viewDimension === '3d' ? (
+              <GodsEye3DView
+                layers={layers}
+                flights={flights}
+                riverGauges={riverGauges}
+                selectedFlight={selectedFlight}
+                onSelectFlight={handleSelectFlight}
+                radarOpacity={radarOpacity}
+                iss={iss}
+                vessels={vessels}
+                opticMode={opticMode}
+                selectedVessel={selectedVessel}
+                onSelectVessel={handleSelectVessel}
+                milFlights={milFlights}
+                cameras={cameras}
+                squallTrajectory={squallTrajectory}
+                earthquakes={earthquakes}
+              />
+            ) : (
+              <MapView
+                layers={layers}
+                flights={flights}
+                riverGauges={riverGauges}
+                selectedFlight={selectedFlight}
+                onSelectFlight={handleSelectFlight}
+                radarOpacity={radarOpacity}
+                squallTrajectory={squallTrajectory}
+                iss={iss}
+                earthquakes={earthquakes}
+                onApplyPreset={handleApplyPreset}
+                vessels={vessels}
+                opticMode={opticMode}
+                onChangeOpticMode={setOpticMode}
+                selectedVessel={selectedVessel}
+                onSelectVessel={handleSelectVessel}
+                milFlights={milFlights}
+                cameras={cameras}
+                onSwitchTo3D={() => setViewDimension('3d')}
+              />
+            )}
+          </Suspense>
 
           {/* Drought layer legend (both map views) */}
           {layers.drought && (

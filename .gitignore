@@ -24,5 +24,9 @@ dist-ssr
 *.sw?
 
 # Local env files (API keys)
-.env.local
-.env.*.local
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler

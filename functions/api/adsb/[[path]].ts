@@ -1,3 +1,5 @@
+import { getCorsHeaders } from '../../_lib/cors';
+
 // ADS-B proxy. Every visitor polls every ~20 s, and adsb.lol rate-limits (HTTP 429) Cloudflare's shared
 // egress addresses hard, so:
 //  - share one upstream response per path for a few seconds (Cloudflare Cache API = shared per data centre,
@@ -21,9 +23,11 @@ const memory = new Map<string, CachedBody>(); // per isolate
 const BACKOFF_S = 180;
 const backedOff = new Map<string, number>(); // host -> retry-after time (ms), per isolate
 
-const jsonHeaders = (extra: Record<string, string> = {}) => ({
+const ALLOWED_ADSB_PATH = /^(\/mil|\/lat\/-?\d+(?:\.\d+)?\/lon\/-?\d+(?:\.\d+)?\/dist\/\d{1,3})$/;
+
+const jsonHeaders = (cors: Record<string, string>, extra: Record<string, string> = {}) => ({
   'Content-Type': 'application/json',
-  'Access-Control-Allow-Origin': '*',
+  ...cors,
   ...extra,
 });
 
@@ -47,8 +51,19 @@ async function fetchUpstream(target: string, timeoutMs: number) {
 }
 
 export const onRequest: PagesFunction = async (context) => {
+  const cors = getCorsHeaders(context.request);
+  if (context.request.method !== 'GET' && context.request.method !== 'HEAD') {
+    return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD', ...cors } });
+  }
+
   const url = new URL(context.request.url);
   const targetPath = url.pathname.replace(/^\/api\/adsb/, '');
+  if (!ALLOWED_ADSB_PATH.test(targetPath)) {
+    return new Response(JSON.stringify({ error: 'Path not allowed', ac: [] }), {
+      status: 403,
+      headers: jsonHeaders(cors),
+    });
+  }
   const key = `${targetPath}${url.search}`;
   const { fresh, stale } = timing(targetPath);
   const now = Date.now();
@@ -59,7 +74,7 @@ export const onRequest: PagesFunction = async (context) => {
   const cache = (globalThis as any).caches?.default as Cache | undefined;
 
   const reply = (body: string, cacheState: string, extra: Record<string, string> = {}) =>
-    new Response(body, { status: 200, headers: jsonHeaders({ 'Cache-Control': 'public, max-age=5', 'X-Proxy-Cache': cacheState, ...extra }) });
+    new Response(body, { status: 200, headers: jsonHeaders(cors, { 'Cache-Control': 'public, max-age=5', 'X-Proxy-Cache': cacheState, ...extra }) });
 
   // 1. Fresh copy (memory, then shared cache)
   const mem = memory.get(key);
@@ -112,6 +127,6 @@ export const onRequest: PagesFunction = async (context) => {
   if (old) return reply(await old.text(), 'STALE', { 'X-Upstream-Status': reason });
   return new Response(JSON.stringify({ error: `Upstream unavailable (${reason})`, ac: [] }), {
     status: 502,
-    headers: jsonHeaders({ 'Cache-Control': 'no-store', 'X-Upstream-Status': reason }),
+    headers: jsonHeaders(cors, { 'Cache-Control': 'no-store', 'X-Upstream-Status': reason }),
   });
 };

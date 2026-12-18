@@ -1,57 +1,65 @@
-# NORTH PERTH // TACTICAL SITREP & INTELLIGENCE HUD
-> Hyper-local situational awareness dashboard and forecasting oracle inspired by **Project Pythia / Osiris**, centered on **North Perth, Ontario** (`43°43'54"N, 80°57'09"W`).
+# NORTH PERTH // AGRI-OPERATIONS & FARMLAND HUD
+
+Hyper-local agricultural intelligence, live weather/radar, and 2D/3D situational awareness dashboard centered on **North Perth, Ontario** (`43°43'54"N, 80°57'09"W` — Listowel, Atwood, Monkton, Gowanstown, Palmerston).
+
+**Live site:** [https://north-perth-pythia.pages.dev](https://north-perth-pythia.pages.dev)
 
 ---
 
-## 🛰️ Overview
+## Key Capabilities
 
-While global Pythia tracks global conflicts, intercontinental flights, and satellites, **North Perth Pythia** translates that exact same tactical HUD command-center aesthetic to the high-stakes, day-to-day realities of Southwestern Ontario (Listowel, Atwood, Monkton, and Perth County):
+### Farm & Agrometeorology
+* **Delta-T Spray Window & 48h Spray Planner:** Live wet-bulb depression (`ΔT`), wind drift & surface inversion alerts, plus hourly application windows.
+* **Seedbed & Soil Physics:** Surface (`0 cm`), seedbed (`6 cm`), and rootzone (`18 cm`) temperatures, volumetric soil moisture, VPD, and FAO-56 Evapotranspiration (`ET₀`) via Open-Meteo.
+* **Dairy & Livestock Thermal Stress:** Heat Stress Index (THI) and cold stress / wind-chill advisories.
+* **Ontario Crop Heat Units (CHU) & GDD:** Real-time season accumulation against the 2,850 CHU Perth County maturity benchmark.
+* **Grain Markets & Local Cash Bids:** Live CBOT/CME futures (Corn, Soybeans, SRW Wheat, Live Cattle, Lean Hogs), USD/CAD FX, and Ontario cash-basis calculator for regional elevators (P&H Listowel, Hensall Co-op, Snobelen Farms).
+* **AAFC Canadian Drought Monitor & Field Crop News:** Official Agriculture and Agri-Food Canada WMS overlay and Ontario Field Crop News RSS feed.
 
-* **Live OpenSky ADS-B Airspace Tracking:** Real-time aircraft passing directly overhead in the Listowel airspace (commercial flights inbound to Pearson, London/Waterloo regional traffic, and Ornge Air Ambulance transfers from Listowel Memorial Hospital).
-* **Environment Canada Exeter Doppler Radar (WMS):** Live composite precipitation radar overlay from the nearby MSC Exeter radar station (`RADAR_1KM_RRAI`), complete with live opacity slider controls.
-* **Middle Maitland River Hydrometric Station (#02FE003):** Direct real-time river level (meters) and water discharge (m³/s) monitoring at Listowel from WaterOffice Canada to track flood and runoff stages.
-* **Hyper-Local Weather Telemetry:** Real-time temperature, wind vectors, gusts, barometric pressure, and cloud cover over North Perth via Open-Meteo.
-* **Ontario 511 Traffic & Highway Cams:** Highway 23 (Wallace Ave, Palmerston, Monkton/Mitchell) and Highway 86 corridors with highway pavement surface conditions (Bare & Dry, Snow-Packed, Closed).
-* **Hydro One Power Grid Status:** Local outage polygon tracker with customer impact and restoration ETAs.
-* **Emergency Dispatch / Public Safety Logs:** OPP Perth County, North Perth Fire Services (Listowel, Atwood, Monkton stations), and Paramedic call logs.
-* **HPSTS School Bus Alerts:** Zone 3 (North Perth) morning and afternoon bus status.
-* **Pythia AI Sitrep Oracle:** Multi-persona synthesized local assessment (Transit & Road Operations, Maitland Watershed Risk, Hydro Grid Stability).
+### Weather, Watershed & Municipal Operations
+* **2D Tactical Map & 3D God's Eye Globe:** MapLibre GL WebGL2 3D terrain with Esri satellite imagery, optional Google Photorealistic 3D Tiles, optical shaders (STD / FLIR / NVG / CRT), and instant 2D/3D switching.
+* **Live ECCC Doppler Radar & 4D Weather:** Animated Environment Canada GeoMet `RADAR_1KM_RRAI`, GOES-East satellite, lightning density, and HRDPS wind layers.
+* **Maitland Valley Watershed (MVCA):** Live Environment Canada WaterOffice hydrometric gauges (`02FE003` & regional stations) and official MVCA flood notices.
+* **Municipal & Regional Feeds:** Official North Perth open-air burn ban status, municipal notices, Hydro One Storm Centre outages, AQHI air quality, Huron-Perth school bus alerts (HPSTS), and 51 MTO 511 road cameras within 75 km.
+* **Airspace, Maritime & Orbital Tracking:** Live ADS-B commercial & military transponders (with edge-cached failover), Lake Huron AIS vessels, CelesTrak SGP4 satellite propagation, and NASA/CWFIS wildfire hotspots.
 
 ---
 
-## ⚡ Quick Start
+## Local Development
 
-### 1. Development Server
 ```bash
 npm install
 npm run dev
 ```
-Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** in your browser.
 
-### 2. Production Build
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+
+### Typecheck & Production Build
 ```bash
-npm run build
+npm run typecheck   # Checks both src/ and functions/
+npm run build       # Typecheck + Vite production bundle
 npm run preview
 ```
 
 ---
 
-## 🎛️ Layer Controls
+## Configuration & Environment Variables
 
-Use the left sidebar to toggle any layer on or off in real time:
-- **Exeter Doppler Radar** (with adjustable opacity)
-- **Airspace Overhead** (interactive aircraft markers with altitude, speed, and heading)
-- **Maitland River Gauge** (real-time WaterOffice Canada telemetry)
-- **Traffic CCTV Cams** (click markers to view live camera snapshots)
-- **Road Surface & Plows** (color-coded highway segments)
-- **Hydro One Outages**
-- **Emergency / OPP Logs**
-- **School Bus Status (HPSTS Zone 3)**
-- **Orbital Overpasses**
+See [`.env.example`](.env.example).
+
+| Variable | Where | Purpose |
+| :--- | :--- | :--- |
+| `ONTARIO_511_KEY` | Cloudflare Pages secret / `.dev.vars` | Injected server-side by `functions/api/511/[[path]].ts` for live MTO 511 camera/road/event APIs. Never committed to source. |
+| `VITE_GOOGLE_3D_TILES_KEY` *(optional)* | Build env / `.env.local` | Enables the optional Google Photorealistic 3D Tiles (`3D CITY`) toggle in 3D view. |
 
 ---
 
-## 🖥️ Recommended Deployment
+## Architecture & Security
 
-* **Homelab / Wall-mounted Display:** Press the **Fullscreen button** (top right) to enter borderless tactical kiosk mode.
-* **Desktop Command Station:** Designed for dual monitors with dark mode and scanline HUD styling.
+* **Frontend:** React 19, TypeScript, Tailwind CSS v4, MapLibre GL + deck.gl (3D), Leaflet (2D), lazy-loaded viewports.
+* **Backend:** Cloudflare Pages Functions (`functions/api/`) providing CORS-restricted, path-allow-listed proxies with upstream timeouts, edge/isolate caching, and stale-on-error failover.
+* **Zero Fabricated Data:** Every card displays live upstream data with timestamps and explicitly degrades to unavailable when an upstream feed is offline.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
