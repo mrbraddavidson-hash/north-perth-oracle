@@ -262,3 +262,79 @@ body {
 .target-lock-ring {
   animation: target-reticle-spin 8s linear infinite;
 }
+
+/* ============================================================================
+   North Perth Local & Farm App — Warm Daylight (default) + Refined Dark Mode
+   ============================================================================ */
+.np-app {
+  --np-bg: #f4f2ec;
+  --np-surface: #ffffff;
+  --np-surface-2: #f7f5ef;
+  --np-border: #e3dfd4;
+  --np-ink: #18181b;
+  --np-muted: #57534e;
+  --np-subtle: #78716c;
+  --np-accent: #1d5c3a;
+  --np-accent-hover: #174a2e;
+  --np-accent-soft: #e7f3ec;
+  --np-accent-border: #b7dec7;
+  --np-accent-ink: #14432a;
+  --np-amber-soft: #fef3c7;
+  --np-amber-border: #f3d08a;
+  --np-amber-ink: #92400e;
+  --np-danger-soft: #fee2e2;
+  --np-danger-border: #fca5a5;
+  --np-danger-ink: #991b1b;
+  --np-sky-soft: #e0f2fe;
+  --np-sky-border: #bae6fd;
+  --np-sky-ink: #075985;
+
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--np-bg);
+  color: var(--np-ink);
+}
+
+.np-app.np-dark {
+  --np-bg: #111412;
+  --np-surface: #191e1b;
+  --np-surface-2: #212824;
+  --np-border: #2c352f;
+  --np-ink: #f3f4f2;
+  --np-muted: #a6b0a9;
+  --np-subtle: #7d8981;
+  --np-accent: #34a867;
+  --np-accent-hover: #2c9259;
+  --np-accent-soft: rgba(52, 168, 103, 0.14);
+  --np-accent-border: rgba(52, 168, 103, 0.35);
+  --np-accent-ink: #6ee7a8;
+  --np-amber-soft: rgba(245, 158, 11, 0.14);
+  --np-amber-border: rgba(245, 158, 11, 0.38);
+  --np-amber-ink: #fcd34d;
+  --np-danger-soft: rgba(239, 68, 68, 0.16);
+  --np-danger-border: rgba(239, 68, 68, 0.42);
+  --np-danger-ink: #fca5a5;
+  --np-sky-soft: rgba(56, 189, 248, 0.14);
+  --np-sky-border: rgba(56, 189, 248, 0.35);
+  --np-sky-ink: #7dd3fc;
+}
+
+.np-card {
+  background-color: var(--np-surface);
+  border: 1px solid var(--np-border);
+  border-radius: 16px;
+}
+
+.np-well {
+  background-color: var(--np-surface-2);
+  border: 1px solid var(--np-border);
+  border-radius: 12px;
+}
+
+.np-app ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.np-app ::-webkit-scrollbar-thumb {
+  background: var(--np-border);
+  border-radius: 999px;
+}

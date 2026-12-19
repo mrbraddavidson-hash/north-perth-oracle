@@ -1,0 +1,1063 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Zap,
+  Bus,
+  Flame,
+  Wind,
+  Waves,
+  FileText,
+  Construction,
+  Trash2,
+  Recycle,
+  Phone,
+  Trophy,
+  Calendar,
+  Newspaper,
+  Radio,
+  Sun,
+  Sunrise,
+  Sunset,
+  Beef,
+  Fuel,
+  Sprout,
+  ExternalLink,
+  TrendingUp,
+  TrendingDown,
+  ChevronDown,
+  ChevronUp,
+  Building2,
+} from 'lucide-react';
+import {
+  fetchHydroOutages,
+  fetchSchoolBusStatus,
+  fetchAirQuality,
+  fetchMvcaNotice,
+  fetchMunicipalNotices,
+  HYDRO_ONE_OUTAGE_MAP_URL,
+} from '../services/api';
+import {
+  fetchBurnBanStatus,
+  fetchCropNews,
+  NORTH_PERTH_BURN_PERMITS_URL,
+  NORTH_PERTH_FIRE_PHONE,
+  NORTH_PERTH_AGRI_HUBS,
+} from '../services/agri';
+import {
+  fetchBrusselsLivestockReport,
+  fetchLocalNews,
+  fetchLocalSports,
+  fetchFuelBenchmarks,
+  fetchOntarioRetailFuel,
+  getElmaLandfillStatus,
+  getNextGarbagePickup,
+  NORTH_PERTH_GARBAGE_ZONES,
+  NorthPerthGarbageZoneId,
+  FuelBenchmark,
+} from '../services/local';
+import { getListowelDaylight, formatLocalClock, formatDuration } from '../services/sun';
+import { RiverGaugeData } from '../services/types';
+import { usePolled } from '../hooks/usePolled';
+
+const GARBAGE_ZONE_KEY = 'np_garbage_zone';
+
+// Reusable semantic status pill
+export const StatusPill: React.FC<{
+  tone: 'good' | 'warn' | 'danger' | 'neutral' | 'sky';
+  children: React.ReactNode;
+}> = ({ tone, children }) => {
+  const styles: Record<typeof tone, React.CSSProperties> = {
+    good: {
+      backgroundColor: 'var(--np-accent-soft)',
+      borderColor: 'var(--np-accent-border)',
+      color: 'var(--np-accent-ink)',
+    },
+    warn: {
+      backgroundColor: 'var(--np-amber-soft)',
+      borderColor: 'var(--np-amber-border)',
+      color: 'var(--np-amber-ink)',
+    },
+    danger: {
+      backgroundColor: 'var(--np-danger-soft)',
+      borderColor: 'var(--np-danger-border)',
+      color: 'var(--np-danger-ink)',
+    },
+    sky: {
+      backgroundColor: 'var(--np-sky-soft)',
+      borderColor: 'var(--np-sky-border)',
+      color: 'var(--np-sky-ink)',
+    },
+    neutral: {
+      backgroundColor: 'var(--np-surface-2)',
+      borderColor: 'var(--np-border)',
+      color: 'var(--np-muted)',
+    },
+  };
+  return (
+    <span
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap"
+      style={styles[tone]}
+    >
+      {children}
+    </span>
+  );
+};
+
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-CA', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'America/Toronto',
+  });
+
+// ============================================================================
+// 1. HOME LOCAL STATUS BAR (integrated into Today screen)
+// ============================================================================
+export const HomeStatusChips: React.FC<{
+  onJumpToLocal: () => void;
+  onOpenRoadsModal: () => void;
+}> = ({ onJumpToLocal, onOpenRoadsModal }) => {
+  const { data: outages } = usePolled(fetchHydroOutages, 5 * 60 * 1000);
+  const { data: buses } = usePolled(fetchSchoolBusStatus, 5 * 60 * 1000);
+  const { data: burn } = usePolled(fetchBurnBanStatus, 30 * 60 * 1000);
+  const elma = getElmaLandfillStatus();
+
+  const outageCount = outages?.outages.length ?? 0;
+  const busAlertCount = buses?.alerts.filter((a) => a.nearListowel).length ?? 0;
+  const hasBan = burn?.status === 'BAN';
+
+  const chipCls =
+    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-85';
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button
+        onClick={onJumpToLocal}
+        className={chipCls}
+        style={
+          outageCount > 0
+            ? { backgroundColor: 'var(--np-amber-soft)', borderColor: 'var(--np-amber-border)', color: 'var(--np-amber-ink)' }
+            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+        }
+      >
+        <Zap className="w-3.5 h-3.5" style={{ color: outageCount > 0 ? 'var(--np-amber-ink)' : 'var(--np-accent)' }} />
+        <span>{!outages ? 'Power…' : outageCount === 0 ? 'Power OK' : `${outageCount} Outage${outageCount > 1 ? 's' : ''}`}</span>
+      </button>
+
+      <button
+        onClick={onJumpToLocal}
+        className={chipCls}
+        style={
+          busAlertCount > 0
+            ? { backgroundColor: 'var(--np-danger-soft)', borderColor: 'var(--np-danger-border)', color: 'var(--np-danger-ink)' }
+            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+        }
+      >
+        <Bus className="w-3.5 h-3.5" style={{ color: busAlertCount > 0 ? 'var(--np-danger-ink)' : 'var(--np-accent)' }} />
+        <span>{!buses ? 'Buses…' : busAlertCount === 0 ? 'Buses Normal' : `${busAlertCount} Bus Alert${busAlertCount > 1 ? 's' : ''}`}</span>
+      </button>
+
+      <button
+        onClick={onJumpToLocal}
+        className={chipCls}
+        style={
+          hasBan
+            ? { backgroundColor: 'var(--np-danger-soft)', borderColor: 'var(--np-danger-border)', color: 'var(--np-danger-ink)' }
+            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+        }
+      >
+        <Flame className="w-3.5 h-3.5" style={{ color: hasBan ? 'var(--np-danger-ink)' : 'var(--np-accent)' }} />
+        <span>{!burn ? 'Fire Ban…' : hasBan ? 'Fire Ban Active' : 'No Fire Ban'}</span>
+      </button>
+
+      <button
+        onClick={onJumpToLocal}
+        className={chipCls}
+        style={
+          elma.open
+            ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
+            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
+        }
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        <span>Elma Landfill: {elma.label}</span>
+      </button>
+
+      <button
+        onClick={onOpenRoadsModal}
+        className={chipCls}
+        style={{ backgroundColor: 'var(--np-amber-soft)', borderColor: 'var(--np-amber-border)', color: 'var(--np-amber-ink)' }}
+      >
+        <Construction className="w-3.5 h-3.5" />
+        <span>Road Closures</span>
+      </button>
+    </div>
+  );
+};
+
+// ============================================================================
+// 2. DAYLIGHT & CHORE CLOCK
+// ============================================================================
+export const DaylightCard: React.FC = () => {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const info = getListowelDaylight(now);
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Sun className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
+          <span>Daylight &amp; Burn Cutoff</span>
+        </h3>
+        <StatusPill tone={info.isDaylight ? 'warn' : 'neutral'}>
+          {info.isDaylight ? `${formatDuration(info.remainingMinutes)} left` : 'After sunset'}
+        </StatusPill>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2.5 text-center">
+        <div className="np-well p-3">
+          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--np-muted)' }}>
+            <Sunrise className="w-3.5 h-3.5" /> Sunrise
+          </div>
+          <div className="text-base font-bold mt-1">{formatLocalClock(info.sunrise)}</div>
+        </div>
+        <div className="np-well p-3">
+          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--np-muted)' }}>
+            <Sunset className="w-3.5 h-3.5" /> Sunset
+          </div>
+          <div className="text-base font-bold mt-1">{formatLocalClock(info.sunset)}</div>
+        </div>
+        <div className="np-well p-3">
+          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--np-muted)' }}>
+            <Flame className="w-3.5 h-3.5" /> Burn Cutoff
+          </div>
+          <div className="text-base font-bold mt-1" style={{ color: 'var(--np-amber-ink)' }}>
+            {formatLocalClock(info.burnCutoff)}
+          </div>
+        </div>
+      </div>
+
+      <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+        Total daylight today: {formatDuration(info.dayLengthMinutes)}. North Perth rural permits end 2 hours before sunset.
+      </p>
+    </section>
+  );
+};
+
+// ============================================================================
+// 3. UNIFIED TOWN STATUS CARDS (Outages, Buses, Fire Ban, Air Quality)
+// ============================================================================
+export const UnifiedOutagesCard: React.FC = () => {
+  const { data: report, failed } = usePolled(fetchHydroOutages, 5 * 60 * 1000);
+  const outages = report?.outages ?? [];
+  const customers = outages.reduce((s, o) => s + o.customers, 0);
+
+  return (
+    <section className="np-card p-4 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-bold">
+          <Zap className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
+          <span>Power Outages</span>
+        </h3>
+        <div className="flex items-center gap-2">
+          <StatusPill tone={!report ? 'neutral' : outages.length ? 'warn' : 'good'}>
+            {!report ? (failed ? 'Unavailable' : 'Checking…') : outages.length === 0 ? 'All Clear' : `${outages.length} Active`}
+          </StatusPill>
+          <a
+            href={HYDRO_ONE_OUTAGE_MAP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium inline-flex items-center gap-0.5 hover:underline"
+            style={{ color: 'var(--np-accent)' }}
+          >
+            Map <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+      </div>
+
+      {!report ? (
+        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+          {failed ? 'Hydro One map unavailable right now.' : 'Checking Hydro One around North Perth…'}
+        </p>
+      ) : outages.length === 0 ? (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+          No Hydro One outages reported around North Perth.
+        </p>
+      ) : (
+        <div className="space-y-1.5">
+          <p className="text-sm font-semibold">
+            {customers} customer{customers === 1 ? '' : 's'} affected across {outages.length} area{outages.length === 1 ? '' : 's'}.
+          </p>
+          {outages.slice(0, 3).map((o, i) => (
+            <div key={i} className="np-well px-3 py-2 text-xs flex items-center justify-between gap-2">
+              <span className="truncate">{o.cause || o.status || 'Outage reported'}</span>
+              <span className="font-semibold whitespace-nowrap">
+                {o.estimatedRestoration ? `ETR ${o.estimatedRestoration}` : `${o.customers} cust.`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export const UnifiedSchoolBusCard: React.FC = () => {
+  const { data, failed } = usePolled(fetchSchoolBusStatus, 5 * 60 * 1000);
+  const localAlerts = data?.alerts.filter((a) => a.nearListowel) ?? [];
+  const otherCount = (data?.alerts.length ?? 0) - localAlerts.length;
+
+  return (
+    <section className="np-card p-4 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-bold">
+          <Bus className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+          <span>School Buses (HPSTS)</span>
+        </h3>
+        <div className="flex items-center gap-2">
+          <StatusPill tone={!data ? 'neutral' : localAlerts.length ? 'danger' : 'good'}>
+            {!data ? (failed ? 'Unavailable' : 'Checking…') : localAlerts.length === 0 ? 'Normal' : `${localAlerts.length} Local`}
+          </StatusPill>
+          <a
+            href="https://hpsts.mybusplanner.ca/Alerts"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium inline-flex items-center gap-0.5 hover:underline"
+            style={{ color: 'var(--np-accent)' }}
+          >
+            HPSTS <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+      </div>
+
+      {!data ? (
+        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+          {failed ? 'HPSTS alerts unavailable right now.' : 'Checking Huron-Perth bus alerts…'}
+        </p>
+      ) : localAlerts.length === 0 ? (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+          No cancellations or delays posted for North Perth schools.
+          {otherCount > 0 ? ` (${otherCount} elsewhere in Huron-Perth.)` : ''}
+        </p>
+      ) : (
+        <div className="space-y-1.5">
+          {localAlerts.slice(0, 3).map((a, i) => (
+            <div key={i} className="np-well px-3 py-2 text-xs">
+              <div className="font-semibold">{a.schools.join(', ') || a.title}</div>
+              <div style={{ color: a.cancelled ? 'var(--np-danger-ink)' : 'var(--np-amber-ink)' }}>
+                {a.status}
+                {a.reason ? ` — ${a.reason}` : ''}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export const UnifiedBurnBanCard: React.FC = () => {
+  const { data: status, failed } = usePolled(fetchBurnBanStatus, 30 * 60 * 1000);
+  const ban = status?.status === 'BAN';
+
+  return (
+    <section className="np-card p-4 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-bold">
+          <Flame className="w-4 h-4" style={{ color: ban ? 'var(--np-danger-ink)' : 'var(--np-amber-ink)' }} />
+          <span>Open-Air Fire Ban</span>
+        </h3>
+        <StatusPill tone={!status ? 'neutral' : ban ? 'danger' : 'good'}>
+          {!status ? (failed ? 'Unknown' : 'Checking…') : ban ? 'Fire Ban' : 'No Ban Posted'}
+        </StatusPill>
+      </div>
+
+      <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+        {!status
+          ? failed
+            ? `Couldn't check North Perth notices. Call ${NORTH_PERTH_FIRE_PHONE} before burning.`
+            : 'Checking North Perth notices…'
+          : ban
+          ? `Open-air fire ban in effect since ${shortDate(status.notice!.date)}. No burning, even with a permit.`
+          : `${status.notice ? `Last ban lifted ${shortDate(status.notice.date)}. ` : ''}Rural burns still require a North Perth permit (24h notice).`}
+      </p>
+
+      <div className="flex flex-wrap gap-3 text-xs font-semibold">
+        <a
+          href={NORTH_PERTH_BURN_PERMITS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 hover:underline"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          Burn Permits <ExternalLink className="w-3 h-3" />
+        </a>
+        {status?.notice && (
+          <a
+            href={status.notice.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 hover:underline"
+            style={{ color: 'var(--np-accent)' }}
+          >
+            Official Notice <ExternalLink className="w-3 h-3" />
+          </a>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export const UnifiedAirQualityCard: React.FC = () => {
+  const { data, failed } = usePolled(fetchAirQuality, 30 * 60 * 1000);
+  const val = data?.current ?? null;
+  const risk =
+    val === null
+      ? { label: 'Unavailable', tone: 'neutral' as const }
+      : val <= 3
+      ? { label: `Low Risk (${val}/10)`, tone: 'good' as const }
+      : val <= 6
+      ? { label: `Moderate (${val}/10)`, tone: 'warn' as const }
+      : { label: `High Risk (${val}/10)`, tone: 'danger' as const };
+
+  return (
+    <section className="np-card p-4 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-bold">
+          <Wind className="w-4 h-4" style={{ color: 'var(--np-sky-ink)' }} />
+          <span>Air Quality (AQHI)</span>
+        </h3>
+        <StatusPill tone={!data ? 'neutral' : risk.tone}>
+          {!data ? (failed ? 'Unavailable' : 'Checking…') : risk.label}
+        </StatusPill>
+      </div>
+
+      <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+        {!data
+          ? failed
+            ? 'AQHI reading unavailable right now.'
+            : 'Checking Environment Canada air quality…'
+          : data.specialNote
+          ? data.specialNote
+          : `Nearest station: ${data.location}. Good air quality for outdoor work.`}
+      </p>
+    </section>
+  );
+};
+
+// ============================================================================
+// 4. GARBAGE & RECYCLING DAY + ELMA LANDFILL
+// ============================================================================
+export const GarbageReminderCard: React.FC = () => {
+  const [zoneId, setZoneId] = useState<NorthPerthGarbageZoneId>(() => {
+    try {
+      const saved = localStorage.getItem(GARBAGE_ZONE_KEY) as NorthPerthGarbageZoneId | null;
+      if (saved && NORTH_PERTH_GARBAGE_ZONES.some((z) => z.id === saved)) return saved;
+    } catch {}
+    return 'listowel-n';
+  });
+
+  const zone = NORTH_PERTH_GARBAGE_ZONES.find((z) => z.id === zoneId) ?? NORTH_PERTH_GARBAGE_ZONES[0];
+  const next = getNextGarbagePickup(zone);
+
+  const selectZone = (id: NorthPerthGarbageZoneId) => {
+    setZoneId(id);
+    try {
+      localStorage.setItem(GARBAGE_ZONE_KEY, id);
+    } catch {}
+  };
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Recycle className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+          <span>Garbage &amp; Recycling</span>
+        </h3>
+        <a
+          href="https://www.northperth.ca/en/living-here/garbage-and-recycling.aspx"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          BRA Calendar <ExternalLink className="w-3 h-3" />
+        </a>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {NORTH_PERTH_GARBAGE_ZONES.map((z) => {
+          const active = z.id === zone.id;
+          return (
+            <button
+              key={z.id}
+              onClick={() => selectZone(z.id)}
+              className="px-3 py-2 rounded-lg text-xs font-semibold border text-left cursor-pointer transition-colors"
+              style={
+                active
+                  ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
+                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
+              }
+            >
+              {z.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="np-well p-3.5 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <span className="text-sm font-bold">Next: {next.dateLabel}</span>
+          <span className="text-xs font-semibold" style={{ color: 'var(--np-accent-ink)' }}>
+            {next.countdown}
+          </span>
+        </div>
+        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+          {zone.areas} • Set Black &amp; Blue bins out by <strong>7:00 AM</strong>.
+        </p>
+      </div>
+    </section>
+  );
+};
+
+export const LandfillCard: React.FC = () => {
+  const elma = getElmaLandfillStatus();
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Trash2 className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+          <span>Elma Landfill (Atwood)</span>
+        </h3>
+        <StatusPill tone={elma.open ? 'good' : 'neutral'}>{elma.label}</StatusPill>
+      </div>
+
+      <div className="np-well p-3.5 space-y-1">
+        <div className="text-sm font-semibold">7080 Road 166 • {elma.nextNote}</div>
+        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+          Tue–Fri 8:30 AM–1:00 PM (closed Tue after holiday Mon) • Sat 8:30 AM–2:00 PM. Wallace Landfill is permanently closed.
+        </p>
+      </div>
+
+      <a
+        href="https://www.northperth.ca/en/living-here/landfill-and-recycling.aspx"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+        style={{ color: 'var(--np-accent)' }}
+      >
+        Fees &amp; Holiday Hours <ExternalLink className="w-3 h-3" />
+      </a>
+    </section>
+  );
+};
+
+// ============================================================================
+// 5. MAITLAND RIVER & MUNICIPAL NOTICES
+// ============================================================================
+export const UnifiedRiverCard: React.FC<{ riverGauges: RiverGaugeData[] }> = ({ riverGauges }) => {
+  const { data: mvca } = usePolled(fetchMvcaNotice, 30 * 60 * 1000);
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Waves className="w-4 h-4" style={{ color: 'var(--np-sky-ink)' }} />
+          <span>Maitland River Levels</span>
+        </h3>
+        <StatusPill tone={mvca?.current ? 'warn' : 'good'}>
+          {mvca?.current ? 'MVCA Notice Active' : 'Normal Flow'}
+        </StatusPill>
+      </div>
+
+      {mvca?.current && mvca.notice && (
+        <a
+          href={mvca.notice.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block p-3 rounded-xl border text-xs font-semibold"
+          style={{
+            backgroundColor: 'var(--np-amber-soft)',
+            borderColor: 'var(--np-amber-border)',
+            color: 'var(--np-amber-ink)',
+          }}
+        >
+          {mvca.notice.title} →
+        </a>
+      )}
+
+      <div className="space-y-1.5">
+        {riverGauges.length > 0 ? (
+          riverGauges.map((g) => (
+            <div key={g.stationId} className="np-well px-3 py-2 flex items-center justify-between text-sm">
+              <span className="truncate pr-2">
+                {g.stationName.replace('Middle Maitland River', 'Mid-Maitland').replace('Maitland River', 'Maitland')}
+              </span>
+              <span className="font-bold whitespace-nowrap">{g.waterLevelMeters.toFixed(2)} m</span>
+            </div>
+          ))
+        ) : (
+          <p className="text-sm" style={{ color: 'var(--np-muted)' }}>Loading river gauges…</p>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export const UnifiedMunicipalCard: React.FC<{ onOpenRoadsModal: () => void }> = ({ onOpenRoadsModal }) => {
+  const { data } = usePolled(fetchMunicipalNotices, 15 * 60 * 1000);
+  const notices = data?.notices ?? [];
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <FileText className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+          <span>Roads &amp; Town Notices</span>
+        </h3>
+        <button
+          onClick={onOpenRoadsModal}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer"
+          style={{
+            backgroundColor: 'var(--np-amber-soft)',
+            borderColor: 'var(--np-amber-border)',
+            color: 'var(--np-amber-ink)',
+          }}
+        >
+          <Construction className="w-3.5 h-3.5" />
+          <span>Road Closures</span>
+        </button>
+      </div>
+
+      {notices.length === 0 ? (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+          No active North Perth road or watermain notices posted.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {notices.slice(0, 4).map((n, i) => (
+            <a
+              key={i}
+              href={n.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block np-well p-3 hover:opacity-90 transition-opacity"
+            >
+              <div className="text-sm font-semibold leading-snug">{n.title}</div>
+              <div className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>
+                {shortDate(n.date)}
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+// ============================================================================
+// 6. QUICK-CALL NUMBERS, NEWS, CYCLONES & ARENAS
+// ============================================================================
+const QUICK_CONTACTS = [
+  { label: 'North Perth After-Hours', sub: 'Urgent roads, water & sewer', phone: '519-291-2940', urgent: true },
+  { label: 'Hydro One Outages', sub: '24/7 reporting', phone: '1-800-434-1235', urgent: true },
+  { label: 'Enbridge Gas Emergency', sub: 'Gas smell / line strike', phone: '1-866-763-5427', urgent: true },
+  { label: 'Listowel Memorial Hospital', sub: '255 Elizabeth St E', phone: '519-291-3120', urgent: false },
+  { label: 'OPP Non-Emergency', sub: 'Perth County', phone: '1-888-310-1122', urgent: false },
+  { label: 'North Perth Town Office', sub: '330 Wallace Ave N', phone: '519-291-2950', urgent: false },
+  { label: 'Bluewater Recycling', sub: 'Missed pickup', phone: '1-800-265-9799', urgent: false },
+];
+
+export const QuickCallCard: React.FC = () => (
+  <section className="np-card p-5 space-y-3">
+    <div className="flex items-center justify-between">
+      <h3 className="flex items-center gap-2 text-base font-bold">
+        <Phone className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+        <span>Quick-Call Numbers</span>
+      </h3>
+      <StatusPill tone="danger">Emergency: 911</StatusPill>
+    </div>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      {QUICK_CONTACTS.map((c) => (
+        <a
+          key={c.phone}
+          href={`tel:${c.phone.replace(/[^0-9]/g, '')}`}
+          className="np-well p-3 flex items-center justify-between gap-2 hover:opacity-90 transition-opacity"
+        >
+          <div className="min-w-0">
+            <div className="text-sm font-semibold truncate">{c.label}</div>
+            <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>{c.sub}</div>
+          </div>
+          <span
+            className="text-xs font-bold whitespace-nowrap"
+            style={{ color: c.urgent ? 'var(--np-danger-ink)' : 'var(--np-accent-ink)' }}
+          >
+            {c.phone}
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+);
+
+export const LocalNewsCard: React.FC = () => {
+  const { data, failed } = usePolled(fetchLocalNews, 15 * 60 * 1000);
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <h3 className="flex items-center gap-2 text-base font-bold">
+        <Newspaper className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+        <span>North Perth &amp; Perth County News</span>
+      </h3>
+
+      {!data ? (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+          {failed ? 'Local news unavailable right now.' : 'Loading local headlines…'}
+        </p>
+      ) : (
+        <div className="divide-y" style={{ borderColor: 'var(--np-border)' }}>
+          {data.items.slice(0, 6).map((item, idx) => (
+            <a
+              key={idx}
+              href={item.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block py-2.5 first:pt-0 last:pb-0 hover:opacity-80 transition-opacity"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs mb-0.5" style={{ color: 'var(--np-muted)' }}>
+                <span className="font-semibold" style={{ color: 'var(--np-accent-ink)' }}>{item.source}</span>
+                <span>{shortDate(item.date)}</span>
+              </div>
+              <div className="text-sm font-semibold leading-snug">{item.title}</div>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export const LocalSportsCard: React.FC = () => {
+  const { data, failed } = usePolled(fetchLocalSports, 30 * 60 * 1000);
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Trophy className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
+          <span>Listowel Cyclones &amp; Sports</span>
+        </h3>
+        <a
+          href="https://cyclones.gohl.ca/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          Schedule <ExternalLink className="w-3 h-3" />
+        </a>
+      </div>
+
+      {!data ? (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+          {failed ? 'Local sports unavailable right now.' : 'Loading Cyclones & local sports…'}
+        </p>
+      ) : (
+        <div className="divide-y" style={{ borderColor: 'var(--np-border)' }}>
+          {data.items.slice(0, 5).map((item, i) => (
+            <a
+              key={i}
+              href={item.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block py-2.5 first:pt-0 last:pb-0 hover:opacity-80 transition-opacity"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs mb-0.5" style={{ color: 'var(--np-muted)' }}>
+                <span className="font-semibold" style={{ color: item.isCyclones ? 'var(--np-amber-ink)' : 'var(--np-muted)' }}>
+                  {item.isCyclones ? 'Listowel Cyclones' : 'Local Sports'}
+                </span>
+                <span>{shortDate(item.date)}</span>
+              </div>
+              <div className="text-sm font-semibold leading-snug">{item.title}</div>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export const CommunityAndMoreCard: React.FC = () => {
+  const [showDirectory, setShowDirectory] = useState(false);
+
+  return (
+    <section className="np-card p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Calendar className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+          <span>Arenas, Events &amp; Local Links</span>
+        </h3>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {[
+          { name: 'Steve Kerr Memorial Complex', sub: 'Skating & ice times • Listowel', url: 'https://www.northperth.ca/en/explore-and-play/arenas-and-skating.aspx' },
+          { name: 'Elma Logan Rec Complex', sub: 'Arena & programs • Monkton', url: 'https://www.northperth.ca/en/explore-and-play/arenas-and-skating.aspx' },
+          { name: 'North Perth Events', sub: 'Community calendar & council', url: 'https://www.northperth.ca/en/explore-and-play/events-and-festivals.aspx' },
+          { name: 'Bruce County Fire Radio', sub: 'Nearest live Broadcastify stream', url: 'https://www.broadcastify.com/listen/feed/45215' },
+        ].map((l) => (
+          <a
+            key={l.name}
+            href={l.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="np-well p-3 flex items-center justify-between gap-2 hover:opacity-85 transition-opacity"
+          >
+            <div className="min-w-0">
+              <div className="text-sm font-semibold truncate">{l.name}</div>
+              <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>{l.sub}</div>
+            </div>
+            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
+          </a>
+        ))}
+      </div>
+
+      <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
+        <Radio className="w-3.5 h-3.5 inline mr-1" />
+        Handheld VHF Scanner: North Perth Fire Dispatch <strong>154.680 MHz</strong> (PL 107.2) • Fireground <strong>158.430 MHz</strong> (OPP/EMS encrypted).
+      </div>
+
+      {/* Collapsible Elevators & Feed Mills so page stays concise */}
+      <div className="pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
+        <button
+          onClick={() => setShowDirectory((v) => !v)}
+          className="w-full flex items-center justify-between text-sm font-semibold cursor-pointer py-1"
+          style={{ color: 'var(--np-accent-ink)' }}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Building2 className="w-4 h-4" />
+            Local Elevators, Feed Mills &amp; Livestock Auction ({NORTH_PERTH_AGRI_HUBS.length})
+          </span>
+          {showDirectory ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {showDirectory && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+            {NORTH_PERTH_AGRI_HUBS.map((hub) => (
+              <div key={hub.id} className="np-well p-3 space-y-0.5">
+                <div className="text-sm font-bold">{hub.name}</div>
+                <div className="text-xs font-medium" style={{ color: 'var(--np-accent-ink)' }}>{hub.town}</div>
+                <p className="text-xs" style={{ color: 'var(--np-muted)' }}>{hub.description}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+// ============================================================================
+// 7. PRICES TAB CARDS (Ontario Pump Prices, Brussels Livestock, Field Crop News)
+// ============================================================================
+export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCadRate }) => {
+  const { data: retail } = usePolled(fetchOntarioRetailFuel, 6 * 60 * 60 * 1000);
+  const [fuels, setFuels] = useState<FuelBenchmark[]>([]);
+  const [showWholesale, setShowWholesale] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetchFuelBenchmarks(usdCadRate).then((list) => {
+      if (alive) setFuels(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [usdCadRate]);
+
+  return (
+    <section className="np-card p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Fuel className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+          <span>Ontario Pump Prices</span>
+        </h3>
+        <a
+          href="https://www.gasbuddy.com/gasprices/ontario/listowel"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          Listowel GasBuddy <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
+      {retail && retail.fuels.length > 0 ? (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--np-muted)' }}>
+            <span>London / Southern ON retail avg (taxes included)</span>
+            <span>Survey {retail.surveyDate}</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {retail.fuels.map((item) => {
+              const chg = item.weekChangeCents;
+              return (
+                <div key={item.key} className="np-well p-3.5 space-y-1">
+                  <div className="text-sm font-semibold">{item.label}</div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-2xl font-bold">
+                      {item.londonCentsPerL.toFixed(1)}
+                      <span className="text-xs font-normal" style={{ color: 'var(--np-muted)' }}>¢/L</span>
+                    </span>
+                    {chg !== null && (
+                      <span
+                        className="text-xs font-semibold"
+                        style={{ color: chg > 0 ? 'var(--np-danger-ink)' : chg < 0 ? 'var(--np-accent-ink)' : 'var(--np-muted)' }}
+                      >
+                        {chg > 0 ? '+' : ''}{chg.toFixed(1)}¢ wk
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                    Southern ON: {item.southernAvgCentsPerL.toFixed(1)}¢/L
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>Loading Ontario retail fuel survey…</p>
+      )}
+
+      {fuels.length > 0 && (
+        <div className="pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
+          <button
+            onClick={() => setShowWholesale((v) => !v)}
+            className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+            style={{ color: 'var(--np-muted)' }}
+          >
+            <span>Wholesale Futures (Diesel, Gas, Natural Gas)</span>
+            {showWholesale ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+          {showWholesale && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5">
+              {fuels.map((f) => {
+                const up = f.changePercent >= 0;
+                return (
+                  <div key={f.symbol} className="np-well p-3 space-y-0.5">
+                    <div className="text-xs font-semibold">{f.label}</div>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-sm font-bold">
+                        {f.cadPerLitre !== null ? `$${f.cadPerLitre.toFixed(2)} CAD/L` : `$${f.usdPrice.toFixed(2)}`}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold" style={{ color: up ? 'var(--np-danger-ink)' : 'var(--np-accent-ink)' }}>
+                        {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                        {up ? '+' : ''}{f.changePercent.toFixed(2)}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export const BrusselsLivestockCard: React.FC = () => {
+  const { data, failed } = usePolled(fetchBrusselsLivestockReport, 60 * 60 * 1000);
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold">
+          <Beef className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
+          <span>Brussels Livestock — Weekly Report</span>
+        </h3>
+        <a
+          href="https://www.brusselslivestock.ca/market-report/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          Full Prices <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
+      {!data ? (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+          {failed ? 'Brussels Livestock report unavailable right now.' : 'Loading latest sale report…'}
+        </p>
+      ) : (
+        <div className="space-y-2.5">
+          {(data.weekEnding || data.receipts) && (
+            <div className="np-well p-3">
+              {data.weekEnding && <div className="text-sm font-bold">{data.weekEnding}</div>}
+              {data.receipts && <div className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>{data.receipts}</div>}
+            </div>
+          )}
+          <ul className="space-y-1.5 text-sm">
+            {data.days.map((line, i) => (
+              <li key={i} className="leading-relaxed" style={{ color: 'var(--np-ink)' }}>
+                • {line}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
+            <a href="https://www.ontariobeef.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--np-accent)' }}>
+              Beef Farmers of Ontario <ExternalLink className="w-3 h-3" />
+            </a>
+            <a href="https://www.ontariopork.on.ca/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--np-accent)' }}>
+              Ontario Pork <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};
+
+export const UnifiedCropNewsCard: React.FC = () => {
+  const { data, failed } = usePolled(fetchCropNews, 60 * 60 * 1000);
+
+  return (
+    <section className="np-card p-5 space-y-3">
+      <h3 className="flex items-center gap-2 text-base font-bold">
+        <Sprout className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+        <span>Ontario Field Crop News</span>
+      </h3>
+
+      {!data ? (
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+          {failed ? 'Field Crop News unavailable right now.' : 'Loading Ontario agronomy articles…'}
+        </p>
+      ) : (
+        <div className="divide-y" style={{ borderColor: 'var(--np-border)' }}>
+          {data.slice(0, 4).map((p, i) => (
+            <a
+              key={i}
+              href={p.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block py-2.5 first:pt-0 last:pb-0 hover:opacity-80 transition-opacity"
+            >
+              <div className="text-sm font-semibold leading-snug">{p.title}</div>
+              <div className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>{shortDate(p.date)}</div>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
