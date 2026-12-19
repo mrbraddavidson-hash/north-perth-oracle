@@ -479,7 +479,7 @@ export const GarbageReminderCard: React.FC = () => {
           <span>Garbage &amp; Recycling</span>
         </h3>
         <a
-          href="https://www.northperth.ca/en/living-here/garbage-and-recycling.aspx"
+          href="https://www.northperth.ca/home-property-roads/garbage-and-recycling/"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
@@ -545,7 +545,7 @@ export const LandfillCard: React.FC = () => {
       </div>
 
       <a
-        href="https://www.northperth.ca/en/living-here/landfill-and-recycling.aspx"
+        href="https://www.northperth.ca/home-property-roads/garbage-and-recycling/landfill/"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
@@ -807,9 +807,9 @@ export const CommunityAndMoreCard: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {[
-          { name: 'Steve Kerr Memorial Complex', sub: 'Skating & ice times • Listowel', url: 'https://www.northperth.ca/en/explore-and-play/arenas-and-skating.aspx' },
-          { name: 'Elma Logan Rec Complex', sub: 'Arena & programs • Monkton', url: 'https://www.northperth.ca/en/explore-and-play/arenas-and-skating.aspx' },
-          { name: 'North Perth Events', sub: 'Community calendar & council', url: 'https://www.northperth.ca/en/explore-and-play/events-and-festivals.aspx' },
+          { name: 'Steve Kerr & Arenas', sub: 'Facilities, ice & rentals • Listowel', url: 'https://www.northperth.ca/recreation-culture-community/facilities-and-rentals/' },
+          { name: 'Skating & Rec Programs', sub: 'Public skating, shinny & programs', url: 'https://www.northperth.ca/recreation-culture-community/recreation-and-community-programs/' },
+          { name: 'North Perth Events', sub: 'Community calendar & events', url: 'https://events.northperth.ca/' },
           { name: 'Bruce County Fire Radio', sub: 'Nearest live Broadcastify stream', url: 'https://www.broadcastify.com/listen/feed/45215' },
         ].map((l) => (
           <a
