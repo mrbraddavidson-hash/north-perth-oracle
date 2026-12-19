@@ -21,6 +21,16 @@ import {
   ChevronUp,
   TrendingUp,
   TrendingDown,
+  SlidersHorizontal,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  EyeOff,
+  RotateCcw,
+  Plus,
+  Columns2,
+  Maximize2,
+  Check,
 } from 'lucide-react';
 import {
   ActiveLayers,
@@ -47,6 +57,20 @@ import {
   CommodityFuture,
   ChuSeasonSummary,
 } from '../services/agri';
+import {
+  BlockId,
+  BLOCK_BY_ID,
+  DashboardLayout,
+  FarmerTab,
+  getDefaultLayout,
+  hideBlock,
+  loadLayout,
+  moveBlockToTab,
+  moveBlockWithinTab,
+  restoreBlock,
+  saveLayout,
+  toggleBlockSpan,
+} from '../services/dashboardLayout';
 import { usePolled } from '../hooks/usePolled';
 import {
   HomeStatusChips,
@@ -70,8 +94,6 @@ import {
 } from './LocalAppCards';
 
 const MapView = lazy(() => import('./Map').then((m) => ({ default: m.MapView })));
-
-type FarmerTab = 'today' | 'local' | 'radar' | 'prices';
 
 const THEME_STORAGE_KEY = 'np_theme';
 
@@ -170,6 +192,10 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
       return false;
     }
   });
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [layout, setLayout] = useState<DashboardLayout>(() => loadLayout());
+  const [dragId, setDragId] = useState<BlockId | null>(null);
+  const [dragOverId, setDragOverId] = useState<BlockId | null>(null);
   const [showFutures, setShowFutures] = useState(false);
 
   const [soil, setSoil] = useState<SoilTelemetry | null>(null);
@@ -193,6 +219,11 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const { data: sprayPlan } = usePolled(fetchSprayPlan, 60 * 60 * 1000);
   const { data: rainfall } = usePolled(fetchRainfall, 60 * 60 * 1000);
   const { data: ecccAlerts } = usePolled(fetchEcccAlerts, 15 * 60 * 1000);
+
+  const updateLayout = (next: DashboardLayout) => {
+    setLayout(next);
+    saveLayout(next);
+  };
 
   const toggleTheme = () => {
     setDarkMode((prev) => {
@@ -259,11 +290,492 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
     if (num === null || Number.isFinite(num)) saveBasis(selectedCrop, num);
   };
 
+  // Render any of the 23 blocks on any of the 4 pages
+  const renderBlock = (id: BlockId): React.ReactNode => {
+    switch (id) {
+      case 'weather-hero':
+        return (
+          <section className="np-card p-5 sm:p-6 space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div className="lg:col-span-5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--np-muted)' }}>
+                  <span>Listowel Weather Now</span>
+                  <button
+                    onClick={() => setTab('radar')}
+                    className="normal-case tracking-normal font-semibold cursor-pointer hover:underline"
+                    style={{ color: 'var(--np-accent)' }}
+                  >
+                    Live Radar →
+                  </button>
+                </div>
+                {weather ? (
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-5xl font-extrabold tracking-tight">
+                      {Math.round(weather.temperatureC)}°
+                    </span>
+                    <div>
+                      <div className="text-base font-bold">{weather.conditionLabel}</div>
+                      <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                        Wind {weather.windSpeedKmh} km/h
+                        {weather.windGustsKmh > weather.windSpeedKmh + 5 ? ` (gusts ${weather.windGustsKmh})` : ''}
+                        {' • '}Humidity {weather.humidityPercent}%
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm py-3" style={{ color: 'var(--np-muted)' }}>
+                    {weatherLoading ? 'Loading local weather…' : 'Weather feed unavailable right now.'}
+                  </p>
+                )}
+              </div>
+
+              <div className="lg:col-span-7 grid grid-cols-3 gap-2.5">
+                {weather?.dailyForecast?.slice(0, 3).map((d, idx) => (
+                  <div key={d.date} className="np-well p-3 space-y-1">
+                    <div className="text-xs font-bold">
+                      {idx === 0
+                        ? 'Today'
+                        : new Date(`${d.date}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short' })}
+                    </div>
+                    <div className="text-lg font-extrabold">
+                      {Math.round(d.tempMaxC)}°{' '}
+                      <span className="text-sm font-medium" style={{ color: 'var(--np-muted)' }}>
+                        / {Math.round(d.tempMinC)}°
+                      </span>
+                    </div>
+                    <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>
+                      {d.conditionLabel}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t" style={{ borderColor: 'var(--np-border)' }}>
+              <HomeStatusChips
+                onJumpToLocal={() => setTab('local')}
+                onOpenRoadsModal={onOpenRoadsModal}
+              />
+            </div>
+          </section>
+        );
+
+      case 'spraying':
+        return (
+          <section className="np-card p-5 space-y-3 h-full">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                <Wind className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+                <span>Spraying Conditions</span>
+              </h2>
+              {sprayInfo && (
+                <StatusPill tone={plainSprayHeadline(sprayInfo.status).tone}>
+                  Delta-T {sprayInfo.deltaTCelsius}°C
+                </StatusPill>
+              )}
+            </div>
+
+            {sprayInfo ? (
+              (() => {
+                const h = plainSprayHeadline(sprayInfo.status);
+                return (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      {h.tone === 'good' ? (
+                        <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
+                      ) : h.tone === 'warn' ? (
+                        <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-amber-ink)' }} />
+                      ) : (
+                        <XCircle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-danger-ink)' }} />
+                      )}
+                      <span className="text-lg font-bold">{h.title}</span>
+                    </div>
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                      {sprayInfo.recommendation}
+                    </p>
+                  </div>
+                );
+              })()
+            ) : (
+              <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                {weatherLoading ? 'Checking spray conditions…' : 'Weather needed for spray check.'}
+              </p>
+            )}
+
+            <div className="pt-3 border-t space-y-1.5" style={{ borderColor: 'var(--np-border)' }}>
+              <div className="text-xs font-semibold" style={{ color: 'var(--np-muted)' }}>
+                Next 48 Hours — Best Daylight Windows
+              </div>
+              {!sprayPlan ? (
+                <p className="text-xs" style={{ color: 'var(--np-muted)' }}>Checking hourly forecast…</p>
+              ) : sprayPlan.windows.length === 0 ? (
+                <p className="text-xs font-medium" style={{ color: 'var(--np-amber-ink)' }}>
+                  No ideal daylight windows in the next 48 hours.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {sprayPlan.windows.slice(0, 3).map((w) => (
+                    <StatusPill key={w.start} tone="good">
+                      {hourLabel(w.start, true)}–{hourLabel(nextHourIso(w.end), false)}
+                    </StatusPill>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        );
+
+      case 'livestock':
+        return (
+          <section className="np-card p-5 space-y-3 h-full">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                {isColdSeason ? (
+                  <Snowflake className="w-4 h-4" style={{ color: 'var(--np-sky-ink)' }} />
+                ) : (
+                  <Beef className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+                )}
+                <span>Livestock &amp; Barn</span>
+              </h2>
+              {weather && (
+                <StatusPill tone={isColdSeason ? 'sky' : heatStress?.level === 'COMFORT' ? 'good' : 'warn'}>
+                  {isColdSeason && coldStress
+                    ? `Wind chill ${coldStress.windChill}°C`
+                    : heatStress
+                    ? `THI ${heatStress.thi}`
+                    : ''}
+                </StatusPill>
+              )}
+            </div>
+
+            {weather && isColdSeason && coldStress ? (
+              <div className="space-y-1.5">
+                <div className="text-lg font-bold">{coldStress.label}</div>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                  {coldStress.advice}
+                </p>
+              </div>
+            ) : weather && heatStress ? (
+              <div className="space-y-1.5">
+                <div className="text-lg font-bold">{heatStress.label}</div>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                  {heatStress.barnVentilationAdvice}
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                {weatherLoading ? 'Checking barn conditions…' : 'Weather needed for livestock check.'}
+              </p>
+            )}
+          </section>
+        );
+
+      case 'soil-rain':
+        return (
+          <section className="np-card p-5 space-y-3 h-full">
+            <h3 className="flex items-center gap-2 text-base font-bold">
+              <Thermometer className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
+              <span>Soil &amp; Rain (Listowel)</span>
+            </h3>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="np-well p-3">
+                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Soil (Seed Depth 6cm)</div>
+                <div className="text-xl font-extrabold mt-0.5">{soil ? `${soil.soilTemp6cm}°C` : '—'}</div>
+              </div>
+              <div className="np-well p-3">
+                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Topsoil Moisture</div>
+                <div className="text-xl font-extrabold mt-0.5">
+                  {soil ? describeMoisture(soil.soilMoisture1to3cm).label : '—'}
+                  {soil && (
+                    <span className="text-xs font-medium ml-1" style={{ color: 'var(--np-muted)' }}>
+                      ({soil.soilMoisture1to3cm}%)
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="np-well p-3">
+                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Rain (Last 7 Days)</div>
+                <div className="text-xl font-extrabold mt-0.5">
+                  {rainfall ? `${rainfall.past7Mm} mm` : '—'}
+                </div>
+              </div>
+              <div className="np-well p-3">
+                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Season CHU</div>
+                <div className="text-xl font-extrabold mt-0.5">
+                  {chuData ? chuData.accumulatedChu.toLocaleString() : '—'}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+
+      case 'daylight':
+        return <DaylightCard />;
+      case 'outages':
+        return <UnifiedOutagesCard />;
+      case 'buses':
+        return <UnifiedSchoolBusCard />;
+      case 'fire-ban':
+        return <UnifiedBurnBanCard />;
+      case 'air-quality':
+        return <UnifiedAirQualityCard />;
+      case 'garbage':
+        return <GarbageReminderCard />;
+      case 'landfill':
+        return <LandfillCard />;
+      case 'river':
+        return <UnifiedRiverCard riverGauges={riverGauges} />;
+      case 'municipal':
+        return <UnifiedMunicipalCard onOpenRoadsModal={onOpenRoadsModal} />;
+      case 'quick-call':
+        return <QuickCallCard />;
+      case 'cameras':
+        return (
+          <section className="np-card p-5 space-y-3">
+            <h3 className="flex items-center gap-2 text-base font-bold">
+              <Camera className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+              <span>Local Highway Cameras</span>
+            </h3>
+            {nearestCameras.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {nearestCameras.map((cam) => (
+                  <div key={cam.id} className="np-well overflow-hidden">
+                    <img
+                      src={cam.imageUrl}
+                      alt={cam.name}
+                      loading="lazy"
+                      className="w-full h-36 object-cover bg-black/10"
+                    />
+                    <div className="p-2.5">
+                      <div className="text-sm font-bold truncate">{cam.highway}</div>
+                      <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>
+                        {cam.name}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                Loading local highway cameras…
+              </p>
+            )}
+          </section>
+        );
+      case 'news':
+        return <LocalNewsCard />;
+      case 'sports':
+        return <LocalSportsCard />;
+      case 'community':
+        return <CommunityAndMoreCard />;
+      case 'radar-map':
+        return (
+          <section className="np-card overflow-hidden flex flex-col">
+            <div
+              className="px-4 py-2.5 border-b flex items-center justify-between text-xs sm:text-sm"
+              style={{ borderColor: 'var(--np-border)', color: 'var(--np-muted)' }}
+            >
+              <span className="font-semibold" style={{ color: 'var(--np-ink)' }}>
+                Live Exeter Weather Radar
+              </span>
+              <button
+                onClick={onOpenAdvancedMap}
+                className="font-semibold cursor-pointer hover:underline"
+                style={{ color: 'var(--np-accent)' }}
+              >
+                Full 3D Map →
+              </button>
+            </div>
+            <div className="relative h-[420px] sm:h-[500px] w-full">
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
+                    Loading live radar…
+                  </div>
+                }
+              >
+                <MapView
+                  layers={SIMPLE_RADAR_LAYERS}
+                  flights={[]}
+                  riverGauges={riverGauges}
+                  selectedFlight={null}
+                  onSelectFlight={() => {}}
+                  radarOpacity={0.7}
+                  cameras={cameras}
+                  onSwitchTo3D={onOpenAdvancedMap}
+                />
+              </Suspense>
+            </div>
+          </section>
+        );
+      case 'fuel':
+        return <OntarioFuelCard usdCadRate={usdCadRate} />;
+      case 'livestock-report':
+        return <BrusselsLivestockCard />;
+      case 'grain-calc':
+        return (
+          <section className="np-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold">Ontario Cash Grain Calculator (CAD)</h3>
+              {usdCadRate !== null && (
+                <StatusPill tone="good">1 USD = ${usdCadRate.toFixed(4)} CAD</StatusPill>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['corn', 'Corn'],
+                  ['soy', 'Soybeans'],
+                  ['wheat', 'Wheat'],
+                ] as [GrainCrop, string][]
+              ).map(([crop, label]) => {
+                const active = selectedCrop === crop;
+                return (
+                  <button
+                    key={crop}
+                    onClick={() => setSelectedCrop(crop)}
+                    className="py-2.5 rounded-xl text-sm font-bold border cursor-pointer transition-colors"
+                    style={
+                      active
+                        ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
+                        : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+                    }
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
+                  Elevator Basis (CAD/bu)
+                </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  placeholder="e.g. 1.25"
+                  value={basisInput[selectedCrop]}
+                  onChange={(e) => handleBasisChange(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
+                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
+                  Acres
+                </label>
+                <input
+                  type="number"
+                  value={fieldAcres}
+                  onChange={(e) => setFieldAcres(Math.max(1, Number(e.target.value)))}
+                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
+                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
+                  Est. Yield (bu/ac)
+                </label>
+                <input
+                  type="number"
+                  value={fieldYield}
+                  onChange={(e) => setFieldYield(Math.max(1, Number(e.target.value)))}
+                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
+                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
+                />
+              </div>
+            </div>
+
+            {cashPricing ? (
+              <div
+                className="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4"
+                style={{
+                  backgroundColor: 'var(--np-accent-soft)',
+                  borderColor: 'var(--np-accent-border)',
+                }}
+              >
+                <div>
+                  <div className="text-xs font-semibold" style={{ color: 'var(--np-accent-ink)' }}>
+                    Estimated Cash Price
+                  </div>
+                  <div className="text-2xl font-extrabold">
+                    ${cashPricing.cashCadPerBu.toFixed(2)}{' '}
+                    <span className="text-sm font-medium" style={{ color: 'var(--np-muted)' }}>CAD / bu</span>
+                  </div>
+                  <div className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                    ${cashPricing.cashCadPerTonne.toFixed(2)} CAD / tonne
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                    {fieldAcres} ac × {fieldYield} bu/ac
+                  </div>
+                  <div className="text-2xl font-extrabold" style={{ color: 'var(--np-accent-ink)' }}>
+                    ${Math.round(fieldAcres * fieldYield * cashPricing.cashCadPerBu).toLocaleString()} CAD
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                Enter your local basis above (e.g. <strong>1.25</strong>) to calculate CAD cash price.
+              </p>
+            )}
+
+            {commodities.length > 0 && (
+              <div className="pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
+                <button
+                  onClick={() => setShowFutures((v) => !v)}
+                  className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                  style={{ color: 'var(--np-muted)' }}
+                >
+                  <span>Reference CBOT / CME Futures (USD)</span>
+                  {showFutures ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+                {showFutures && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-3">
+                    {commodities.map((c) => {
+                      const up = c.changePercent >= 0;
+                      return (
+                        <div key={c.symbol} className="np-well p-3 flex items-center justify-between">
+                          <div>
+                            <div className="text-xs font-bold">{c.name}</div>
+                            <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>{c.exchange}</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm font-bold">${c.price.toFixed(2)}</div>
+                            <div
+                              className="inline-flex items-center gap-0.5 text-xs font-semibold"
+                              style={{ color: up ? 'var(--np-accent-ink)' : 'var(--np-danger-ink)' }}
+                            >
+                              {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                              {up ? '+' : ''}{c.changePercent.toFixed(2)}%
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        );
+      case 'crop-news':
+        return <UnifiedCropNewsCard />;
+    }
+  };
+
+  const tabBlocks = layout.tabs[tab];
+  const isFullBleedRadar = !editMode && tabBlocks.length === 1 && tabBlocks[0] === 'radar-map';
+
   return (
     <div className={`np-app ${darkMode ? 'np-dark' : ''} flex flex-col h-[100dvh] w-screen overflow-hidden select-text`}>
-      {/* Clean Top Bar (Desktop Nav integrated right inside header) */}
+      {/* Clean Top Bar */}
       <header
-        className="flex items-center justify-between gap-3 px-4 sm:px-6 h-16 border-b flex-shrink-0"
+        className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-16 border-b flex-shrink-0"
         style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
       >
         <div className="flex items-center gap-2.5 min-w-0">
@@ -311,6 +823,20 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         {/* Right Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <button
+            onClick={() => setEditMode((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
+            style={
+              editMode
+                ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
+                : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+            }
+            title="Rearrange blocks across all 4 pages"
+          >
+            {editMode ? <Check className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
+            <span>{editMode ? 'Done' : 'Arrange'}</span>
+          </button>
+
+          <button
             onClick={onRefresh}
             disabled={isRefreshing}
             className="p-2 rounded-lg border cursor-pointer transition-opacity hover:opacity-80 disabled:opacity-50"
@@ -333,7 +859,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
           <button
             onClick={onOpenAdvancedMap}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
             style={{
               backgroundColor: 'var(--np-surface-2)',
               borderColor: 'var(--np-border)',
@@ -347,8 +873,36 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       </header>
 
-      {/* Main Content Area */}
-      {tab === 'radar' ? (
+      {/* Customize Banner when Arrange Mode is active */}
+      {editMode && (
+        <div
+          className="px-4 sm:px-6 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm flex-shrink-0"
+          style={{
+            backgroundColor: 'var(--np-accent-soft)',
+            borderColor: 'var(--np-accent-border)',
+            color: 'var(--np-accent-ink)',
+          }}
+        >
+          <span className="font-medium">
+            Drag blocks to reorder, use arrows, move any block to another tab, or toggle Half / Full width. Saved automatically.
+          </span>
+          <button
+            onClick={() => updateLayout(getDefaultLayout())}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer"
+            style={{
+              backgroundColor: 'var(--np-surface)',
+              borderColor: 'var(--np-accent-border)',
+              color: 'var(--np-ink)',
+            }}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset Default</span>
+          </button>
+        </div>
+      )}
+
+      {/* Main Content */}
+      {isFullBleedRadar ? (
         <div className="flex-1 relative flex flex-col overflow-hidden pb-16 md:pb-0">
           <div
             className="px-4 py-2 border-b flex items-center justify-between text-xs sm:text-sm"
@@ -387,478 +941,195 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
       ) : (
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-5 pb-24 md:pb-12">
-            {/* ==================== TAB 1: TODAY ==================== */}
-            {tab === 'today' && (
-              <>
-                {/* Active Environment Canada Weather Alert Banner */}
-                {((ecccAlerts && ecccAlerts.length > 0) ||
-                  localAlerts.some((a) => a.severity === 'CRITICAL')) && (
+            {/* Active Environment Canada Weather Alert Banner (Always pinned on Today if active) */}
+            {tab === 'today' &&
+              ((ecccAlerts && ecccAlerts.length > 0) ||
+                localAlerts.some((a) => a.severity === 'CRITICAL')) && (
+                <div
+                  className="p-4 rounded-2xl border space-y-1"
+                  style={{
+                    backgroundColor: 'var(--np-danger-soft)',
+                    borderColor: 'var(--np-danger-border)',
+                    color: 'var(--np-danger-ink)',
+                  }}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
+                    <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+                    <span>Active Weather Alert — Perth County</span>
+                  </div>
+                  {ecccAlerts?.map((a, idx) => (
+                    <div key={idx} className="text-sm">
+                      <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
+                        {a.title}
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+            {/* Empty tab notice */}
+            {tabBlocks.length === 0 && (
+              <div className="np-card p-8 text-center space-y-2">
+                <p className="text-base font-semibold">No blocks on this page yet.</p>
+                <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                  Tap <strong>Arrange</strong> to move blocks here from another tab or restore hidden blocks.
+                </p>
+              </div>
+            )}
+
+            {/* Dynamic Repositionable 2-Column Block Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+              {tabBlocks.map((blockId, idx) => {
+                const span = layout.spans[blockId] ?? 'full';
+                const meta = BLOCK_BY_ID[blockId];
+                const isOver = dragOverId === blockId && dragId !== blockId;
+
+                return (
                   <div
-                    className="p-4 rounded-2xl border space-y-1"
-                    style={{
-                      backgroundColor: 'var(--np-danger-soft)',
-                      borderColor: 'var(--np-danger-border)',
-                      color: 'var(--np-danger-ink)',
+                    key={blockId}
+                    draggable={editMode}
+                    onDragStart={() => editMode && setDragId(blockId)}
+                    onDragOver={(e) => {
+                      if (!editMode) return;
+                      e.preventDefault();
+                      if (dragOverId !== blockId) setDragOverId(blockId);
                     }}
-                  >
-                    <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
-                      <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-                      <span>Active Weather Alert — Perth County</span>
-                    </div>
-                    {ecccAlerts?.map((a, idx) => (
-                      <div key={idx} className="text-sm">
-                        <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
-                          {a.title}
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Hero Weather + 3-Day Strip + Local Status Chips */}
-                <section className="np-card p-5 sm:p-6 space-y-5">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-                    {/* Left: Current Weather */}
-                    <div className="lg:col-span-5 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--np-muted)' }}>
-                        <span>Listowel Weather Now</span>
-                        <button
-                          onClick={() => setTab('radar')}
-                          className="normal-case tracking-normal font-semibold cursor-pointer hover:underline"
-                          style={{ color: 'var(--np-accent)' }}
-                        >
-                          Live Radar →
-                        </button>
-                      </div>
-                      {weather ? (
-                        <>
-                          <div className="flex items-baseline gap-3">
-                            <span className="text-5xl font-extrabold tracking-tight">
-                              {Math.round(weather.temperatureC)}°
-                            </span>
-                            <div>
-                              <div className="text-base font-bold">{weather.conditionLabel}</div>
-                              <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
-                                Wind {weather.windSpeedKmh} km/h
-                                {weather.windGustsKmh > weather.windSpeedKmh + 5 ? ` (gusts ${weather.windGustsKmh})` : ''}
-                                {' • '}Humidity {weather.humidityPercent}%
-                              </div>
-                            </div>
-                          </div>
-                        </>
-                      ) : (
-                        <p className="text-sm py-3" style={{ color: 'var(--np-muted)' }}>
-                          {weatherLoading ? 'Loading local weather…' : 'Weather feed unavailable right now.'}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Right: Compact 3-Day Forecast */}
-                    <div className="lg:col-span-7 grid grid-cols-3 gap-2.5">
-                      {weather?.dailyForecast?.slice(0, 3).map((d, idx) => (
-                        <div key={d.date} className="np-well p-3 space-y-1">
-                          <div className="text-xs font-bold">
-                            {idx === 0
-                              ? 'Today'
-                              : new Date(`${d.date}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short' })}
-                          </div>
-                          <div className="text-lg font-extrabold">
-                            {Math.round(d.tempMaxC)}°{' '}
-                            <span className="text-sm font-medium" style={{ color: 'var(--np-muted)' }}>
-                              / {Math.round(d.tempMinC)}°
-                            </span>
-                          </div>
-                          <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>
-                            {d.conditionLabel}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Live Local Town Status Bar */}
-                  <div className="pt-4 border-t" style={{ borderColor: 'var(--np-border)' }}>
-                    <HomeStatusChips
-                      onJumpToLocal={() => setTab('local')}
-                      onOpenRoadsModal={onOpenRoadsModal}
-                    />
-                  </div>
-                </section>
-
-                {/* 2-Column Farm Action Row: Spraying + Livestock */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Spraying Right Now + Next 48h Window */}
-                  <section className="np-card p-5 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="flex items-center gap-2 text-base font-bold">
-                        <Wind className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-                        <span>Spraying Conditions</span>
-                      </h2>
-                      {sprayInfo && (
-                        <StatusPill tone={plainSprayHeadline(sprayInfo.status).tone}>
-                          Delta-T {sprayInfo.deltaTCelsius}°C
-                        </StatusPill>
-                      )}
-                    </div>
-
-                    {sprayInfo ? (
-                      (() => {
-                        const h = plainSprayHeadline(sprayInfo.status);
-                        return (
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                              {h.tone === 'good' ? (
-                                <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
-                              ) : h.tone === 'warn' ? (
-                                <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-amber-ink)' }} />
-                              ) : (
-                                <XCircle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-danger-ink)' }} />
-                              )}
-                              <span className="text-lg font-bold">{h.title}</span>
-                            </div>
-                            <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
-                              {sprayInfo.recommendation}
-                            </p>
-                          </div>
-                        );
-                      })()
-                    ) : (
-                      <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                        {weatherLoading ? 'Checking spray conditions…' : 'Weather needed for spray check.'}
-                      </p>
-                    )}
-
-                    {/* Inline Next 48h Windows */}
-                    <div className="pt-3 border-t space-y-1.5" style={{ borderColor: 'var(--np-border)' }}>
-                      <div className="text-xs font-semibold" style={{ color: 'var(--np-muted)' }}>
-                        Next 48 Hours — Best Daylight Windows
-                      </div>
-                      {!sprayPlan ? (
-                        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>Checking hourly forecast…</p>
-                      ) : sprayPlan.windows.length === 0 ? (
-                        <p className="text-xs font-medium" style={{ color: 'var(--np-amber-ink)' }}>
-                          No ideal daylight windows in the next 48 hours.
-                        </p>
-                      ) : (
-                        <div className="flex flex-wrap gap-1.5">
-                          {sprayPlan.windows.slice(0, 3).map((w) => (
-                            <StatusPill key={w.start} tone="good">
-                              {hourLabel(w.start, true)}–{hourLabel(nextHourIso(w.end), false)}
-                            </StatusPill>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </section>
-
-                  {/* Livestock & Barn Comfort */}
-                  <section className="np-card p-5 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="flex items-center gap-2 text-base font-bold">
-                        {isColdSeason ? (
-                          <Snowflake className="w-4 h-4" style={{ color: 'var(--np-sky-ink)' }} />
-                        ) : (
-                          <Beef className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-                        )}
-                        <span>Livestock &amp; Barn</span>
-                      </h2>
-                      {weather && (
-                        <StatusPill tone={isColdSeason ? 'sky' : heatStress?.level === 'COMFORT' ? 'good' : 'warn'}>
-                          {isColdSeason && coldStress
-                            ? `Wind chill ${coldStress.windChill}°C`
-                            : heatStress
-                            ? `THI ${heatStress.thi}`
-                            : ''}
-                        </StatusPill>
-                      )}
-                    </div>
-
-                    {weather && isColdSeason && coldStress ? (
-                      <div className="space-y-1.5">
-                        <div className="text-lg font-bold">{coldStress.label}</div>
-                        <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
-                          {coldStress.advice}
-                        </p>
-                      </div>
-                    ) : weather && heatStress ? (
-                      <div className="space-y-1.5">
-                        <div className="text-lg font-bold">{heatStress.label}</div>
-                        <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
-                          {heatStress.barnVentilationAdvice}
-                        </p>
-                      </div>
-                    ) : (
-                      <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                        {weatherLoading ? 'Checking barn conditions…' : 'Weather needed for livestock check.'}
-                      </p>
-                    )}
-                  </section>
-                </div>
-
-                {/* Bottom Row: Soil & Rain + Daylight */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <section className="np-card p-5 space-y-3">
-                    <h3 className="flex items-center gap-2 text-base font-bold">
-                      <Thermometer className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
-                      <span>Soil &amp; Rain (Listowel)</span>
-                    </h3>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div className="np-well p-3">
-                        <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Soil (Seed Depth 6cm)</div>
-                        <div className="text-xl font-extrabold mt-0.5">{soil ? `${soil.soilTemp6cm}°C` : '—'}</div>
-                      </div>
-                      <div className="np-well p-3">
-                        <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Topsoil Moisture</div>
-                        <div className="text-xl font-extrabold mt-0.5">
-                          {soil ? describeMoisture(soil.soilMoisture1to3cm).label : '—'}
-                          {soil && (
-                            <span className="text-xs font-medium ml-1" style={{ color: 'var(--np-muted)' }}>
-                              ({soil.soilMoisture1to3cm}%)
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="np-well p-3">
-                        <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Rain (Last 7 Days)</div>
-                        <div className="text-xl font-extrabold mt-0.5">
-                          {rainfall ? `${rainfall.past7Mm} mm` : '—'}
-                        </div>
-                      </div>
-                      <div className="np-well p-3">
-                        <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Season CHU</div>
-                        <div className="text-xl font-extrabold mt-0.5">
-                          {chuData ? chuData.accumulatedChu.toLocaleString() : '—'}
-                        </div>
-                      </div>
-                    </div>
-                  </section>
-
-                  <DaylightCard />
-                </div>
-              </>
-            )}
-
-            {/* ==================== TAB 2: LOCAL ==================== */}
-            {tab === 'local' && (
-              <>
-                {/* Section 1: Live Town Status */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <UnifiedOutagesCard />
-                  <UnifiedSchoolBusCard />
-                  <UnifiedBurnBanCard />
-                  <UnifiedAirQualityCard />
-                </div>
-
-                {/* Section 2: Weekly Services & Water/Roads */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <GarbageReminderCard />
-                  <LandfillCard />
-                  <UnifiedRiverCard riverGauges={riverGauges} />
-                  <UnifiedMunicipalCard onOpenRoadsModal={onOpenRoadsModal} />
-                </div>
-
-                {/* Section 3: Quick-Call Directory */}
-                <QuickCallCard />
-
-                {/* Section 4: Local Highway Cameras (<= 40 km) */}
-                {nearestCameras.length > 0 && (
-                  <section className="np-card p-5 space-y-3">
-                    <h3 className="flex items-center gap-2 text-base font-bold">
-                      <Camera className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-                      <span>Local Highway Cameras</span>
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {nearestCameras.map((cam) => (
-                        <div key={cam.id} className="np-well overflow-hidden">
-                          <img
-                            src={cam.imageUrl}
-                            alt={cam.name}
-                            loading="lazy"
-                            className="w-full h-36 object-cover bg-black/10"
-                          />
-                          <div className="p-2.5">
-                            <div className="text-sm font-bold truncate">{cam.highway}</div>
-                            <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>
-                              {cam.name}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* Section 5: News & Cyclones Sports */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <LocalNewsCard />
-                  <LocalSportsCard />
-                </div>
-
-                {/* Section 6: Arenas, Radio & Collapsible Ag Directory */}
-                <CommunityAndMoreCard />
-              </>
-            )}
-
-            {/* ==================== TAB 4: PRICES ==================== */}
-            {tab === 'prices' && (
-              <>
-                <OntarioFuelCard usdCadRate={usdCadRate} />
-
-                <BrusselsLivestockCard />
-
-                {/* Ontario Cash Grain Calculator */}
-                <section className="np-card p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-bold">Ontario Cash Grain Calculator (CAD)</h3>
-                    {usdCadRate !== null && (
-                      <StatusPill tone="good">1 USD = ${usdCadRate.toFixed(4)} CAD</StatusPill>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        ['corn', 'Corn'],
-                        ['soy', 'Soybeans'],
-                        ['wheat', 'Wheat'],
-                      ] as [GrainCrop, string][]
-                    ).map(([crop, label]) => {
-                      const active = selectedCrop === crop;
-                      return (
-                        <button
-                          key={crop}
-                          onClick={() => setSelectedCrop(crop)}
-                          className="py-2.5 rounded-xl text-sm font-bold border cursor-pointer transition-colors"
-                          style={
-                            active
-                              ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
-                              : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+                    onDragLeave={() => {
+                      if (dragOverId === blockId) setDragOverId(null);
+                    }}
+                    onDrop={(e) => {
+                      if (!editMode || !dragId) return;
+                      e.preventDefault();
+                      updateLayout(moveBlockWithinTab(layout, tab, dragId, idx));
+                      setDragId(null);
+                      setDragOverId(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragId(null);
+                      setDragOverId(null);
+                    }}
+                    className={`${span === 'full' ? 'md:col-span-2' : ''} flex flex-col transition-all`}
+                    style={
+                      editMode
+                        ? {
+                            outline: isOver ? '2px solid var(--np-accent)' : '2px dashed var(--np-border)',
+                            outlineOffset: '3px',
+                            borderRadius: '18px',
+                            opacity: dragId === blockId ? 0.55 : 1,
                           }
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                        : undefined
+                    }
+                  >
+                    {editMode && (
+                      <div
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 mb-1.5 rounded-xl border text-xs"
+                        style={{
+                          backgroundColor: 'var(--np-surface)',
+                          borderColor: 'var(--np-border)',
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5 font-bold cursor-grab active:cursor-grabbing">
+                          <GripVertical className="w-4 h-4" style={{ color: 'var(--np-muted)' }} />
+                          <span>{meta.title}</span>
+                        </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
-                        Elevator Basis (CAD/bu)
-                      </label>
-                      <input
-                        type="number"
-                        step="0.05"
-                        placeholder="e.g. 1.25"
-                        value={basisInput[selectedCrop]}
-                        onChange={(e) => handleBasisChange(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
-                        style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
-                        Acres
-                      </label>
-                      <input
-                        type="number"
-                        value={fieldAcres}
-                        onChange={(e) => setFieldAcres(Math.max(1, Number(e.target.value)))}
-                        className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
-                        style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
-                        Est. Yield (bu/ac)
-                      </label>
-                      <input
-                        type="number"
-                        value={fieldYield}
-                        onChange={(e) => setFieldYield(Math.max(1, Number(e.target.value)))}
-                        className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
-                        style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
-                      />
-                    </div>
-                  </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <button
+                            onClick={() => updateLayout(moveBlockWithinTab(layout, tab, blockId, idx - 1))}
+                            disabled={idx === 0}
+                            className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
+                            style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+                            title="Move up"
+                            aria-label={`Move ${meta.title} up`}
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
 
-                  {cashPricing ? (
-                    <div
-                      className="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4"
+                          <button
+                            onClick={() => updateLayout(moveBlockWithinTab(layout, tab, blockId, idx + 1))}
+                            disabled={idx === tabBlocks.length - 1}
+                            className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
+                            style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+                            title="Move down"
+                            aria-label={`Move ${meta.title} down`}
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+
+                          <select
+                            value={tab}
+                            onChange={(e) => updateLayout(moveBlockToTab(layout, blockId, tab, e.target.value as FarmerTab))}
+                            className="px-2 py-1 rounded-lg border text-xs font-semibold cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--np-surface-2)',
+                              borderColor: 'var(--np-border)',
+                              color: 'var(--np-ink)',
+                            }}
+                            aria-label={`Move ${meta.title} to page`}
+                          >
+                            <option value="today">Page: Today</option>
+                            <option value="local">Page: Local</option>
+                            <option value="radar">Page: Radar</option>
+                            <option value="prices">Page: Prices</option>
+                          </select>
+
+                          <button
+                            onClick={() => updateLayout(toggleBlockSpan(layout, blockId))}
+                            className="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-semibold cursor-pointer"
+                            style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+                            title="Toggle Half / Full width"
+                          >
+                            {span === 'full' ? <Columns2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                            <span>{span === 'full' ? 'Half' : 'Full'}</span>
+                          </button>
+
+                          <button
+                            onClick={() => updateLayout(hideBlock(layout, tab, blockId))}
+                            className="p-1.5 rounded-lg border cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--np-danger-soft)',
+                              borderColor: 'var(--np-danger-border)',
+                              color: 'var(--np-danger-ink)',
+                            }}
+                            title="Hide block"
+                            aria-label={`Hide ${meta.title}`}
+                          >
+                            <EyeOff className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex-1">{renderBlock(blockId)}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Hidden Blocks Restore Tray (visible in Arrange mode) */}
+            {editMode && layout.hidden.length > 0 && (
+              <section className="np-card p-5 space-y-3">
+                <h3 className="text-sm font-bold">
+                  Hidden Blocks — click to add to &ldquo;{TABS.find((t) => t.id === tab)?.label}&rdquo;
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {layout.hidden.map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => updateLayout(restoreBlock(layout, id, tab))}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer"
                       style={{
-                        backgroundColor: 'var(--np-accent-soft)',
-                        borderColor: 'var(--np-accent-border)',
+                        backgroundColor: 'var(--np-surface-2)',
+                        borderColor: 'var(--np-border)',
+                        color: 'var(--np-ink)',
                       }}
                     >
-                      <div>
-                        <div className="text-xs font-semibold" style={{ color: 'var(--np-accent-ink)' }}>
-                          Estimated Cash Price
-                        </div>
-                        <div className="text-2xl font-extrabold">
-                          ${cashPricing.cashCadPerBu.toFixed(2)}{' '}
-                          <span className="text-sm font-medium" style={{ color: 'var(--np-muted)' }}>CAD / bu</span>
-                        </div>
-                        <div className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                          ${cashPricing.cashCadPerTonne.toFixed(2)} CAD / tonne
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
-                          {fieldAcres} ac × {fieldYield} bu/ac
-                        </div>
-                        <div className="text-2xl font-extrabold" style={{ color: 'var(--np-accent-ink)' }}>
-                          ${Math.round(fieldAcres * fieldYield * cashPricing.cashCadPerBu).toLocaleString()} CAD
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                      Enter your local basis above (e.g. <strong>1.25</strong>) to calculate CAD cash price.
-                    </p>
-                  )}
-
-                  {/* Collapsible Reference US Futures */}
-                  {commodities.length > 0 && (
-                    <div className="pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
-                      <button
-                        onClick={() => setShowFutures((v) => !v)}
-                        className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                        style={{ color: 'var(--np-muted)' }}
-                      >
-                        <span>Reference CBOT / CME Futures (USD)</span>
-                        {showFutures ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                      </button>
-                      {showFutures && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-3">
-                          {commodities.map((c) => {
-                            const up = c.changePercent >= 0;
-                            return (
-                              <div key={c.symbol} className="np-well p-3 flex items-center justify-between">
-                                <div>
-                                  <div className="text-xs font-bold">{c.name}</div>
-                                  <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>{c.exchange}</div>
-                                </div>
-                                <div className="text-right">
-                                  <div className="text-sm font-bold">${c.price.toFixed(2)}</div>
-                                  <div
-                                    className="inline-flex items-center gap-0.5 text-xs font-semibold"
-                                    style={{ color: up ? 'var(--np-accent-ink)' : 'var(--np-danger-ink)' }}
-                                  >
-                                    {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                                    {up ? '+' : ''}{c.changePercent.toFixed(2)}%
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </section>
-
-                <UnifiedCropNewsCard />
-              </>
+                      <Plus className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
+                      <span>{BLOCK_BY_ID[id].title}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
           </div>
         </main>
