@@ -64,6 +64,14 @@ import {
   SkateSlot,
   todayTorontoIso,
 } from '../services/skating';
+import {
+  COURSES_AND_CAMPS,
+  DROP_IN_PROGRAMS,
+  NEWSLETTER_EVENTS,
+  NEWSLETTER_PDF_URL,
+  NEWSLETTER_TOWN_NOTES,
+  SENIORS_THURSDAY_MUSIC,
+} from '../services/communityNewsletter';
 import { RiverGaugeData } from '../services/types';
 import { usePolled } from '../hooks/usePolled';
 
@@ -966,6 +974,26 @@ export const PublicSkatingCard: React.FC = () => {
         </span>
       </div>
 
+      {/* Free Weekday Skates & Steve Kerr Indoor Walking Track */}
+      <div className="np-well p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <div>
+          <div className="font-bold" style={{ color: 'var(--np-accent-ink)' }}>Free Parent &amp; Tot</div>
+          <div style={{ color: 'var(--np-muted)' }}>SKMC Tue/Thu 10–12 • ELRC Mon/Wed 10–12</div>
+        </div>
+        <div>
+          <div className="font-bold" style={{ color: 'var(--np-accent-ink)' }}>Free Senior Skate</div>
+          <div style={{ color: 'var(--np-muted)' }}>SKMC Tue 12–1 • ELRC Mon/Wed 12–1</div>
+        </div>
+        <div>
+          <div className="font-bold" style={{ color: 'var(--np-accent-ink)' }}>Free Senior Stick &amp; Puck</div>
+          <div style={{ color: 'var(--np-muted)' }}>SKMC Fridays 11 AM–12 PM (no game play)</div>
+        </div>
+        <div>
+          <div className="font-bold">SKMC Indoor Walking Track</div>
+          <div style={{ color: 'var(--np-muted)' }}>Oct–Apr • Mon–Fri 8 AM–6 PM (4.5 laps = 1 km)</div>
+        </div>
+      </div>
+
       {/* Arena Addresses */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t text-xs" style={{ borderColor: 'var(--np-border)' }}>
         {NORTH_PERTH_ARENAS.map((a) => (
@@ -975,6 +1003,183 @@ export const PublicSkatingCard: React.FC = () => {
           </div>
         ))}
       </div>
+    </section>
+  );
+};
+
+export const CommunityNewsletterCard: React.FC = () => {
+  const [section, setSection] = useState<'events' | 'dropin' | 'seniors' | 'notes'>('events');
+  const todayIso = todayTorontoIso();
+  const upcomingEvents = NEWSLETTER_EVENTS.filter((e) => e.date >= todayIso);
+  const eventsToShow = upcomingEvents.length > 0 ? upcomingEvents : NEWSLETTER_EVENTS;
+
+  return (
+    <section className="np-card p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="flex items-center gap-2 text-base font-bold">
+            <Calendar className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+            <span>North Perth Events, Drop-In &amp; Community (Jan/Feb 2027)</span>
+          </h3>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>
+            From the Municipality of North Perth Community Connection Newsletter
+          </p>
+        </div>
+        <a
+          href={NEWSLETTER_PDF_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          Full PDF <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
+      {/* Section Pills */}
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            ['events', `Upcoming Events (${eventsToShow.length})`],
+            ['dropin', 'Drop-In Sports & Camps'],
+            ['seniors', 'Seniors & EarlyON'],
+            ['notes', 'Town Notes'],
+          ] as ['events' | 'dropin' | 'seniors' | 'notes', string][]
+        ).map(([key, label]) => {
+          const active = section === key;
+          return (
+            <button
+              key={key}
+              onClick={() => setSection(key)}
+              className="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors"
+              style={
+                active
+                  ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
+                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
+              }
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab 1: Upcoming Events */}
+      {section === 'events' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {eventsToShow.map((ev) => (
+            <div key={`${ev.date}-${ev.title}`} className="np-well p-3.5 space-y-1 flex flex-col justify-between">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold" style={{ color: 'var(--np-accent-ink)' }}>
+                    {ev.dateLabel} • {ev.time}
+                  </span>
+                </div>
+                <div className="text-sm font-bold leading-snug">{ev.title}</div>
+                <div className="text-xs font-medium" style={{ color: 'var(--np-muted)' }}>{ev.location}</div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--np-muted)' }}>{ev.details}</p>
+              </div>
+              {ev.url && (
+                <a
+                  href={ev.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold hover:underline pt-1"
+                  style={{ color: 'var(--np-accent)' }}
+                >
+                  Details / Register <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Tab 2: Drop-In Sports, Courses & Camps */}
+      {section === 'dropin' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {DROP_IN_PROGRAMS.map((p) => (
+              <div key={p.name} className="np-well p-3 space-y-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold">{p.name}</span>
+                  <span
+                    className="text-[11px] font-bold px-1.5 py-0.5 rounded"
+                    style={
+                      p.cost === 'FREE'
+                        ? { backgroundColor: 'var(--np-accent-soft)', color: 'var(--np-accent-ink)' }
+                        : { backgroundColor: 'var(--np-surface)', color: 'var(--np-muted)' }
+                    }
+                  >
+                    {p.cost}
+                  </span>
+                </div>
+                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>{p.schedule}</div>
+                <div className="text-xs" style={{ color: 'var(--np-subtle)' }}>{p.location}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
+            <div className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--np-muted)' }}>
+              Courses &amp; 2027 School Day Camps
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {COURSES_AND_CAMPS.map((c) => (
+                <div key={c.name} className="np-well p-3">
+                  <div className="text-sm font-bold">{c.name}</div>
+                  <div className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>{c.detail}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Seniors & EarlyON */}
+      {section === 'seniors' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="np-well p-3.5 space-y-2">
+            <div className="text-sm font-bold">North Perth Seniors — Live Music (Thu 2–4 PM)</div>
+            <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
+              Listowel Agricultural Hall • $5 admission • Door prizes, refreshments &amp; 50/50 (Keith Gilbert: 519-949-8376)
+            </div>
+            <div className="grid grid-cols-2 gap-1 text-xs pt-1">
+              {SENIORS_THURSDAY_MUSIC.map((m) => (
+                <div key={m} className="font-medium">{m}</div>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="np-well p-3.5 space-y-1">
+              <div className="text-sm font-bold">VON Adult Day Program &amp; Wellness</div>
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                Adult Day Program: Mon–Thu 9:30 AM–3 PM at 975 Wallace Ave N ($15 incl. hot lunch • 1-800-811-5146). SMART Exercise, Line Dancing (Steve Kerr) &amp; Blood Pressure Clinics: 519-291-5898 ext. 6360.
+              </p>
+            </div>
+
+            <div className="np-well p-3.5 space-y-1">
+              <div className="text-sm font-bold">North Perth EarlyON (Ages 0–6)</div>
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                Binning (955 Binning St W), Tremaine (1209 Tremaine Ave) &amp; Monkton (200 Nelson St) • 519-291-6626 • earlyon@northperth.ca. Nourishing Connections (moms &amp; kids 0–6): last Sun/month 5–7 PM at Kin Station.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Town Notes */}
+      {section === 'notes' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {NEWSLETTER_TOWN_NOTES.map((n) => (
+            <div key={n.title} className="np-well p-3.5 space-y-1">
+              <div className="text-sm font-bold">{n.title}</div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--np-muted)' }}>{n.body}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 };
