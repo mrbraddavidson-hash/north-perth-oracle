@@ -26,6 +26,33 @@ export interface LocalNewsResponse {
   checkedAt?: string;
 }
 
+export interface OntarioRetailFuelItem {
+  key: 'regular' | 'diesel' | 'propane';
+  label: string;
+  date: string;
+  londonCentsPerL: number;
+  southernAvgCentsPerL: number;
+  weekChangeCents: number | null;
+}
+
+export interface OntarioRetailFuelReport {
+  source: string;
+  surveyDate: string;
+  fuels: OntarioRetailFuelItem[];
+  checkedAt?: string;
+}
+
+export async function fetchOntarioRetailFuel(): Promise<OntarioRetailFuelReport | null> {
+  try {
+    const res = await fetch('/api/ontario-fuel');
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && Array.isArray(data.fuels) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface FuelBenchmark {
   symbol: string;
   label: string;

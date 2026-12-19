@@ -24,6 +24,7 @@ import {
   fetchBrusselsLivestockReport,
   fetchLocalNews,
   fetchFuelBenchmarks,
+  fetchOntarioRetailFuel,
   getElmaLandfillStatus,
   FuelBenchmark,
 } from '../services/local';
@@ -163,8 +164,9 @@ export const BrusselsLivestockCard: React.FC = () => {
   );
 };
 
-// 3. Ontario Farm Diesel & Fuel Benchmarks
+// 3. Ontario Retail Pump Prices + Wholesale Farm Fuel Benchmarks
 export const FuelBenchmarksCard: React.FC<{ usdCadRate: number | null }> = ({ usdCadRate }) => {
+  const { data: retail, updatedAt: retailUpdated } = usePolled(fetchOntarioRetailFuel, 6 * 60 * 60 * 1000);
   const [fuels, setFuels] = useState<FuelBenchmark[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -181,11 +183,11 @@ export const FuelBenchmarksCard: React.FC<{ usdCadRate: number | null }> = ({ us
   }, [usdCadRate]);
 
   return (
-    <section className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+    <section className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-base font-bold text-white">
           <Fuel className="w-5 h-5 text-sky-400" />
-          <span>Farm Diesel, Gas & Fertilizer Fuel</span>
+          <span>Ontario Pump Prices & Farm Fuel</span>
         </div>
         <a
           href="https://www.gasbuddy.com/gasprices/ontario/listowel"
@@ -193,49 +195,101 @@ export const FuelBenchmarksCard: React.FC<{ usdCadRate: number | null }> = ({ us
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-sky-300"
         >
-          Listowel Pump Prices <ExternalLink className="w-3.5 h-3.5" />
+          Listowel GasBuddy <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>
 
-      {loading ? (
-        <p className="text-sm text-slate-400">Loading wholesale fuel benchmarks…</p>
-      ) : fuels.length === 0 ? (
-        <p className="text-sm text-slate-400">Wholesale fuel feed unavailable right now.</p>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {fuels.map((f) => {
-            const up = f.changePercent >= 0;
-            return (
-              <div
-                key={f.symbol}
-                className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1"
-              >
-                <div className="text-sm font-bold text-white">{f.label}</div>
-                <div className="text-xs text-slate-400">{f.sublabel}</div>
-                <div className="flex items-baseline justify-between pt-1">
-                  <div className="text-lg font-bold text-sky-300">
-                    {f.cadPerLitre !== null
-                      ? `$${f.cadPerLitre.toFixed(2)} CAD/L`
-                      : `$${f.usdPrice.toFixed(2)}`}
+      {/* Official Ontario Weekly Retail Pump Prices (taxes included) */}
+      {retail && retail.fuels.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span className="font-semibold text-slate-300">
+              Retail Pump Average (London / Southern ON • taxes included)
+            </span>
+            <span>Survey {retail.surveyDate}</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {retail.fuels.map((item) => {
+              const chg = item.weekChangeCents;
+              const up = chg !== null && chg > 0;
+              const down = chg !== null && chg < 0;
+              return (
+                <div
+                  key={item.key}
+                  className="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1"
+                >
+                  <div className="text-sm font-bold text-white">{item.label}</div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-xl font-bold text-emerald-300">
+                      {item.londonCentsPerL.toFixed(1)}¢
+                      <span className="text-xs font-normal text-slate-400">/L</span>
+                    </span>
+                    {chg !== null && (
+                      <span
+                        className={`text-xs font-semibold ${
+                          up ? 'text-rose-400' : down ? 'text-emerald-400' : 'text-slate-400'
+                        }`}
+                      >
+                        {chg > 0 ? '+' : ''}
+                        {chg.toFixed(1)}¢ wk
+                      </span>
+                    )}
                   </div>
-                  <span
-                    className={`inline-flex items-center gap-0.5 text-xs font-semibold ${
-                      up ? 'text-rose-400' : 'text-emerald-400'
-                    }`}
-                  >
-                    {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                    {up ? '+' : ''}
-                    {f.changePercent.toFixed(2)}%
-                  </span>
+                  <div className="text-[11px] text-slate-400">
+                    Southern ON avg: {item.southernAvgCentsPerL.toFixed(1)}¢/L
+                  </div>
                 </div>
-                <div className="text-[11px] text-slate-500">
-                  Futures: ${f.usdPrice.toFixed(2)} {f.usdUnit} (before local tax/rack)
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
+
+      {/* Wholesale Futures (before local tax/rack) */}
+      {loading ? (
+        <p className="text-sm text-slate-400">Loading wholesale fuel benchmarks…</p>
+      ) : fuels.length > 0 ? (
+        <div className="space-y-2">
+          <div className="text-xs font-semibold text-slate-400">
+            Live Wholesale Futures (before local tax & rack)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {fuels.map((f) => {
+              const up = f.changePercent >= 0;
+              return (
+                <div
+                  key={f.symbol}
+                  className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1"
+                >
+                  <div className="text-sm font-bold text-white">{f.label}</div>
+                  <div className="text-xs text-slate-400">{f.sublabel}</div>
+                  <div className="flex items-baseline justify-between pt-1">
+                    <div className="text-base font-bold text-sky-300">
+                      {f.cadPerLitre !== null
+                        ? `$${f.cadPerLitre.toFixed(2)} CAD/L`
+                        : `$${f.usdPrice.toFixed(2)}`}
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-0.5 text-xs font-semibold ${
+                        up ? 'text-rose-400' : 'text-emerald-400'
+                      }`}
+                    >
+                      {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                      {up ? '+' : ''}
+                      {f.changePercent.toFixed(2)}%
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    ${f.usdPrice.toFixed(2)} {f.usdUnit}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <UpdatedStamp at={retailUpdated ?? retail?.checkedAt} />
     </section>
   );
 };
