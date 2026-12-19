@@ -366,39 +366,43 @@ export const FireScannerCard: React.FC = () => {
     <section className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
       <div className="flex items-center gap-2 text-base font-bold text-white">
         <Radio className="w-5 h-5 text-amber-400" />
-        <span>Local Fire Radio Scanners</span>
+        <span>Local Fire Radio & Scanner</span>
       </div>
+
+      <p className="text-xs text-slate-400">
+        Perth & Huron County have no active online Broadcastify streams right now. Nearest live fire stream:
+      </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <a
-          href="https://www.broadcastify.com/webPlayer/39818"
+          href="https://www.broadcastify.com/listen/feed/45215"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/60 transition-colors"
         >
           <div>
-            <div className="text-sm font-bold text-white">Stratford & Perth Mutual Aid</div>
-            <div className="text-xs text-slate-400">Broadcastify Live Audio (#39818)</div>
+            <div className="text-sm font-bold text-white">Bruce County Fire & Services</div>
+            <div className="text-xs text-emerald-400">Live Stream (Walkerton / Teeswater)</div>
           </div>
           <ExternalLink className="w-4 h-4 text-amber-400 flex-shrink-0" />
         </a>
 
         <a
-          href="https://www.broadcastify.com/webPlayer/13258"
+          href="https://www.broadcastify.com/listen/stid/109"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/60 transition-colors"
+          className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-600 transition-colors"
         >
           <div>
-            <div className="text-sm font-bold text-white">Huron County Fire & EMS</div>
-            <div className="text-xs text-slate-400">Broadcastify Live Audio (#13258)</div>
+            <div className="text-sm font-bold text-white">All Ontario Live Feeds</div>
+            <div className="text-xs text-slate-400">Broadcastify Ontario Directory</div>
           </div>
-          <ExternalLink className="w-4 h-4 text-amber-400 flex-shrink-0" />
+          <ExternalLink className="w-4 h-4 text-slate-400 flex-shrink-0" />
         </a>
       </div>
 
       <div className="text-xs text-slate-400 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
-        <strong className="text-slate-200">VHF Scanner Frequencies:</strong> Perth County Mutual Aid / North Perth Fire Dispatch{' '}
+        <strong className="text-slate-200">For a Handheld VHF Scanner:</strong> North Perth / Perth County Mutual Aid Fire Dispatch{' '}
         <span className="text-amber-300 font-semibold">154.680 MHz</span> (PL 107.2) • Fireground{' '}
         <span className="text-amber-300 font-semibold">158.430 MHz</span>. OPP & EMS are encrypted across Ontario.
       </div>
