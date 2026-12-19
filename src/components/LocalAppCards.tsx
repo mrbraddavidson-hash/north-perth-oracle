@@ -55,6 +55,15 @@ import {
   FuelBenchmark,
 } from '../services/local';
 import { getListowelDaylight, formatLocalClock, formatDuration } from '../services/sun';
+import {
+  ArenaKey,
+  NORTH_PERTH_ARENAS,
+  PUBLIC_SKATING_SCHEDULE_2026_27,
+  SKATING_PROGRAM_URL,
+  SKATING_SPONSOR_EMAIL,
+  SkateSlot,
+  todayTorontoIso,
+} from '../services/skating';
 import { RiverGaugeData } from '../services/types';
 import { usePolled } from '../hooks/usePolled';
 
@@ -789,6 +798,171 @@ export const LocalSportsCard: React.FC = () => {
           ))}
         </div>
       )}
+    </section>
+  );
+};
+
+export const PublicSkatingCard: React.FC = () => {
+  const [arenaFilter, setArenaFilter] = useState<'all' | ArenaKey>('all');
+  const [showAllDates, setShowAllDates] = useState(false);
+
+  const todayIso = todayTorontoIso();
+  const upcoming = PUBLIC_SKATING_SCHEDULE_2026_27.filter((r) => r.date >= todayIso);
+  const rows = showAllDates ? PUBLIC_SKATING_SCHEDULE_2026_27 : upcoming.slice(0, 8);
+  const visibleArenas = arenaFilter === 'all' ? NORTH_PERTH_ARENAS : NORTH_PERTH_ARENAS.filter((a) => a.key === arenaFilter);
+
+  const renderSlot = (slot: SkateSlot) => {
+    if (slot === 'NO_SKATING') {
+      return (
+        <span className="text-xs font-medium" style={{ color: 'var(--np-subtle)' }}>
+          No Skating
+        </span>
+      );
+    }
+    if (slot === null) {
+      return (
+        <span className="text-xs font-medium" style={{ color: 'var(--np-muted)' }}>
+          $5 / $16 fam
+        </span>
+      );
+    }
+    return (
+      <div className="space-y-0.5">
+        <span
+          className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold mr-1.5"
+          style={{
+            backgroundColor: 'var(--np-accent-soft)',
+            color: 'var(--np-accent-ink)',
+            border: '1px solid var(--np-accent-border)',
+          }}
+        >
+          FREE
+        </span>
+        <span className="text-xs font-semibold">{slot}</span>
+      </div>
+    );
+  };
+
+  const formatRowDate = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString('en-CA', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+
+  return (
+    <section className="np-card p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="flex items-center gap-2 text-base font-bold">
+            <Calendar className="w-4 h-4" style={{ color: 'var(--np-sky-ink)' }} />
+            <span>North Perth Public Skating (2026/27)</span>
+          </h3>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>
+            12:00–1:20 PM • Cash only: $5/person, $16 family (2 guardians + up to 5 kids; under 3 free) • <strong>Free when sponsored</strong>
+          </p>
+        </div>
+        <a
+          href={SKATING_PROGRAM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          Live Rec Portal <ExternalLink className="w-3.5 h-3.5" />
+        </a>
+      </div>
+
+      {/* Arena Filter Pills */}
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            ['all', 'All 3 Arenas'],
+            ['listowel', 'Listowel (SKMC)'],
+            ['wallace', 'Wallace (WCC)'],
+            ['monkton', 'Monkton (ELRC)'],
+          ] as ['all' | ArenaKey, string][]
+        ).map(([key, label]) => {
+          const active = arenaFilter === key;
+          return (
+            <button
+              key={key}
+              onClick={() => setArenaFilter(key)}
+              className="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors"
+              style={
+                active
+                  ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
+                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
+              }
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Schedule Table */}
+      <div className="overflow-x-auto -mx-1 px-1">
+        <table className="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr className="border-b text-xs" style={{ borderColor: 'var(--np-border)', color: 'var(--np-muted)' }}>
+              <th className="py-2 pr-3 font-semibold whitespace-nowrap">Date (12:00–1:20 PM)</th>
+              {visibleArenas.map((a) => (
+                <th key={a.key} className="py-2 px-2 font-semibold">
+                  {a.shortName}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: 'var(--np-border)' }}>
+            {rows.map((row) => {
+              const isToday = row.date === todayIso;
+              return (
+                <tr
+                  key={row.date}
+                  style={isToday ? { backgroundColor: 'var(--np-accent-soft)' } : undefined}
+                >
+                  <td className="py-2.5 pr-3 font-semibold whitespace-nowrap text-xs sm:text-sm">
+                    {formatRowDate(row.date)}
+                  </td>
+                  {visibleArenas.map((a) => (
+                    <td key={a.key} className="py-2.5 px-2 align-top">
+                      {renderSlot(row[a.key])}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button
+          onClick={() => setShowAllDates((v) => !v)}
+          className="inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"
+          style={{ color: 'var(--np-accent)' }}
+        >
+          <span>{showAllDates ? 'Show upcoming dates only' : `Show full 2026/27 schedule (${PUBLIC_SKATING_SCHEDULE_2026_27.length} dates)`}</span>
+          {showAllDates ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
+        <span className="text-xs" style={{ color: 'var(--np-muted)' }}>
+          Sponsor a skate:{' '}
+          <a href={`mailto:${SKATING_SPONSOR_EMAIL}`} className="underline">
+            {SKATING_SPONSOR_EMAIL}
+          </a>
+        </span>
+      </div>
+
+      {/* Arena Addresses */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t text-xs" style={{ borderColor: 'var(--np-border)' }}>
+        {NORTH_PERTH_ARENAS.map((a) => (
+          <div key={a.key} className="np-well p-2.5">
+            <div className="font-bold">{a.name}</div>
+            <div style={{ color: 'var(--np-muted)' }}>{a.address}</div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 };

@@ -21,6 +21,7 @@ export type BlockId =
   | 'cameras'
   | 'news'
   | 'sports'
+  | 'skating'
   | 'community'
   | 'radar-map'
   | 'fuel'
@@ -55,6 +56,7 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'news', title: 'North Perth & County News', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'sports', title: 'Listowel Cyclones & Sports', defaultTab: 'local', defaultSpan: 'half' },
+  { id: 'skating', title: 'Public Skating Schedule', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'community', title: 'Arenas, Events & Local Links', defaultTab: 'local', defaultSpan: 'full' },
   // Radar
   { id: 'radar-map', title: 'Live Exeter Weather Radar', defaultTab: 'radar', defaultSpan: 'full' },

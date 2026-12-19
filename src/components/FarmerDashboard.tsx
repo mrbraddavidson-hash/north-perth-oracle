@@ -86,6 +86,7 @@ import {
   QuickCallCard,
   LocalNewsCard,
   LocalSportsCard,
+  PublicSkatingCard,
   CommunityAndMoreCard,
   OntarioFuelCard,
   BrusselsLivestockCard,
@@ -566,6 +567,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         return <LocalNewsCard />;
       case 'sports':
         return <LocalSportsCard />;
+      case 'skating':
+        return <PublicSkatingCard />;
       case 'community':
         return <CommunityAndMoreCard />;
       case 'radar-map':
