@@ -123,8 +123,9 @@ const shortDate = (iso: string) =>
 // ============================================================================
 export const HomeStatusChips: React.FC<{
   onJumpToLocal: () => void;
+  onJumpToSkating?: () => void;
   onOpenRoadsModal: () => void;
-}> = ({ onJumpToLocal, onOpenRoadsModal }) => {
+}> = ({ onJumpToLocal, onJumpToSkating, onOpenRoadsModal }) => {
   const { data: outages } = usePolled(fetchHydroOutages, 5 * 60 * 1000);
   const { data: buses } = usePolled(fetchSchoolBusStatus, 5 * 60 * 1000);
   const { data: burn } = usePolled(fetchBurnBanStatus, 30 * 60 * 1000);
@@ -199,6 +200,17 @@ export const HomeStatusChips: React.FC<{
         <Construction className="w-3.5 h-3.5" />
         <span>Road Closures</span>
       </button>
+
+      {onJumpToSkating && (
+        <button
+          onClick={onJumpToSkating}
+          className={chipCls}
+          style={{ backgroundColor: 'var(--np-sky-soft)', borderColor: 'var(--np-sky-border)', color: 'var(--np-sky-ink)' }}
+        >
+          <Calendar className="w-3.5 h-3.5" />
+          <span>Public Skating</span>
+        </button>
+      )}
     </div>
   );
 };

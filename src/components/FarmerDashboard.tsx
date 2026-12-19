@@ -355,6 +355,15 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             <div className="pt-4 border-t" style={{ borderColor: 'var(--np-border)' }}>
               <HomeStatusChips
                 onJumpToLocal={() => setTab('local')}
+                onJumpToSkating={() => {
+                  const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
+                    layout.tabs[t].includes('skating')
+                  ) ?? 'local';
+                  setTab(targetTab);
+                  setTimeout(() => {
+                    document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 80);
+                }}
                 onOpenRoadsModal={onOpenRoadsModal}
               />
             </div>
@@ -990,6 +999,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                 return (
                   <div
                     key={blockId}
+                    id={`np-block-${blockId}`}
                     draggable={editMode}
                     onDragStart={() => editMode && setDragId(blockId)}
                     onDragOver={(e) => {
