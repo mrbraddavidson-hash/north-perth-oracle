@@ -85,6 +85,105 @@ export async function fetchLocalNews(): Promise<LocalNewsResponse | null> {
   }
 }
 
+export interface LocalSportsItem {
+  title: string;
+  link: string;
+  date: string;
+  isCyclones: boolean;
+  summary: string;
+}
+
+export interface LocalSportsResponse {
+  items: LocalSportsItem[];
+  checkedAt?: string;
+}
+
+export async function fetchLocalSports(): Promise<LocalSportsResponse | null> {
+  try {
+    const res = await fetch('/api/local-sports');
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && Array.isArray(data.items) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export type NorthPerthGarbageZoneId = 'listowel-n' | 'listowel-s' | 'elma' | 'wallace';
+
+export interface GarbageZone {
+  id: NorthPerthGarbageZoneId;
+  label: string;
+  areas: string;
+  dayOfWeek: number; // 1 = Monday, 3 = Wednesday
+  dayName: string;
+}
+
+export const NORTH_PERTH_GARBAGE_ZONES: GarbageZone[] = [
+  {
+    id: 'listowel-n',
+    label: 'Listowel NE / NW',
+    areas: 'North of Main St (Hwy 86)',
+    dayOfWeek: 1,
+    dayName: 'Monday',
+  },
+  {
+    id: 'listowel-s',
+    label: 'Listowel SE / SW',
+    areas: 'South of Main St (Hwy 86)',
+    dayOfWeek: 3,
+    dayName: 'Wednesday',
+  },
+  {
+    id: 'elma',
+    label: 'Atwood / Monkton / Elma',
+    areas: 'Atwood, Monkton, Trowbridge, Britton, Donegal, Newry',
+    dayOfWeek: 1,
+    dayName: 'Monday',
+  },
+  {
+    id: 'wallace',
+    label: 'Gowanstown / Kurtzville / Wallace',
+    areas: 'Gowanstown, Kurtzville, Molesworth, Wallace rural',
+    dayOfWeek: 1,
+    dayName: 'Monday',
+  },
+];
+
+export function getNextGarbagePickup(zone: GarbageZone, now: Date = new Date()): {
+  dateLabel: string;
+  countdown: string;
+  isTodayBefore7: boolean;
+} {
+  const torontoNow = new Date(now.toLocaleString('en-US', { timeZone: 'America/Toronto' }));
+  const currDay = torontoNow.getDay();
+  const currHour = torontoNow.getHours();
+
+  let delta = (zone.dayOfWeek - currDay + 7) % 7;
+  const isTodayBefore7 = delta === 0 && currHour < 7;
+  if (delta === 0 && currHour >= 7) {
+    delta = 7;
+  }
+
+  const next = new Date(torontoNow);
+  next.setDate(torontoNow.getDate() + delta);
+
+  const dateLabel = next.toLocaleDateString('en-CA', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
+
+  const countdown =
+    delta === 0
+      ? 'Today — bins out by 7:00 AM'
+      : delta === 1
+      ? 'Tomorrow — set bins out tonight'
+      : `In ${delta} days`;
+
+  return { dateLabel, countdown, isTodayBefore7 };
+}
+
 const US_GALLON_TO_LITRES = 3.78541;
 
 const FUEL_SPECS = [

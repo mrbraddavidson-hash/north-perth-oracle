@@ -52,6 +52,7 @@ export default defineConfig({
       '/api/satellites': { target: 'https://north-perth-pythia.pages.dev', changeOrigin: true },
       '/api/livestock-report': { target: 'https://north-perth-pythia.pages.dev', changeOrigin: true },
       '/api/local-news': { target: 'https://north-perth-pythia.pages.dev', changeOrigin: true },
+      '/api/local-sports': { target: 'https://north-perth-pythia.pages.dev', changeOrigin: true },
       '/api/ontario-fuel': { target: 'https://north-perth-pythia.pages.dev', changeOrigin: true },
       '/api/511': {
         target: 'https://511on.ca',

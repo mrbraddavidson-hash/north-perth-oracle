@@ -66,6 +66,13 @@ import {
   TownServicesCard,
   FireScannerCard,
 } from './LocalExtrasCards';
+import {
+  HomeLocalStatusStrip,
+  GarbageReminderCard,
+  LocalSportsCard,
+  CommunityRecCard,
+  QuickCallCard,
+} from './NorthPerthLocalCards';
 
 const MapView = lazy(() => import('./Map').then((m) => ({ default: m.MapView })));
 
@@ -214,10 +221,17 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
       : null;
 
   const nearestCameras = useMemo(() => {
-    // Listowel center: 43.7317, -80.9525
-    const distSq = (c: TrafficCamera) =>
-      Math.pow(c.latitude - 43.7317, 2) + Math.pow(c.longitude - -80.9525, 2);
-    return [...cameras].sort((a, b) => distSq(a) - distSq(b)).slice(0, 6);
+    // Only local cameras within ~40 km of Listowel (43.7317, -80.9525)
+    const kmFromListowel = (c: TrafficCamera) => {
+      if (typeof c.distanceKm === 'number') return c.distanceKm;
+      const dLat = (c.latitude - 43.7317) * 111;
+      const dLng = (c.longitude - -80.9525) * 80;
+      return Math.hypot(dLat, dLng);
+    };
+    return [...cameras]
+      .filter((c) => kmFromListowel(c) <= 40)
+      .sort((a, b) => kmFromListowel(a) - kmFromListowel(b))
+      .slice(0, 6);
   }, [cameras]);
 
   const handleBasisChange = (val: string) => {
@@ -273,9 +287,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         {(
           [
             { id: 'today', label: 'Today', icon: CloudSun },
+            { id: 'local', label: 'Local', icon: MapPin },
             { id: 'radar', label: 'Radar', icon: CloudRain },
             { id: 'prices', label: 'Prices', icon: Wheat },
-            { id: 'local', label: 'Local', icon: MapPin },
           ] as { id: FarmerTab; label: string; icon: React.ComponentType<{ className?: string }> }[]
         ).map(({ id, label, icon: Icon }) => {
           const active = tab === id;
@@ -335,6 +349,12 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             {/* ==================== TAB 1: TODAY ==================== */}
             {tab === 'today' && (
               <>
+                {/* Instant Local Status Strip (Power, Buses, Fire Ban, Landfill, Roads) */}
+                <HomeLocalStatusStrip
+                  onJumpToLocal={() => setTab('local')}
+                  onOpenRoadsModal={onOpenRoadsModal}
+                />
+
                 {/* Active Weather Alerts Banner (only if real warnings exist) */}
                 {((ecccAlerts && ecccAlerts.length > 0) ||
                   localAlerts.some((a) => a.severity === 'CRITICAL')) && (
@@ -679,67 +699,23 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             {/* ==================== TAB 2: PRICES ==================== */}
             {tab === 'prices' && (
               <>
-                {/* Futures Grid */}
-                <section className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-base font-bold text-white">
-                      <Wheat className="w-5 h-5 text-amber-400" />
-                      <span>Grain & Livestock Futures</span>
-                    </div>
-                    {usdCadRate !== null && (
-                      <span className="text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-emerald-300 font-medium">
-                        1 USD = ${usdCadRate.toFixed(4)} CAD
-                      </span>
-                    )}
-                  </div>
+                {/* Ontario Retail Pump Prices & Farm Fuel */}
+                <FuelBenchmarksCard usdCadRate={usdCadRate} />
 
-                  {commodities.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {commodities.map((c) => {
-                        const up = c.changePercent >= 0;
-                        return (
-                          <div
-                            key={c.symbol}
-                            className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between"
-                          >
-                            <div>
-                              <div className="text-sm font-bold text-white">{c.name}</div>
-                              <div className="text-xs text-slate-400">{c.exchange}</div>
-                            </div>
-                            <div className="text-right">
-                              <div className="text-lg font-bold text-white">
-                                ${c.price.toFixed(2)}{' '}
-                                <span className="text-xs font-normal text-slate-400">{c.unit}</span>
-                              </div>
-                              <div
-                                className={`inline-flex items-center gap-0.5 text-xs font-semibold ${
-                                  up ? 'text-emerald-400' : 'text-rose-400'
-                                }`}
-                              >
-                                {up ? (
-                                  <TrendingUp className="w-3.5 h-3.5" />
-                                ) : (
-                                  <TrendingDown className="w-3.5 h-3.5" />
-                                )}
-                                {up ? '+' : ''}
-                                {c.changePercent.toFixed(2)}%
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-slate-400">
-                      Loading live CBOT / CME prices…
-                    </p>
-                  )}
-                </section>
+                {/* Brussels Livestock Weekly Market Report */}
+                <BrusselsLivestockCard />
 
                 {/* Simple Ontario Cash Price Calculator */}
                 <section className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-                  <div className="text-base font-bold text-white">
-                    Cash Price Calculator (CAD)
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-base font-bold text-white">
+                      Ontario Cash Price Calculator (CAD)
+                    </div>
+                    {usdCadRate !== null && (
+                      <span className="text-xs px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-emerald-300 font-medium">
+                        1 USD = ${usdCadRate.toFixed(4)} CAD
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-slate-400">
                     Enter your local elevator basis (CAD/bu) to convert live CBOT futures to Ontario cash price.
@@ -829,14 +805,58 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   )}
                 </section>
 
-                {/* Farm Diesel, Gas & Fertilizer Fuel */}
-                <FuelBenchmarksCard usdCadRate={usdCadRate} />
-
-                {/* Brussels Livestock Weekly Market Report */}
-                <BrusselsLivestockCard />
-
                 {/* Ontario Field Crop News */}
                 <CropNewsCard />
+
+                {/* Reference CBOT / CME Futures */}
+                <section className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+                  <div className="flex items-center gap-2 text-base font-bold text-white">
+                    <Wheat className="w-5 h-5 text-amber-400" />
+                    <span>Reference Futures (CBOT / CME — USD)</span>
+                  </div>
+
+                  {commodities.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {commodities.map((c) => {
+                        const up = c.changePercent >= 0;
+                        return (
+                          <div
+                            key={c.symbol}
+                            className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="text-sm font-bold text-white">{c.name}</div>
+                              <div className="text-xs text-slate-400">{c.exchange}</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-lg font-bold text-white">
+                                ${c.price.toFixed(2)}{' '}
+                                <span className="text-xs font-normal text-slate-400">{c.unit}</span>
+                              </div>
+                              <div
+                                className={`inline-flex items-center gap-0.5 text-xs font-semibold ${
+                                  up ? 'text-emerald-400' : 'text-rose-400'
+                                }`}
+                              >
+                                {up ? (
+                                  <TrendingUp className="w-3.5 h-3.5" />
+                                ) : (
+                                  <TrendingDown className="w-3.5 h-3.5" />
+                                )}
+                                {up ? '+' : ''}
+                                {c.changePercent.toFixed(2)}%
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-400">
+                      Loading live CBOT / CME prices…
+                    </p>
+                  )}
+                </section>
               </>
             )}
 
@@ -850,13 +870,23 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   <AirQualityCard />
                 </div>
 
-                {/* Landfill, Hospital & Fire Radio Scanner */}
+                {/* Landfill, Garbage Day, Hospital & Fire Radio Scanner */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <GarbageReminderCard />
                   <TownServicesCard />
-                  <FireScannerCard />
                 </div>
 
-                {/* Perth County & Listowel Local News */}
+                {/* North Perth Quick-Call Numbers */}
+                <QuickCallCard />
+
+                {/* Community Arenas/Events & Listowel Cyclones Sports */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <CommunityRecCard />
+                  <LocalSportsCard />
+                </div>
+
+                {/* Local Fire Radio & Perth County / Listowel News */}
+                <FireScannerCard />
                 <LocalNewsCard />
 
                 {/* Maitland River & Municipal Notices */}
