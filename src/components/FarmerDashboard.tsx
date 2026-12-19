@@ -58,6 +58,14 @@ import { MunicipalNoticesCard } from './MunicipalNoticesCard';
 import { CropNewsCard } from './CropNewsCard';
 import { AirQualityCard } from './AirQualityCard';
 import { UpdatedStamp } from './UpdatedStamp';
+import {
+  DaylightCard,
+  BrusselsLivestockCard,
+  FuelBenchmarksCard,
+  LocalNewsCard,
+  TownServicesCard,
+  FireScannerCard,
+} from './LocalExtrasCards';
 
 const MapView = lazy(() => import('./Map').then((m) => ({ default: m.MapView })));
 
@@ -662,6 +670,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                     <UpdatedStamp at={weather?.updatedAt} />
                   </section>
                 </div>
+
+                {/* Daylight & Chore Clock */}
+                <DaylightCard />
               </>
             )}
 
@@ -818,6 +829,12 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   )}
                 </section>
 
+                {/* Farm Diesel, Gas & Fertilizer Fuel */}
+                <FuelBenchmarksCard usdCadRate={usdCadRate} />
+
+                {/* Brussels Livestock Weekly Market Report */}
+                <BrusselsLivestockCard />
+
                 {/* Ontario Field Crop News */}
                 <CropNewsCard />
               </>
@@ -832,6 +849,15 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   <SchoolBusCard />
                   <AirQualityCard />
                 </div>
+
+                {/* Landfill, Hospital & Fire Radio Scanner */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <TownServicesCard />
+                  <FireScannerCard />
+                </div>
+
+                {/* Perth County & Listowel Local News */}
+                <LocalNewsCard />
 
                 {/* Maitland River & Municipal Notices */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
