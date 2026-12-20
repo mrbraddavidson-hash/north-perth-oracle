@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 /* ============================================================================
    Listowel, Ontario · High-Detail 3D Town Explorer
@@ -98,7 +102,7 @@ const state = {
   touchDirs: new Set(),
 };
 
-let scene, camera, renderer, sunLight, hemiLight, skyMat, cloudGroup, pmremGen, envRT;
+let scene, camera, renderer, composer, bloomPass, sunLight, hemiLight, skyMat, cloudGroup, pmremGen, envRT;
 let osmData = null, aerialMeta = null, demData = null;
 let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
 let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
@@ -477,12 +481,19 @@ async function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.08;
 
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(WEATHER_META.Sunny.fog, 320, 1450);
 
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, 4800);
+
+  // Real cinema-grade post-processing pipeline (subtle bloom on sun, river glints, headlights, marquee & lit windows!)
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.55, 0.88);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
 
   buildSkyAndClouds();
 
@@ -748,6 +759,16 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
   const roofMats = [roofDarkMat, roofBrownMat, roofSlateMat];
   snowRoofMats.push(roofDarkMat, roofBrownMat, roofSlateMat, roofFlatMat);
 
+  // Real Ontario LIO orthophoto roof material!
+  // Projects every building's TRUE real-world shingles, skylights, HVAC units & roof color onto its 3D roof cap!
+  const orthoRoofMat = new THREE.MeshStandardMaterial({
+    map: aerialTex,
+    color: 0xffffff,
+    roughness: 0.86,
+    metalness: 0.05,
+  });
+  snowRoofMats.push(orthoRoofMat);
+
   const occupied = [];
 
   // Extrude real OSM building footprints with matched materials, deep LiDAR skirts & accurate roofs!
@@ -786,8 +807,19 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
 
     const capGeom = new THREE.ShapeGeometry(shape);
     capGeom.rotateX(-Math.PI / 2);
-    const cap = new THREE.Mesh(capGeom, rMat);
-    cap.position.set(cx, gY + h + 0.04, cz);
+    // Project real Ontario LIO aerial orthophoto UV coordinates onto this building's roof!
+    const capPos = capGeom.attributes.position;
+    const capUv = capGeom.attributes.uv;
+    for (let i = 0; i < capPos.count; i++) {
+      const wx = cx + capPos.getX(i);
+      const wz = cz + capPos.getZ(i);
+      const u = Math.max(0, Math.min(1, (wx - aerialMeta.minX) / (aerialMeta.maxX - aerialMeta.minX)));
+      const v = Math.max(0, Math.min(1, 1.0 - (wz - aerialMeta.minZ) / (aerialMeta.maxZ - aerialMeta.minZ)));
+      capUv.setXY(i, u, v);
+    }
+    capUv.needsUpdate = true;
+    const cap = new THREE.Mesh(capGeom, orthoRoofMat);
+    cap.position.set(cx, gY + h + 0.06, cz);
     cap.receiveShadow = true;
     scene.add(cap);
 
@@ -1804,6 +1836,9 @@ function applySeasonAndWeather() {
   lampGlowMats.forEach(m => m.emissiveIntensity = 0.25 + w.lamps * 1.5);
   wallMatsWithEmissive.forEach(m => m.emissiveIntensity = w.winGlow);
   headlightMats.forEach(m => m.emissiveIntensity = 0.35 + w.lamps * 1.8);
+  if (bloomPass) {
+    bloomPass.strength = state.weather === 'Golden hour' ? 0.34 : state.weather === 'Rain' ? 0.28 : 0.16;
+  }
 
   const weatherLbl = state.season === 'Winter' && state.weather === 'Rain' ? 'Snowfall' : state.weather;
   document.getElementById('season-label').textContent = state.season;
@@ -2196,6 +2231,7 @@ function wireUI() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    if (composer) composer.setSize(window.innerWidth, window.innerHeight);
     const pc = document.getElementById('weather-overlay');
     pc.width = window.innerWidth; pc.height = window.innerHeight;
   });
@@ -2308,7 +2344,7 @@ function animate(now) {
     camera.position.set(Math.cos(a) * 260 - 20, 128, Math.sin(a) * 260 - 20);
     camera.lookAt(-20, 6, -40);
     updateAmbientLife(now, dt);
-    renderer.render(scene, camera);
+    if (composer) composer.render(); else renderer.render(scene, camera);
     return;
   }
 
@@ -2406,7 +2442,7 @@ function animate(now) {
   frameCount++;
   if (now - lastFpsTime > 1000) { document.getElementById('fps-badge').textContent = `${frameCount} fps`; frameCount = 0; lastFpsTime = now; }
 
-  renderer.render(scene, camera);
+  if (composer) composer.render(); else renderer.render(scene, camera);
 }
 
 function makeLiveAircraftMesh() {
