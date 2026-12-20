@@ -6,12 +6,20 @@ export const NEWSLETTER_PDF_URL =
 
 export interface LocalEventItem {
   date: string; // YYYY-MM-DD (for sorting/upcoming filter)
+  endDate?: string; // Optional inclusive end date (YYYY-MM-DD) for multi-day events
   dateLabel: string;
   title: string;
   time: string;
   location: string;
   details: string;
   url?: string;
+}
+
+/** Returns only events that have not yet passed as of todayIso (YYYY-MM-DD). */
+export function getUpcomingEvents(todayIso: string): LocalEventItem[] {
+  return NEWSLETTER_EVENTS.filter((e) => (e.endDate ?? e.date) >= todayIso).sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
 }
 
 export const NEWSLETTER_EVENTS: LocalEventItem[] = [
@@ -43,6 +51,7 @@ export const NEWSLETTER_EVENTS: LocalEventItem[] = [
   },
   {
     date: '2027-01-15',
+    endDate: '2027-02-28',
     dateLabel: 'Jan 15 – Feb 28',
     title: 'Taste of Listowel Trail',
     time: 'All season',

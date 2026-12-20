@@ -74,7 +74,7 @@ import {
 import {
   COURSES_AND_CAMPS,
   DROP_IN_PROGRAMS,
-  NEWSLETTER_EVENTS,
+  getUpcomingEvents,
   NEWSLETTER_PDF_URL,
   NEWSLETTER_TOWN_NOTES,
   SENIORS_THURSDAY_MUSIC,
@@ -1144,8 +1144,7 @@ export const PublicSkatingCard: React.FC = () => {
 export const CommunityNewsletterCard: React.FC = () => {
   const [section, setSection] = useState<'events' | 'dropin' | 'seniors' | 'notes'>('events');
   const todayIso = todayTorontoIso();
-  const upcomingEvents = NEWSLETTER_EVENTS.filter((e) => e.date >= todayIso);
-  const eventsToShow = upcomingEvents.length > 0 ? upcomingEvents : NEWSLETTER_EVENTS;
+  const eventsToShow = getUpcomingEvents(todayIso);
 
   return (
     <section className="np-card p-5 space-y-4">
@@ -1200,6 +1199,11 @@ export const CommunityNewsletterCard: React.FC = () => {
 
       {/* Tab 1: Upcoming Events */}
       {section === 'events' && (
+        eventsToShow.length === 0 ? (
+          <div className="np-well p-4 text-xs" style={{ color: 'var(--np-muted)' }}>
+            No upcoming events listed right now — past events are hidden automatically.
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {eventsToShow.map((ev) => (
             <div key={`${ev.date}-${ev.title}`} className="np-well p-3.5 space-y-1 flex flex-col justify-between">
@@ -1227,6 +1231,7 @@ export const CommunityNewsletterCard: React.FC = () => {
             </div>
           ))}
         </div>
+        )
       )}
 
       {/* Tab 2: Drop-In Sports, Courses & Camps */}

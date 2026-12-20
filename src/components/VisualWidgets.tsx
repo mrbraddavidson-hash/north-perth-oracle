@@ -3,6 +3,7 @@ import { Flame, Sunrise, Sunset, Calendar, MapPin, Wheat, Radio, Construction, C
 import { DaylightInfo, formatLocalClock, formatDuration } from '../services/sun';
 import { WeatherTelemetry } from '../services/types';
 import { PUBLIC_SKATING_SCHEDULE_2026_27, todayTorontoIso } from '../services/skating';
+import { getUpcomingEvents } from '../services/communityNewsletter';
 import { OntarioRetailFuelReport, getElmaLandfillStatus } from '../services/local';
 import { CommodityFuture } from '../services/agri';
 
@@ -259,14 +260,35 @@ export const LocalLiveTicker: React.FC<{
     if (todaySkate.monkton && todaySkate.monkton !== 'NO_SKATING') freeArenas.push(`Monkton (${todaySkate.monkton})`);
   }
 
-  const items = [
-    weather ? `LISTOWEL NOW: ${Math.round(weather.temperatureC)}°C ${weather.conditionLabel} • Wind ${weather.windSpeedKmh} km/h` : 'NORTH PERTH LIVE LOCAL FEED',
-    freeArenas.length > 0
-      ? `FREE PUBLIC SKATING TODAY (12:00–1:20 PM): ${freeArenas.join(' • ')}`
-      : 'PUBLIC SKATING: Check 2026/27 schedule for upcoming FREE sponsored skates',
-    'ELMA LANDFILL: 7080 Road 166, Atwood • Tue–Fri 8:30–1:00 • Sat 8:30–2:00',
-    'NORTH PERTH FARM TOY SHOW & SALE: Sat Jan 2 at Listowel Ag Hall (10 AM–3 PM)',
-    'BRUSSELS LIVESTOCK & ONTARIO PUMP PRICES: Live updates under Prices',
+  const nextEvent = getUpcomingEvents(todayIso)[0] ?? null;
+
+  const items: { text: string; onClick?: () => void }[] = [
+    {
+      text: weather
+        ? `LISTOWEL NOW: ${Math.round(weather.temperatureC)}°C ${weather.conditionLabel} • Wind ${weather.windSpeedKmh} km/h`
+        : 'NORTH PERTH LIVE LOCAL FEED',
+    },
+    {
+      text:
+        freeArenas.length > 0
+          ? `FREE PUBLIC SKATING TODAY (12:00–1:20 PM): ${freeArenas.join(' • ')}`
+          : 'PUBLIC SKATING: Check 2026/27 schedule for upcoming FREE sponsored skates',
+      onClick: onJumpToSkating,
+    },
+    {
+      text: 'ELMA LANDFILL: 7080 Road 166, Atwood • Tue–Fri 8:30–1:00 • Sat 8:30–2:00',
+    },
+    ...(nextEvent
+      ? [
+          {
+            text: `UPCOMING: ${nextEvent.title.toUpperCase()} — ${nextEvent.dateLabel} (${nextEvent.time})`,
+          },
+        ]
+      : []),
+    {
+      text: 'BRUSSELS LIVESTOCK & ONTARIO PUMP PRICES: Live updates under Prices',
+      onClick: onJumpToPrices,
+    },
   ];
 
   return (
@@ -281,14 +303,14 @@ export const LocalLiveTicker: React.FC<{
       <div className="np-ticker-track">
         {[0, 1].map((dup) => (
           <div key={dup} className="flex items-center gap-8 pr-8 whitespace-nowrap">
-            {items.map((text, idx) => (
+            {items.map((item, idx) => (
               <button
                 key={`${dup}-${idx}`}
-                onClick={idx === 1 ? onJumpToSkating : idx === 4 ? onJumpToPrices : undefined}
+                onClick={item.onClick}
                 className="inline-flex items-center gap-2 hover:underline cursor-pointer"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
-                <span>{text}</span>
+                <span>{item.text}</span>
               </button>
             ))}
           </div>
