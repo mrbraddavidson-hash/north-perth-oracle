@@ -137,6 +137,8 @@ interface FarmerDashboardProps {
   radarLayersOpen?: boolean;
   onToggleRadarLayers?: () => void;
   radarLayersPanel?: React.ReactNode;
+  /** Optional 3D Globe viewport shown when clicking "3D GLOBE" inside the 2D Radar map. */
+  radar3DSlot?: (onBackTo2D: () => void) => React.ReactNode;
 }
 
 const SIMPLE_RADAR_LAYERS: ActiveLayers = {
@@ -225,9 +227,11 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   radarLayersOpen = false,
   onToggleRadarLayers,
   radarLayersPanel,
+  radar3DSlot,
 }) => {
   const effectiveRadarLayers = radarLayers ?? SIMPLE_RADAR_LAYERS;
   const activeRadarLayersCount = Object.values(effectiveRadarLayers).filter(Boolean).length;
+  const [show3DGlobe, setShow3DGlobe] = useState<boolean>(false);
   const [tab, setTab] = useState<FarmerTab>('today');
   const [extraView, setExtraView] = useState<'none' | 'news' | 'maps'>(
     initialView === 'maps' ? 'maps' : initialView === 'news' ? 'news' : 'none'
@@ -733,16 +737,33 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   </div>
                 }
               >
-                <MapView
-                  layers={effectiveRadarLayers}
-                  flights={[]}
-                  riverGauges={riverGauges}
-                  selectedFlight={null}
-                  onSelectFlight={() => {}}
-                  radarOpacity={radarOpacity}
-                  cameras={cameras}
-                  onSwitchTo3D={onOpenAdvancedMap}
-                />
+                {show3DGlobe && radar3DSlot ? (
+                  <div className="relative w-full h-full">
+                    {radar3DSlot(() => setShow3DGlobe(false))}
+                    <button
+                      onClick={() => setShow3DGlobe(false)}
+                      className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-lg border text-xs font-bold shadow-lg cursor-pointer transition-opacity hover:opacity-90"
+                      style={{
+                        backgroundColor: 'var(--np-surface)',
+                        borderColor: 'var(--np-border)',
+                        color: 'var(--np-ink)',
+                      }}
+                    >
+                      ← 2D Radar
+                    </button>
+                  </div>
+                ) : (
+                  <MapView
+                    layers={effectiveRadarLayers}
+                    flights={[]}
+                    riverGauges={riverGauges}
+                    selectedFlight={null}
+                    onSelectFlight={() => {}}
+                    radarOpacity={radarOpacity}
+                    cameras={cameras}
+                    onSwitchTo3D={radar3DSlot ? () => setShow3DGlobe(true) : onOpenAdvancedMap}
+                  />
+                )}
               </Suspense>
               </div>
             </div>
@@ -1135,16 +1156,33 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   </div>
                 }
               >
-                <MapView
-                  layers={effectiveRadarLayers}
-                  flights={[]}
-                  riverGauges={riverGauges}
-                  selectedFlight={null}
-                  onSelectFlight={() => {}}
-                  radarOpacity={radarOpacity}
-                  cameras={cameras}
-                  onSwitchTo3D={onOpenAdvancedMap}
-                />
+                {show3DGlobe && radar3DSlot ? (
+                  <div className="relative w-full h-full">
+                    {radar3DSlot(() => setShow3DGlobe(false))}
+                    <button
+                      onClick={() => setShow3DGlobe(false)}
+                      className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-lg border text-xs font-bold shadow-lg cursor-pointer transition-opacity hover:opacity-90"
+                      style={{
+                        backgroundColor: 'var(--np-surface)',
+                        borderColor: 'var(--np-border)',
+                        color: 'var(--np-ink)',
+                      }}
+                    >
+                      ← 2D Radar
+                    </button>
+                  </div>
+                ) : (
+                  <MapView
+                    layers={effectiveRadarLayers}
+                    flights={[]}
+                    riverGauges={riverGauges}
+                    selectedFlight={null}
+                    onSelectFlight={() => {}}
+                    radarOpacity={radarOpacity}
+                    cameras={cameras}
+                    onSwitchTo3D={radar3DSlot ? () => setShow3DGlobe(true) : onOpenAdvancedMap}
+                  />
+                )}
               </Suspense>
             </div>
             {/* Mobile bottom drawer for 2D Radar Layers */}

@@ -537,6 +537,25 @@ export function App() {
             onClose={() => setIsLeftPanelOpen(false)}
           />
         }
+        radar3DSlot={() => (
+          <GodsEye3DView
+            layers={layers}
+            flights={flights}
+            riverGauges={riverGauges}
+            selectedFlight={selectedFlight}
+            onSelectFlight={handleSelectFlight}
+            radarOpacity={radarOpacity}
+            iss={iss}
+            vessels={vessels}
+            opticMode={opticMode}
+            selectedVessel={selectedVessel}
+            onSelectVessel={handleSelectVessel}
+            milFlights={milFlights}
+            cameras={cameras}
+            squallTrajectory={squallTrajectory}
+            earthquakes={earthquakes}
+          />
+        )}
       />
       <Suspense fallback={null}>
         {isRoadsModalOpen && (
