@@ -1136,45 +1136,19 @@ function buildHeroLandmarks() {
   // 2. Christ Church Anglican (1896, 295 Main St W) — Blender 5.2 GLB, aligned to real 29.4° grid
   placeHeroGLB('./models/christ-church.glb', -145, -102, -GRID_RAD, 1.0);
 
-  // 3. Knox Presbyterian (measured OSM: 44.2x32.9m, -150.9°) & 4. Trinity United (28.2x37.7m, -150.3°)
-  addChurch(-112, -219, -GRID_RAD, creamBrickMat, slateMat, 26);
-  addChurch(-198, -272, -GRID_RAD, redBrickMat, slateMat, 25);
+  // 3. Knox Presbyterian (measured OSM: 44.2x32.9m, NRCan 1m LiDAR eave=11.76m ridge=15.80m) — Blender 5.2 GLB
+  placeHeroGLB('./models/knox-presbyterian.glb', -112.1, -218.7, -GRID_RAD, 1.0);
+  // 4. Trinity United (measured OSM: 28.2x37.7m, NRCan 1m LiDAR eave=8.53m ridge=14.22m) — Blender 5.2 GLB
+  placeHeroGLB('./models/trinity-united.glb', -197.9, -272.1, -GRID_RAD, 1.0);
 
-  // 5. North Perth Municipal Office (measured OSM: 57.8x33.8m at 164.1,-221.6, -149.9°)
-  {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(52, 9.2, 26), creamBrickMat);
-    body.position.y = 4.6; body.castShadow = body.receiveShadow = true;
-    g.add(body);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(53.4, 1.2, 27.4), slateMat);
-    cap.position.y = 9.5; g.add(cap);
-    const awning = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.7, 5.2), slateMat);
-    awning.position.set(0, 4.2, 15.2); g.add(awning);
-    for (const fx of [-6, 0, 6]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 11.5, 8), stoneMat);
-      pole.position.set(fx, 5.75, 19.5); g.add(pole);
-      const flag = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 0.08), new THREE.MeshStandardMaterial({ color: fx === 0 ? 0xc83e3b : 0x2a6a4d }));
-      flag.position.set(fx + 1.2, 10.4, 19.5); g.add(flag);
-    }
-    g.position.set(164.1, getTerrainHeight(164.1, -221.6) - 0.1, -221.6); g.rotation.y = -GRID_RAD;
-    scene.add(g);
-  }
+  // 5. North Perth Municipal Office (measured OSM: 57.8x33.8m at 164.1,-221.6) — Blender 5.2 GLB
+  placeHeroGLB('./models/municipal-office.glb', 164.1, -221.6, -GRID_RAD, 1.0);
 
   // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — Blender 5.2 GLB, aligned to Wallace Ave N
   placeHeroGLB('./models/capitol-twin.glb', 28, -92, -GRID_RAD - Math.PI / 2, 1.0);
 
-  // 7. Listowel Park Amphitheatre (742, -182)
-  {
-    const g = new THREE.Group();
-    const stage = new THREE.Mesh(new THREE.CylinderGeometry(11, 11.5, 1.2, 24, 1, false, 0, Math.PI), stoneMat);
-    stage.position.y = 0.6; stage.receiveShadow = true; g.add(stage);
-    const shell = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 11, 8.2, 24, 1, true, 0, Math.PI), warmWoodMat);
-    shell.material.side = THREE.DoubleSide; shell.position.y = 4.6; shell.castShadow = true; g.add(shell);
-    const cap = new THREE.Mesh(new THREE.CircleGeometry(10.8, 24, 0, Math.PI), slateMat);
-    cap.rotation.x = -Math.PI / 2; cap.position.y = 8.7; g.add(cap);
-    g.position.set(742, getTerrainHeight(742, -182) - 0.1, -182); g.rotation.y = 2.1;
-    scene.add(g);
-  }
+  // 7. Listowel Park Amphitheatre (742, -182) — Blender 5.2 GLB
+  placeHeroGLB('./models/amphitheatre.glb', 742, -182, 2.1, 1.0);
 
   // 8. Heritage streetlamps + potted planters along Main St & Wallace Ave
   const postMat = new THREE.MeshStandardMaterial({ color: 0x1c2a24, metalness: 0.65, roughness: 0.38 });
@@ -1397,6 +1371,60 @@ function buildStreetDetails() {
       scene.add(cg);
       pCount++;
     }
+  }
+
+  // Real 3D Traffic Lights & Green Ontario Street-Name Signposts at Main St & Wallace Ave (29.4° grid!)
+  const sigPoleMat = new THREE.MeshStandardMaterial({ color: 0x262d2b, metalness: 0.72, roughness: 0.35 });
+  const sigBoxMat = new THREE.MeshStandardMaterial({ color: 0x1e2122, roughness: 0.6 });
+  const lightRed = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+  const lightAmb = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+  const lightGrn = new THREE.MeshBasicMaterial({ color: 0x34c759 });
+  const sigCorners = [
+    { u: -8.6, v: -8.6, rot: 0, st: 'MAIN ST W' },
+    { u: 8.6, v: -8.6, rot: -Math.PI / 2, st: 'WALLACE AVE N' },
+    { u: -8.6, v: 8.6, rot: Math.PI / 2, st: 'WALLACE AVE S' },
+    { u: 8.6, v: 8.6, rot: Math.PI, st: 'MAIN ST E' },
+  ];
+  for (const sc of sigCorners) {
+    const sx = sc.u * cu - sc.v * su;
+    const sz = sc.u * su + sc.v * cu;
+    const tg = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 6.8, 8), sigPoleMat);
+    pole.position.y = 3.4; pole.castShadow = true; tg.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 0.16), sigPoleMat);
+    arm.position.set(2.5, 6.5, 0); tg.add(arm);
+    // Signal head with glowing red / amber / green lenses
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.35, 0.42), sigBoxMat);
+    head.position.set(4.5, 5.85, 0); tg.add(head);
+    const rDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lightRed); rDot.position.set(4.5, 6.22, 0.22);
+    const aDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lightAmb); aDot.position.set(4.5, 5.85, 0.22);
+    const gDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lightGrn); gDot.position.set(4.5, 5.48, 0.22);
+    tg.add(rDot, aDot, gDot);
+    // Green Ontario street-name blade mounted on mast arm
+    const { tex: stTex, aspect: stAsp } = makeSignTexture(sc.st, '#006837', '#ffffff');
+    const blade = new THREE.Mesh(
+      new THREE.PlaneGeometry(Math.min(3.4, 0.56 * stAsp), 0.56),
+      new THREE.MeshBasicMaterial({ map: stTex, side: THREE.DoubleSide })
+    );
+    blade.position.set(2.2, 6.85, 0);
+    tg.add(blade);
+    tg.position.set(sx, getTerrainHeight(sx, sz) + 0.1, sz);
+    tg.rotation.y = -GRID_RAD + sc.rot;
+    scene.add(tg);
+  }
+
+  // Rooftop HVAC units on large commercial flat roofs for crisp aerial realism
+  const hvacMat = new THREE.MeshStandardMaterial({ color: 0xa4a9ad, metalness: 0.45, roughness: 0.55 });
+  for (const b of osmData.buildings) {
+    if (b.rs !== 'flat' || (b.h || 0) < 4) continue;
+    const cx = b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length;
+    const cz = b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length;
+    const span = Math.max(...b.pts.map(p => Math.hypot(p[0] - cx, p[1] - cz)));
+    if (span < 18) continue;
+    const u = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.35, 2.5), hvacMat);
+    u.position.set(cx, getTerrainHeight(cx, cz) + (b.h || 6) + 0.7, cz);
+    u.castShadow = true;
+    scene.add(u);
   }
 
   // REAL, ACCURATE Listowel signage automatically generated for EVERY named OSM business, bank, church, school & civic building!
@@ -2304,6 +2332,7 @@ function wireUI() {
   document.getElementById('btn-routes').addEventListener('click', () => { closePopovers(); renderRoutes(); document.getElementById('routes-modal').classList.remove('hidden'); });
   document.getElementById('btn-streetview').addEventListener('click', () => setMode('street'));
   document.getElementById('btn-loc-sv').addEventListener('click', () => setMode('street'));
+  document.getElementById('btn-loc-biz')?.addEventListener('click', openGoogleBusinessInfo);
   document.getElementById('btn-sv-world-load').addEventListener('click', () => {
     const key = document.getElementById('sv-world-key').value.trim();
     if (key) localStorage.setItem('GOOGLE_MAPS_API_KEY', key);
@@ -2665,6 +2694,52 @@ function applyPythiaLiveSync(data) {
   if (Array.isArray(data.cameras) && data.cameras.length) {
     liveCameras = data.cameras;
     document.getElementById('btn-pythia-cam')?.classList.remove('hidden');
+  }
+}
+
+async function openGoogleBusinessInfo() {
+  const modal = document.getElementById('biz-modal');
+  const title = document.getElementById('biz-modal-title');
+  const body = document.getElementById('biz-body');
+  const lm = nearestLandmark();
+  title.textContent = lm.name;
+  body.innerHTML = '<p>Loading live Google Places API (New) details…</p>';
+  modal.classList.remove('hidden');
+
+  const key = localStorage.getItem('GOOGLE_MAPS_API_KEY') || '';
+  if (!key) {
+    body.innerHTML =
+      `<p><strong>${lm.name}</strong></p>` +
+      `<p>${lm.desc}</p>` +
+      `<p class="modal-foot-note">To load live Google hours, rating, phone &amp; website right here, paste a Google Maps key (with <strong>Places API (New)</strong> enabled) inside the <strong>Street</strong> tab first — or open directly on <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lm.name + ' Listowel ON')}" target="_blank" rel="noopener">Google Maps ↗</a>.</p>`;
+    return;
+  }
+
+  try {
+    await loadGoogleMapsJS(key);
+    const { Place } = await google.maps.importLibrary('places');
+    const { places } = await Place.searchByText({
+      textQuery: `${lm.name} Listowel Ontario`,
+      fields: ['displayName', 'formattedAddress', 'rating', 'userRatingCount', 'nationalPhoneNumber', 'websiteURI', 'regularOpeningHours'],
+      maxResultCount: 1,
+    });
+    const p = places?.[0];
+    if (!p) {
+      body.innerHTML = `<p>No matching Google listing found for <strong>${lm.name}</strong>.</p>`;
+      return;
+    }
+    const hrs = p.regularOpeningHours?.weekdayDescriptions?.map(d => `<li>${d}</li>`).join('') || '';
+    body.innerHTML =
+      `<p><strong>${p.displayName || lm.name}</strong></p>` +
+      (p.formattedAddress ? `<p>${p.formattedAddress}</p>` : '') +
+      (p.rating ? `<p>Rating: <strong>${p.rating} ★</strong> (${p.userRatingCount || 0} reviews)</p>` : '') +
+      (p.nationalPhoneNumber ? `<p>Phone: ${p.nationalPhoneNumber}</p>` : '') +
+      (p.websiteURI ? `<p><a href="${p.websiteURI}" target="_blank" rel="noopener">Official website ↗</a></p>` : '') +
+      (hrs ? `<ul class="about-list">${hrs}</ul>` : '');
+  } catch (err) {
+    body.innerHTML =
+      `<p>Could not load live Places API (New) details (${err.message || 'check key & API enablement'}).</p>` +
+      `<p class="modal-foot-note"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lm.name + ' Listowel ON')}" target="_blank" rel="noopener">Open on Google Maps ↗</a></p>`;
   }
 }
 

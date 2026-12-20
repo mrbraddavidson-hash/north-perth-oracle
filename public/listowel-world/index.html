@@ -168,6 +168,23 @@
       <button id="btn-pythia-cam" class="mini-pill hidden" type="button">Cam</button>
     </div>
 
+    <!-- Google Business Info Modal (Places API New) -->
+    <div id="biz-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="biz-modal-title">
+      <div class="modal-card">
+        <div class="drawer-head">
+          <div>
+            <span class="drawer-kicker">GOOGLE PLACES API (NEW) · LIVE INFO</span>
+            <h3 id="biz-modal-title">Business Details</h3>
+          </div>
+          <button class="close-btn" data-close="biz-modal" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="biz-body" class="about-body">
+          <p class="modal-foot-note">Looking up live Google business info…</p>
+        </div>
+        <p class="modal-foot-note">Live data via Google Maps Platform Places API (New). Subject to <a href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Google Maps Platform Terms</a>.</p>
+      </div>
+    </div>
+
     <!-- Traffic Cam Modal -->
     <div id="cam-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cam-modal-title">
       <div class="modal-card">
@@ -226,6 +243,10 @@
         <button id="btn-loc-sv" class="sv-inline-btn" type="button">
           <span>Open Street View here</span>
           <span>↗</span>
+        </button>
+        <button id="btn-loc-biz" class="sv-inline-btn" type="button">
+          <span>Google business info</span>
+          <span>ⓘ</span>
         </button>
         <div class="telemetry">
           <span id="tel-amsl">382 m AMSL</span>
