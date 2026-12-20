@@ -61,10 +61,50 @@ const DEFAULT_LAYERS: ActiveLayers = {
   fires: false,
 };
 
+const LAYERS_STORAGE_KEY = 'np_map_layers_v1';
+const RADAR_OPACITY_STORAGE_KEY = 'np_radar_opacity_v1';
+const OPTIC_MODE_STORAGE_KEY = 'np_optic_mode_v1';
+
 const initialLayers = (): ActiveLayers => {
   const shared = SHARED_VIEW?.layers;
-  if (!shared) return DEFAULT_LAYERS;
-  return Object.fromEntries(Object.keys(DEFAULT_LAYERS).map((k) => [k, shared.includes(k as keyof ActiveLayers)])) as unknown as ActiveLayers;
+  if (shared) {
+    return Object.fromEntries(
+      Object.keys(DEFAULT_LAYERS).map((k) => [k, shared.includes(k as keyof ActiveLayers)])
+    ) as unknown as ActiveLayers;
+  }
+  try {
+    const raw = localStorage.getItem(LAYERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ActiveLayers>;
+      if (parsed && typeof parsed === 'object') {
+        const merged: ActiveLayers = { ...DEFAULT_LAYERS };
+        for (const k of Object.keys(DEFAULT_LAYERS) as (keyof ActiveLayers)[]) {
+          if (typeof parsed[k] === 'boolean') merged[k] = parsed[k] as boolean;
+        }
+        return merged;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_LAYERS;
+};
+
+const initialRadarOpacity = (): number => {
+  try {
+    const v = Number(localStorage.getItem(RADAR_OPACITY_STORAGE_KEY));
+    if (Number.isFinite(v) && v >= 0.1 && v <= 1) return v;
+  } catch {}
+  return 0.65;
+};
+
+const initialOpticMode = (): OpticMode => {
+  if (SHARED_VIEW?.optic) return SHARED_VIEW.optic;
+  try {
+    const v = localStorage.getItem(OPTIC_MODE_STORAGE_KEY);
+    if (v === 'normal' || v === 'flir' || v === 'nvg' || v === 'crt') return v;
+  } catch {}
+  return 'normal';
 };
 
 export function App() {
@@ -93,11 +133,30 @@ export function App() {
 
   const [layers, setLayers] = useState<ActiveLayers>(initialLayers);
 
-  const [radarOpacity, setRadarOpacity] = useState<number>(0.65);
+  const [radarOpacity, setRadarOpacity] = useState<number>(initialRadarOpacity);
   // Store selection by id and resolve against the latest feed so track-lock and details stay live
   const [selectedFlightId, setSelectedFlightId] = useState<string | null>(null);
   const [selectedVesselId, setSelectedVesselId] = useState<number | null>(null);
-  const [opticMode, setOpticMode] = useState<OpticMode>(SHARED_VIEW?.optic ?? 'normal');
+  const [opticMode, setOpticMode] = useState<OpticMode>(initialOpticMode);
+
+  // Persist user's selected layers, radar opacity, and view filter across refreshes
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAYERS_STORAGE_KEY, JSON.stringify(layers));
+    } catch {}
+  }, [layers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RADAR_OPACITY_STORAGE_KEY, String(radarOpacity));
+    } catch {}
+  }, [radarOpacity]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(OPTIC_MODE_STORAGE_KEY, opticMode);
+    } catch {}
+  }, [opticMode]);
 
   // Live Data states (empty initial state - strictly no simulated baseline)
   const [flights, setFlights] = useState<FlightData[]>([]);
