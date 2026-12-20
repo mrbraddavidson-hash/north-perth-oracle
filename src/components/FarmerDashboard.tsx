@@ -122,8 +122,13 @@ interface FarmerDashboardProps {
   cameras: TrafficCamera[];
   isRefreshing: boolean;
   onRefresh: () => void;
-  onOpenAdvancedMap: () => void;
   onOpenRoadsModal: () => void;
+  /** Unified Maps workspace (2D Leaflet, 3D Globe, Listowel 3D Town, Layers & Intel drawers). */
+  mapsSlot?: React.ReactNode;
+  /** Start directly on 'maps' when a shared #view= URL hash is opened. */
+  initialView?: 'dashboard' | 'news' | 'maps';
+  /** Notify parent when entering/leaving Maps so Town 3D live sync fires immediately. */
+  onMapsActiveChange?: (active: boolean) => void;
 }
 
 const SIMPLE_RADAR_LAYERS: ActiveLayers = {
@@ -203,11 +208,25 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   cameras,
   isRefreshing,
   onRefresh,
-  onOpenAdvancedMap,
   onOpenRoadsModal,
+  mapsSlot,
+  initialView = 'dashboard',
+  onMapsActiveChange,
 }) => {
   const [tab, setTab] = useState<FarmerTab>('today');
-  const [showNews, setShowNews] = useState<boolean>(false);
+  const [extraView, setExtraView] = useState<'none' | 'news' | 'maps'>(
+    initialView === 'maps' ? 'maps' : initialView === 'news' ? 'news' : 'none'
+  );
+  const showNews = extraView === 'news';
+  const showMaps = extraView === 'maps';
+  const setShowNews = (v: boolean) => setExtraView(v ? 'news' : 'none');
+  const onOpenAdvancedMap = () => {
+    setEditMode(false);
+    setExtraView('maps');
+  };
+  useEffect(() => {
+    onMapsActiveChange?.(showMaps);
+  }, [showMaps, onMapsActiveChange]);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
@@ -881,15 +900,15 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
         >
           {TABS.map(({ id, label, icon: Icon }) => {
-            const active = !showNews && tab === id;
+            const active = extraView === 'none' && tab === id;
             return (
               <button
                 key={id}
                 onClick={() => {
-                  setShowNews(false);
+                  setExtraView('none');
                   setTab(id);
                 }}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
                 style={
                   active
                     ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
@@ -904,9 +923,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           <button
             onClick={() => {
               setEditMode(false);
-              setShowNews(true);
+              setExtraView('news');
             }}
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
             style={
               showNews
                 ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
@@ -916,12 +935,30 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             <Newspaper className="w-4 h-4" />
             <span>News</span>
           </button>
+          {mapsSlot && (
+            <button
+              onClick={() => {
+                setEditMode(false);
+                setExtraView('maps');
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
+              style={
+                showMaps
+                  ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
+                  : { color: 'var(--np-muted)' }
+              }
+            >
+              <Globe className="w-4 h-4" />
+              <span>Maps</span>
+            </button>
+          )}
         </nav>
 
         {/* Right Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <LiveLocalClock />
 
+          {extraView === 'none' && !isFullBleedRadar && (
           <button
             onClick={() => setEditMode((v) => !v)}
             className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
@@ -935,6 +972,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             {editMode ? <Check className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
             <span>{editMode ? 'Done' : 'Arrange'}</span>
           </button>
+          )}
 
           <button
             onClick={onRefresh}
@@ -956,25 +994,11 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           >
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
-
-          <button
-            onClick={onOpenAdvancedMap}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
-            style={{
-              backgroundColor: 'var(--np-surface-2)',
-              borderColor: 'var(--np-border)',
-              color: 'var(--np-ink)',
-            }}
-            title="Open Advanced 3D Globe & Tactical Map"
-          >
-            <Globe className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-            <span className="hidden sm:inline">3D Map</span>
-          </button>
         </div>
       </header>
 
-      {/* Live Scrolling Ticker — Prices-only on Prices tab, Local feed elsewhere */}
-      {!showNews && tab === 'prices' ? (
+      {/* Live Scrolling Ticker — hidden in full-screen Maps view */}
+      {!showMaps && (!showNews && tab === 'prices' ? (
         <PricesLiveTicker
           usdCadRate={usdCadRate}
           retailFuel={retailFuel}
@@ -998,7 +1022,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             setTab('prices');
           }}
         />
-      )}
+      ))}
 
       {/* Customize Banner when Arrange Mode is active */}
       {editMode && (
@@ -1029,7 +1053,11 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
       )}
 
       {/* Main Content */}
-      {showNews ? (
+      {showMaps && mapsSlot ? (
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-16 md:pb-0">
+          {mapsSlot}
+        </div>
+      ) : showNews ? (
         <div className="flex-1 min-h-0 overflow-hidden pb-16 md:pb-0">
           <Suspense
             fallback={
@@ -1297,7 +1325,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       {/* Mobile Bottom Tab Bar (< md) */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t"
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-6' : 'grid-cols-5'} border-t`}
         style={{
           backgroundColor: 'var(--np-surface)',
           borderColor: 'var(--np-border)',
@@ -1305,18 +1333,18 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         }}
       >
         {TABS.map(({ id, label, icon: Icon }) => {
-          const active = !showNews && tab === id;
+          const active = extraView === 'none' && tab === id;
           return (
             <button
               key={id}
               onClick={() => {
-                setShowNews(false);
+                setExtraView('none');
                 setTab(id);
               }}
-              className="flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold cursor-pointer transition-colors"
+              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold cursor-pointer transition-colors"
               style={{ color: active ? 'var(--np-accent)' : 'var(--np-muted)' }}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-4 h-4" />
               <span>{label}</span>
             </button>
           );
@@ -1324,14 +1352,27 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         <button
           onClick={() => {
             setEditMode(false);
-            setShowNews(true);
+            setExtraView('news');
           }}
-          className="flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold cursor-pointer transition-colors"
+          className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold cursor-pointer transition-colors"
           style={{ color: showNews ? 'var(--np-accent)' : 'var(--np-muted)' }}
         >
-          <Newspaper className="w-5 h-5" />
+          <Newspaper className="w-4 h-4" />
           <span>News</span>
         </button>
+        {mapsSlot && (
+          <button
+            onClick={() => {
+              setEditMode(false);
+              setExtraView('maps');
+            }}
+            className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold cursor-pointer transition-colors"
+            style={{ color: showMaps ? 'var(--np-accent)' : 'var(--np-muted)' }}
+          >
+            <Globe className="w-4 h-4" />
+            <span>Maps</span>
+          </button>
+        )}
       </nav>
     </div>
   );
