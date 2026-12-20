@@ -72,9 +72,7 @@ export function App() {
   const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
-  const [viewDimension, setViewDimension] = useState<'2d' | '3d' | 'town'>(
-    SHARED_VIEW?.view === '2d' ? '2d' : '3d'
-  );
+  const [viewDimension] = useState<'town'>('town');
   const townIframeRef = React.useRef<HTMLIFrameElement | null>(null);
 
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
@@ -377,321 +375,73 @@ export function App() {
   };
 
   const mapsWorkspace = (
-    <div className="flex flex-col flex-1 min-h-0 w-full overflow-hidden bg-[#070a11] text-slate-100 select-none">
-      {/* Slim Unified Maps Toolbar (2D | 3D | Town + Layers + Tools + Intel) */}
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-950/95 border-b border-cyan-500/25 flex-shrink-0 overflow-x-auto">
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="flex items-center bg-black/80 rounded-lg border border-cyan-500/40 p-0.5 text-[11px] font-mono">
-            <button
-              onClick={() => setViewDimension('2d')}
-              className={`px-2.5 py-1 rounded font-bold cursor-pointer transition-colors ${
-                viewDimension === '2d'
-                  ? 'bg-cyan-500 text-black'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              2D Map
-            </button>
-            <button
-              onClick={() => setViewDimension('3d')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded font-bold cursor-pointer transition-colors ${
-                viewDimension === '3d'
-                  ? 'bg-cyan-500 text-black'
-                  : 'text-cyan-300 hover:text-white'
-              }`}
-            >
-              <Orbit className="w-3.5 h-3.5" />
-              <span>3D Globe</span>
-            </button>
-            <button
-              onClick={() => setViewDimension('town')}
-              className={`px-2.5 py-1 rounded font-bold cursor-pointer transition-colors ${
-                viewDimension === 'town'
-                  ? 'bg-emerald-500 text-black'
-                  : 'text-emerald-300 hover:text-white'
-              }`}
-            >
-              Listowel 3D Town
-            </button>
-          </div>
-
-          {viewDimension !== 'town' && (
-            <button
-              onClick={() => {
-                if (window.innerWidth < 1024) {
-                  setMobileDrawer((prev) => (prev === 'layers' ? 'none' : 'layers'));
-                } else {
-                  setIsLeftPanelOpen((prev) => !prev);
-                }
-              }}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono font-semibold cursor-pointer transition-colors ${
-                isLeftPanelOpen
-                  ? 'bg-cyan-500 border-cyan-400 text-black'
-                  : 'bg-slate-900 hover:bg-slate-800 border-cyan-500/40 text-cyan-300'
-              }`}
-              title="Toggle Map Layers"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>LAYERS</span>
-              <span className="opacity-80">{activeLayersCount}</span>
-            </button>
-          )}
+    <div
+      className="flex flex-col flex-1 min-h-0 w-full overflow-hidden select-none"
+      style={{ backgroundColor: 'var(--np-bg)', color: 'var(--np-ink)' }}
+    >
+      {/* Clean Themed Listowel 3D Town Strip (no 2D/3D switcher, no right info panel) */}
+      <div
+        className="flex items-center justify-between gap-2 px-4 py-2 border-b flex-shrink-0"
+        style={{
+          backgroundColor: 'var(--np-surface)',
+          borderColor: 'var(--np-border)',
+        }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-2 h-2 rounded-full flex-shrink-0"
+            style={{ backgroundColor: 'var(--np-accent)' }}
+          />
+          <span className="text-sm font-bold truncate" style={{ color: 'var(--np-ink)' }}>
+            Listowel 3D Town Explorer
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-shrink-0 font-mono text-[11px]">
+        <div className="flex items-center gap-2 flex-shrink-0 text-xs font-semibold">
           <button
             onClick={() => setIsAgriModalOpen(true)}
-            className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
+            style={{
+              backgroundColor: 'var(--np-surface-2)',
+              borderColor: 'var(--np-border)',
+              color: 'var(--np-ink)',
+            }}
             title="Delta-T Spraying Window & Grain Bids"
           >
-            <Sprout className="w-3.5 h-3.5" />
+            <Sprout className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
             <span>Agri</span>
           </button>
           <button
             onClick={() => setIsRoadsModalOpen(true)}
-            className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-950/90 hover:bg-amber-900 border border-amber-500/40 text-amber-300 cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
+            style={{
+              backgroundColor: 'var(--np-surface-2)',
+              borderColor: 'var(--np-border)',
+              color: 'var(--np-ink)',
+            }}
             title="Municipal road closures & restrictions"
           >
-            <Construction className="w-3.5 h-3.5" />
+            <Construction className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
             <span>Roads</span>
           </button>
-          <div className="hidden xl:block">
-            <SpaceWeatherBar aurora={aurora} iss={iss} onTrackIss={handleTrackIss} />
-          </div>
-          {viewDimension !== 'town' && (
-            <>
-              <button
-                onClick={handleRecenter}
-                title="Recenter Map on Listowel"
-                className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-cyan-400 border border-slate-800 cursor-pointer"
-              >
-                <Crosshair className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 1024) {
-                    setMobileDrawer((prev) => (prev === 'intel' ? 'none' : 'intel'));
-                  } else {
-                    setIsRightPanelOpen((prev) => !prev);
-                  }
-                }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border font-semibold cursor-pointer transition-colors ${
-                  isRightPanelOpen
-                    ? 'bg-cyan-950 border-cyan-400 text-cyan-200'
-                    : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200'
-                }`}
-                title="Toggle Telemetry & Intel Sidebar"
-              >
-                <MapIcon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">INTEL</span>
-              </button>
-            </>
-          )}
         </div>
       </div>
 
-      {/* Main Workspace */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* DESKTOP Left Layer Control (Collapsible for Full Map Clarity) */}
-        {isLeftPanelOpen && viewDimension !== 'town' && (
-          <div className="hidden lg:flex flex-shrink-0 animate-slide-right transition-all">
-            <LayerControlPanel
-              layers={layers}
-              onToggleLayer={handleToggleLayer}
-              radarOpacity={radarOpacity}
-              onChangeRadarOpacity={setRadarOpacity}
-              flightCount={flights.length}
-              vesselCount={vessels.length}
-              milFlightCount={milFlights.length}
-              camCount={cameras.length}
-              opticMode={opticMode}
-              onChangeOpticMode={setOpticMode}
-              onClose={() => setIsLeftPanelOpen(false)}
-            />
-          </div>
-        )}
-
-        {/* Central Tactical Viewport (3D God's Eye or 2D Map) */}
-        <main className="flex-1 relative h-full w-full overflow-hidden">
-          <Suspense
-            fallback={
-              <div className="flex h-full w-full items-center justify-center bg-[#070a11] font-mono text-xs text-cyan-400">
-                INITIALIZING VIEWPORT...
-              </div>
-            }
-          >
-            {viewDimension === 'town' ? (
-              <iframe
-                ref={townIframeRef}
-                key="listowel-town-3d"
-                onLoad={sendTownSync}
-                src={`/listowel-world/index.html?embedded=1${
-                  weather
-                    ? `&temp=${encodeURIComponent(String(weather.temperatureC))}&cond=${encodeURIComponent(weather.conditionLabel)}`
-                    : ''
-                }`}
-                title="Listowel 3D Town Explorer"
-                className="w-full h-full border-0 bg-[#0d1a16]"
-                allow="fullscreen"
-              />
-            ) : viewDimension === '3d' ? (
-              <GodsEye3DView
-                layers={layers}
-                flights={flights}
-                riverGauges={riverGauges}
-                selectedFlight={selectedFlight}
-                onSelectFlight={handleSelectFlight}
-                radarOpacity={radarOpacity}
-                iss={iss}
-                vessels={vessels}
-                opticMode={opticMode}
-                selectedVessel={selectedVessel}
-                onSelectVessel={handleSelectVessel}
-                milFlights={milFlights}
-                cameras={cameras}
-                squallTrajectory={squallTrajectory}
-                earthquakes={earthquakes}
-              />
-            ) : (
-              <MapView
-                layers={layers}
-                flights={flights}
-                riverGauges={riverGauges}
-                selectedFlight={selectedFlight}
-                onSelectFlight={handleSelectFlight}
-                radarOpacity={radarOpacity}
-                squallTrajectory={squallTrajectory}
-                iss={iss}
-                earthquakes={earthquakes}
-                onApplyPreset={handleApplyPreset}
-                vessels={vessels}
-                opticMode={opticMode}
-                onChangeOpticMode={setOpticMode}
-                selectedVessel={selectedVessel}
-                onSelectVessel={handleSelectVessel}
-                milFlights={milFlights}
-                cameras={cameras}
-                onSwitchTo3D={() => setViewDimension('3d')}
-              />
-            )}
-          </Suspense>
-
-          {/* Drought layer legend (both map views) */}
-          {layers.drought && (
-            <div className="absolute left-3 top-14 sm:top-28 z-10 pointer-events-none">
-              <DroughtLegend />
-            </div>
-          )}
-
-          {/* Quick Floating Weather Trigger (map views only; LAYERS moved to header, others removed) */}
-          {(viewDimension === '2d' || viewDimension === '3d') && (
-          <div className="absolute bottom-3 sm:bottom-auto sm:top-14 right-3 z-20 flex items-center justify-end gap-2 pointer-events-none">
-            {/* Right Buttons: Floating Weather & Sitrep Trigger */}
-            <div className="pointer-events-auto">
-              {/* Always shown below lg (desktop panel is hidden there); on desktop only when the panel is closed */}
-              <button
-                  onClick={() => {
-                    setRightPanelTab('weather');
-                    if (window.innerWidth < 1024) {
-                      setMobileDrawer('intel');
-                    } else {
-                      setIsRightPanelOpen(true);
-                    }
-                  }}
-                  className={`${isRightPanelOpen ? 'flex lg:hidden' : 'flex'} items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-cyan-500/50 text-slate-200 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer`}
-                  title="Open Live Weather & Telemetry Sidebar"
-                >
-                  <CloudSun className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-                  <span className="text-cyan-300 font-bold">{weather?.temperatureC ?? '--'}°C</span>
-                  <span className="text-slate-400 text-[11px] hidden sm:inline">{weather?.conditionLabel ?? 'Weather'}</span>
-                  <span className="hidden sm:inline text-[10px] text-cyan-400 font-bold">◀ INTEL</span>
-                </button>
-            </div>
-          </div>
-          )}
-        </main>
-
-        {/* DESKTOP Right Intel Panel (Collapsible for Full Map Clarity) */}
-        {isRightPanelOpen && viewDimension !== 'town' && (
-          <div className="hidden lg:flex flex-shrink-0 animate-slide-left transition-all">
-            <RightIntelPanel
-              weather={weather}
-              weatherLoading={!weatherChecked}
-              riverGauges={riverGauges}
-              flights={flights}
-              earthquakes={earthquakes}
-              selectedFlight={selectedFlight}
-              onSelectFlight={handleSelectFlight}
-              onOpenAgriModal={() => setIsAgriModalOpen(true)}
-              vessels={vessels}
-              selectedVessel={selectedVessel}
-              onSelectVessel={handleSelectVessel}
-              milFlights={milFlights}
-              onClose={() => setIsRightPanelOpen(false)}
-              activeTab={rightPanelTab}
-              onChangeTab={setRightPanelTab}
-              isDroughtLayerActive={Boolean(layers.drought)}
-              onToggleDroughtLayer={() => handleToggleLayer('drought')}
-            />
-          </div>
-        )}
-
-        {/* MOBILE Slide-out Drawer: Layers */}
-        {mobileDrawer === 'layers' && (
-          <div className="lg:hidden fixed inset-0 z-40 flex flex-col justify-end bg-black/60 backdrop-blur-xs">
-            <div className="absolute inset-0" onClick={() => setMobileDrawer('none')} />
-            <div className="relative z-50 w-full max-h-[80dvh] flex flex-col bg-slate-950 border-t border-cyan-500/40 shadow-2xl animate-slide-up rounded-t-xl overflow-hidden">
-              <div className="flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-0">
-                <LayerControlPanel
-                  layers={layers}
-                  onToggleLayer={handleToggleLayer}
-                  radarOpacity={radarOpacity}
-                  onChangeRadarOpacity={setRadarOpacity}
-                  flightCount={flights.length}
-                  vesselCount={vessels.length}
-                  milFlightCount={milFlights.length}
-              camCount={cameras.length}
-              opticMode={opticMode}
-              onChangeOpticMode={setOpticMode}
-                  onClose={() => setMobileDrawer('none')}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* MOBILE Slide-out Drawer: Intel & Airspace */}
-        {mobileDrawer === 'intel' && (
-          <div className="lg:hidden fixed inset-0 z-40 flex flex-col justify-end bg-black/60 backdrop-blur-xs">
-            <div className="absolute inset-0" onClick={() => setMobileDrawer('none')} />
-            <div className="relative z-50 w-full max-h-[82dvh] flex flex-col bg-slate-950 border-t border-amber-500/40 shadow-2xl animate-slide-up rounded-t-xl overflow-hidden">
-              <div className="flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-0">
-                <RightIntelPanel
-                  weather={weather}
-                  weatherLoading={!weatherChecked}
-                  riverGauges={riverGauges}
-                  flights={flights}
-                  earthquakes={earthquakes}
-                  selectedFlight={selectedFlight}
-                  onSelectFlight={handleSelectFlight}
-                  onOpenAgriModal={() => {
-                    setMobileDrawer('none');
-                    setIsAgriModalOpen(true);
-                  }}
-                  vessels={vessels}
-                  selectedVessel={selectedVessel}
-                  onSelectVessel={handleSelectVessel}
-                  milFlights={milFlights}
-                  onClose={() => setMobileDrawer('none')}
-                  activeTab={rightPanelTab}
-                  onChangeTab={setRightPanelTab}
-                  isDroughtLayerActive={Boolean(layers.drought)}
-                  onToggleDroughtLayer={() => handleToggleLayer('drought')}
-                />
-              </div>
-            </div>
-          </div>
-        )}
+      {/* Full-Viewport Listowel 3D Town */}
+      <div className="flex-1 min-h-0 relative overflow-hidden">
+        <iframe
+          ref={townIframeRef}
+          key="listowel-town-3d"
+          onLoad={sendTownSync}
+          src={`/listowel-world/index.html?embedded=1${
+            weather
+              ? `&temp=${encodeURIComponent(String(weather.temperatureC))}&cond=${encodeURIComponent(weather.conditionLabel)}`
+              : ''
+          }`}
+          title="Listowel 3D Town Explorer"
+          className="w-full h-full border-0 bg-[#0d1a16]"
+          allow="fullscreen"
+        />
       </div>
     </div>
   );

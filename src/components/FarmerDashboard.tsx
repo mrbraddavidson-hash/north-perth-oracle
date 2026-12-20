@@ -705,7 +705,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   className="font-semibold cursor-pointer hover:underline"
                   style={{ color: 'var(--np-accent)' }}
                 >
-                  Full 3D Map →
+                  Listowel 3D Town →
                 </button>
               </div>
             </div>
