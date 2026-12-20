@@ -54,7 +54,8 @@ import {
   NorthPerthGarbageZoneId,
   FuelBenchmark,
 } from '../services/local';
-import { getListowelDaylight, formatLocalClock, formatDuration } from '../services/sun';
+import { getListowelDaylight, formatDuration } from '../services/sun';
+import { SunArcWidget } from './VisualWidgets';
 import {
   ArenaKey,
   NORTH_PERTH_ARENAS,
@@ -236,7 +237,7 @@ export const DaylightCard: React.FC = () => {
   const info = getListowelDaylight(now);
 
   return (
-    <section className="np-card p-5 space-y-3">
+    <section className="np-card p-5 space-y-3 h-full">
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-base font-bold">
           <Sun className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
@@ -247,32 +248,7 @@ export const DaylightCard: React.FC = () => {
         </StatusPill>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5 text-center">
-        <div className="np-well p-3">
-          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--np-muted)' }}>
-            <Sunrise className="w-3.5 h-3.5" /> Sunrise
-          </div>
-          <div className="text-base font-bold mt-1">{formatLocalClock(info.sunrise)}</div>
-        </div>
-        <div className="np-well p-3">
-          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--np-muted)' }}>
-            <Sunset className="w-3.5 h-3.5" /> Sunset
-          </div>
-          <div className="text-base font-bold mt-1">{formatLocalClock(info.sunset)}</div>
-        </div>
-        <div className="np-well p-3">
-          <div className="inline-flex items-center gap-1 text-xs" style={{ color: 'var(--np-muted)' }}>
-            <Flame className="w-3.5 h-3.5" /> Burn Cutoff
-          </div>
-          <div className="text-base font-bold mt-1" style={{ color: 'var(--np-amber-ink)' }}>
-            {formatLocalClock(info.burnCutoff)}
-          </div>
-        </div>
-      </div>
-
-      <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
-        Total daylight today: {formatDuration(info.dayLengthMinutes)}. North Perth rural permits end 2 hours before sunset.
-      </p>
+      <SunArcWidget info={info} />
     </section>
   );
 };

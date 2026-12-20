@@ -94,6 +94,15 @@ import {
   UnifiedCropNewsCard,
   StatusPill,
 } from './LocalAppCards';
+import {
+  LiveLocalClock,
+  getWeatherHeroGradient,
+  SnowParticles,
+  WindCompass,
+  DeltaTGauge,
+  LocalLiveTicker,
+  TodayFreeSkateBanner,
+} from './VisualWidgets';
 
 const MapView = lazy(() => import('./Map').then((m) => ({ default: m.MapView })));
 
@@ -295,65 +304,77 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   // Render any of the 23 blocks on any of the 4 pages
   const renderBlock = (id: BlockId): React.ReactNode => {
     switch (id) {
-      case 'weather-hero':
+      case 'weather-hero': {
+        const heroStyle = getWeatherHeroGradient(weather);
         return (
-          <section className="np-card p-5 sm:p-6 space-y-5">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-              <div className="lg:col-span-5 space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--np-muted)' }}>
-                  <span>Listowel Weather Now</span>
-                  <button
-                    onClick={() => setTab('radar')}
-                    className="normal-case tracking-normal font-semibold cursor-pointer hover:underline"
-                    style={{ color: 'var(--np-accent)' }}
-                  >
-                    Live Radar →
-                  </button>
-                </div>
-                {weather ? (
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-5xl font-extrabold tracking-tight">
-                      {Math.round(weather.temperatureC)}°
-                    </span>
-                    <div>
-                      <div className="text-base font-bold">{weather.conditionLabel}</div>
-                      <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
-                        Wind {weather.windSpeedKmh} km/h
-                        {weather.windGustsKmh > weather.windSpeedKmh + 5 ? ` (gusts ${weather.windGustsKmh})` : ''}
-                        {' • '}Humidity {weather.humidityPercent}%
+          <section className="np-card overflow-hidden">
+            {/* Dynamic Atmospheric Weather Banner */}
+            <div
+              className="relative p-5 sm:p-6 text-white overflow-hidden"
+              style={{ background: heroStyle.gradient }}
+            >
+              {heroStyle.showSnow && <SnowParticles />}
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                <div className="lg:col-span-6 space-y-3">
+                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-white/75">
+                    <span>Listowel Weather Now</span>
+                    <button
+                      onClick={() => setTab('radar')}
+                      className="normal-case tracking-normal font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+                    >
+                      Live Radar →
+                    </button>
+                  </div>
+                  {weather ? (
+                    <div className="flex flex-wrap items-center gap-4">
+                      <div className="flex items-baseline gap-3">
+                        <span className="text-5xl sm:text-6xl font-extrabold tracking-tight drop-shadow-xs">
+                          {Math.round(weather.temperatureC)}°
+                        </span>
+                        <div>
+                          <div className="text-lg font-bold">{weather.conditionLabel}</div>
+                          <div className="text-xs text-white/80">
+                            Feels {Math.round(weather.apparentTempC)}° • Humidity {weather.humidityPercent}%
+                            {weather.windGustsKmh > weather.windSpeedKmh + 5 ? ` • Gusts ${weather.windGustsKmh} km/h` : ''}
+                          </div>
+                        </div>
                       </div>
+                      <WindCompass deg={weather.windDirectionDeg} speedKmh={weather.windSpeedKmh} />
                     </div>
-                  </div>
-                ) : (
-                  <p className="text-sm py-3" style={{ color: 'var(--np-muted)' }}>
-                    {weatherLoading ? 'Loading local weather…' : 'Weather feed unavailable right now.'}
-                  </p>
-                )}
-              </div>
+                  ) : (
+                    <p className="text-sm text-white/80 py-3">
+                      {weatherLoading ? 'Loading local weather…' : 'Weather feed unavailable right now.'}
+                    </p>
+                  )}
+                </div>
 
-              <div className="lg:col-span-7 grid grid-cols-3 gap-2.5">
-                {weather?.dailyForecast?.slice(0, 3).map((d, idx) => (
-                  <div key={d.date} className="np-well p-3 space-y-1">
-                    <div className="text-xs font-bold">
-                      {idx === 0
-                        ? 'Today'
-                        : new Date(`${d.date}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short' })}
+                {/* 3-Day Glass Forecast Pills */}
+                <div className="lg:col-span-6 grid grid-cols-3 gap-2.5">
+                  {weather?.dailyForecast?.slice(0, 3).map((d, idx) => (
+                    <div
+                      key={d.date}
+                      className="rounded-xl p-3 space-y-1 bg-white/10 backdrop-blur-xs border border-white/15"
+                    >
+                      <div className="text-xs font-bold text-white/85">
+                        {idx === 0
+                          ? 'Today'
+                          : new Date(`${d.date}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short' })}
+                      </div>
+                      <div className="text-lg font-extrabold text-white">
+                        {Math.round(d.tempMaxC)}°{' '}
+                        <span className="text-sm font-medium text-white/65">
+                          / {Math.round(d.tempMinC)}°
+                        </span>
+                      </div>
+                      <div className="text-xs truncate text-white/75">{d.conditionLabel}</div>
                     </div>
-                    <div className="text-lg font-extrabold">
-                      {Math.round(d.tempMaxC)}°{' '}
-                      <span className="text-sm font-medium" style={{ color: 'var(--np-muted)' }}>
-                        / {Math.round(d.tempMinC)}°
-                      </span>
-                    </div>
-                    <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>
-                      {d.conditionLabel}
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t" style={{ borderColor: 'var(--np-border)' }}>
+            {/* Live Local Town Status Bar */}
+            <div className="p-4 sm:px-6" style={{ backgroundColor: 'var(--np-surface)' }}>
               <HomeStatusChips
                 onJumpToLocal={() => setTab('local')}
                 onJumpToSkating={() => {
@@ -370,46 +391,45 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             </div>
           </section>
         );
+      }
 
       case 'spraying':
         return (
           <section className="np-card p-5 space-y-3 h-full">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-bold">
-                <Wind className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-                <span>Spraying Conditions</span>
-              </h2>
-              {sprayInfo && (
-                <StatusPill tone={plainSprayHeadline(sprayInfo.status).tone}>
-                  Delta-T {sprayInfo.deltaTCelsius}°C
-                </StatusPill>
-              )}
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1.5 flex-1">
+                <h2 className="flex items-center gap-2 text-base font-bold">
+                  <Wind className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+                  <span>Spraying Conditions</span>
+                </h2>
+                {sprayInfo ? (
+                  (() => {
+                    const h = plainSprayHeadline(sprayInfo.status);
+                    return (
+                      <div className="flex items-center gap-2 pt-1">
+                        {h.tone === 'good' ? (
+                          <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
+                        ) : h.tone === 'warn' ? (
+                          <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-amber-ink)' }} />
+                        ) : (
+                          <XCircle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-danger-ink)' }} />
+                        )}
+                        <span className="text-lg font-bold">{h.title}</span>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                    {weatherLoading ? 'Checking spray conditions…' : 'Weather needed for spray check.'}
+                  </p>
+                )}
+              </div>
+              {sprayInfo && <DeltaTGauge deltaT={sprayInfo.deltaTCelsius} />}
             </div>
 
-            {sprayInfo ? (
-              (() => {
-                const h = plainSprayHeadline(sprayInfo.status);
-                return (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      {h.tone === 'good' ? (
-                        <CheckCircle2 className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
-                      ) : h.tone === 'warn' ? (
-                        <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-amber-ink)' }} />
-                      ) : (
-                        <XCircle className="w-5 h-5 flex-shrink-0" style={{ color: 'var(--np-danger-ink)' }} />
-                      )}
-                      <span className="text-lg font-bold">{h.title}</span>
-                    </div>
-                    <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
-                      {sprayInfo.recommendation}
-                    </p>
-                  </div>
-                );
-              })()
-            ) : (
-              <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                {weatherLoading ? 'Checking spray conditions…' : 'Weather needed for spray check.'}
+            {sprayInfo && (
+              <p className="text-sm leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                {sprayInfo.recommendation}
               </p>
             )}
 
@@ -489,13 +509,18 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               <span>Soil &amp; Rain (Listowel)</span>
             </h3>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="np-well p-3">
+              <div className="np-well p-3 space-y-1">
                 <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Soil (Seed Depth 6cm)</div>
-                <div className="text-xl font-extrabold mt-0.5">{soil ? `${soil.soilTemp6cm}°C` : '—'}</div>
+                <div className="text-xl font-extrabold">{soil ? `${soil.soilTemp6cm}°C` : '—'}</div>
+                {soil && (
+                  <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+                    Surface {soil.soilTemp0cm}°C • 18cm {soil.soilTemp18cm}°C
+                  </div>
+                )}
               </div>
-              <div className="np-well p-3">
+              <div className="np-well p-3 space-y-1.5">
                 <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Topsoil Moisture</div>
-                <div className="text-xl font-extrabold mt-0.5">
+                <div className="text-xl font-extrabold">
                   {soil ? describeMoisture(soil.soilMoisture1to3cm).label : '—'}
                   {soil && (
                     <span className="text-xs font-medium ml-1" style={{ color: 'var(--np-muted)' }}>
@@ -503,18 +528,43 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                     </span>
                   )}
                 </div>
+                {soil && (
+                  <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-border)' }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{
+                        width: `${Math.min(100, soil.soilMoisture1to3cm * 2)}%`,
+                        background: 'linear-gradient(90deg, #10b981, #0ea5e9)',
+                      }}
+                    />
+                  </div>
+                )}
               </div>
-              <div className="np-well p-3">
+              <div className="np-well p-3 space-y-1">
                 <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Rain (Last 7 Days)</div>
-                <div className="text-xl font-extrabold mt-0.5">
-                  {rainfall ? `${rainfall.past7Mm} mm` : '—'}
-                </div>
+                <div className="text-xl font-extrabold">{rainfall ? `${rainfall.past7Mm} mm` : '—'}</div>
+                {rainfall && (
+                  <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+                    Next 7d: ~{rainfall.next7Mm} mm
+                  </div>
+                )}
               </div>
-              <div className="np-well p-3">
+              <div className="np-well p-3 space-y-1.5">
                 <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Season CHU</div>
-                <div className="text-xl font-extrabold mt-0.5">
+                <div className="text-xl font-extrabold">
                   {chuData ? chuData.accumulatedChu.toLocaleString() : '—'}
                 </div>
+                {chuData && (
+                  <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-border)' }}>
+                    <div
+                      className="h-full rounded-full transition-all duration-700"
+                      style={{
+                        width: `${Math.min(100, chuData.percentMaturity)}%`,
+                        background: 'linear-gradient(90deg, #1d5c3a, #f59e0b)',
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -837,6 +887,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
         {/* Right Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <LiveLocalClock />
+
           <button
             onClick={() => setEditMode((v) => !v)}
             className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
@@ -887,6 +939,21 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </button>
         </div>
       </header>
+
+      {/* Live Scrolling North Perth Local Ticker */}
+      <LocalLiveTicker
+        weather={weather}
+        onJumpToSkating={() => {
+          const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
+            layout.tabs[t].includes('skating')
+          ) ?? 'local';
+          setTab(targetTab);
+          setTimeout(() => {
+            document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 80);
+        }}
+        onJumpToPrices={() => setTab('prices')}
+      />
 
       {/* Customize Banner when Arrange Mode is active */}
       {editMode && (
@@ -992,8 +1059,23 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               </div>
             )}
 
+            {/* Today's Free Sponsored Public Skating Highlight Banner */}
+            {tab === 'today' && (
+              <TodayFreeSkateBanner
+                onJumpToSkating={() => {
+                  const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
+                    layout.tabs[t].includes('skating')
+                  ) ?? 'local';
+                  setTab(targetTab);
+                  setTimeout(() => {
+                    document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 80);
+                }}
+              />
+            )}
+
             {/* Dynamic Repositionable 2-Column Block Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            <div key={tab} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch np-animate-in">
               {tabBlocks.map((blockId, idx) => {
                 const span = layout.spans[blockId] ?? 'full';
                 const meta = BLOCK_BY_ID[blockId];

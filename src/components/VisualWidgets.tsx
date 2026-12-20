@@ -1,0 +1,347 @@
+import React, { useEffect, useState } from 'react';
+import { Flame, Sunrise, Sunset, Calendar } from 'lucide-react';
+import { DaylightInfo, formatLocalClock, formatDuration } from '../services/sun';
+import { WeatherTelemetry } from '../services/types';
+import { PUBLIC_SKATING_SCHEDULE_2026_27, todayTorontoIso } from '../services/skating';
+
+// 1. Live North Perth Clock + Pulsing LIVE Beacon
+export const LiveLocalClock: React.FC = () => {
+  const [clock, setClock] = useState('');
+  useEffect(() => {
+    const tick = () =>
+      setClock(
+        new Date().toLocaleTimeString('en-CA', {
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit',
+          timeZone: 'America/Toronto',
+        })
+      );
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <span
+      className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
+      style={{
+        backgroundColor: 'var(--np-accent-soft)',
+        borderColor: 'var(--np-accent-border)',
+        color: 'var(--np-accent-ink)',
+      }}
+    >
+      <span className="relative flex h-2 w-2">
+        <span
+          className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+          style={{ backgroundColor: 'var(--np-accent)' }}
+        />
+        <span
+          className="relative inline-flex rounded-full h-2 w-2"
+          style={{ backgroundColor: 'var(--np-accent)' }}
+        />
+      </span>
+      <span>LIVE</span>
+      <span className="opacity-60">•</span>
+      <span>{clock}</span>
+    </span>
+  );
+};
+
+// 2. Dynamic Atmospheric Hero Backdrop (reacts to live weather + time of day)
+export function getWeatherHeroGradient(weather: WeatherTelemetry | null): {
+  gradient: string;
+  showSnow: boolean;
+} {
+  if (!weather) {
+    return {
+      gradient: 'linear-gradient(135deg, #1b4332 0%, #2d6a4f 52%, #1e3a5f 100%)',
+      showSnow: false,
+    };
+  }
+  const label = weather.conditionLabel.toLowerCase();
+  const isSnow = /snow|flurr|sleet|ice|blizzard/.test(label);
+  const isRain = /rain|shower|drizzle|storm|thunder/.test(label);
+  const isClear = /clear|sun|fair/.test(label);
+
+  if (!weather.isDay) {
+    return {
+      gradient: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #1d3557 100%)',
+      showSnow: isSnow,
+    };
+  }
+  if (isSnow) {
+    return {
+      gradient: 'linear-gradient(135deg, #1e3a5f 0%, #2c5282 55%, #3b6e8c 100%)',
+      showSnow: true,
+    };
+  }
+  if (isRain) {
+    return {
+      gradient: 'linear-gradient(135deg, #1e293b 0%, #334155 55%, #1e40af 100%)',
+      showSnow: false,
+    };
+  }
+  if (isClear) {
+    return {
+      gradient: 'linear-gradient(135deg, #14532d 0%, #1d6f42 50%, #0369a1 100%)',
+      showSnow: false,
+    };
+  }
+  // Overcast / Cloudy daytime — crisp Ontario sky slate-to-pine
+  return {
+    gradient: 'linear-gradient(135deg, #1d4d3a 0%, #2b5876 55%, #4e4376 100%)',
+    showSnow: false,
+  };
+}
+
+const FLAKES = Array.from({ length: 18 }, (_, i) => ({
+  left: `${(i * 5.7 + 2) % 98}%`,
+  size: 3 + (i % 4),
+  duration: `${5 + (i % 5) * 1.4}s`,
+  delay: `${-(i * 0.7)}s`,
+}));
+
+export const SnowParticles: React.FC = () => (
+  <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+    {FLAKES.map((f, i) => (
+      <span
+        key={i}
+        className="np-snowflake"
+        style={{
+          left: f.left,
+          width: `${f.size}px`,
+          height: `${f.size}px`,
+          animationDuration: f.duration,
+          animationDelay: f.delay,
+        }}
+      />
+    ))}
+  </div>
+);
+
+// 3. Rotating Live Wind Compass Rose SVG
+export const WindCompass: React.FC<{ deg: number; speedKmh: number }> = ({ deg, speedKmh }) => {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const cardinal = dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+  return (
+    <div className="flex items-center gap-2.5 bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl px-3 py-2">
+      <svg viewBox="0 0 48 48" className="w-10 h-10 flex-shrink-0" aria-label={`Wind from ${cardinal}`}>
+        <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1.5" />
+        <text x="24" y="9" textAnchor="middle" fill="rgba(255,255,255,0.75)" fontSize="6" fontWeight="700">N</text>
+        <text x="24" y="43" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="6" fontWeight="600">S</text>
+        <text x="41" y="26" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="6" fontWeight="600">E</text>
+        <text x="7" y="26" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="6" fontWeight="600">W</text>
+        <g transform={`rotate(${deg} 24 24)`} style={{ transition: 'transform 0.6s ease' }}>
+          <polygon points="24,11 28,26 24,23 20,26" fill="#fde047" />
+          <circle cx="24" cy="24" r="2.5" fill="#ffffff" />
+        </g>
+      </svg>
+      <div className="text-left leading-tight">
+        <div className="text-[11px] text-white/75 font-medium">Wind {cardinal}</div>
+        <div className="text-sm font-extrabold text-white">{speedKmh} km/h</div>
+      </div>
+    </div>
+  );
+};
+
+// 4. Visual Spray Delta-T Arc Gauge (0°C to 12°C, sweet spot 2–8°C)
+export const DeltaTGauge: React.FC<{ deltaT: number }> = ({ deltaT }) => {
+  const clamped = Math.max(0, Math.min(12, deltaT));
+  const pct = clamped / 12;
+  const angle = -90 + pct * 180; // -90deg (left) to +90deg (right)
+  const inSweetSpot = deltaT >= 2 && deltaT <= 8;
+
+  return (
+    <div className="flex flex-col items-center">
+      <svg viewBox="0 0 120 70" className="w-28 h-16" aria-label={`Delta-T ${deltaT}°C`}>
+        {/* Track background */}
+        <path d="M 12 60 A 48 48 0 0 1 108 60" fill="none" stroke="var(--np-border)" strokeWidth="9" strokeLinecap="round" />
+        {/* Sweet spot 2–8°C (16.6% to 66.6% along arc) */}
+        <path d="M 18.4 36 A 48 48 0 0 1 84 18.4" fill="none" stroke="var(--np-accent)" strokeWidth="9" strokeLinecap="round" opacity="0.85" />
+        {/* Needle */}
+        <g transform={`rotate(${angle} 60 60)`} style={{ transition: 'transform 0.5s cubic-bezier(0.22,1,0.36,1)' }}>
+          <line x1="60" y1="60" x2="60" y2="18" stroke="var(--np-ink)" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="60" cy="60" r="4.5" fill={inSweetSpot ? 'var(--np-accent)' : 'var(--np-amber-ink)'} />
+        </g>
+        <text x="10" y="69" fontSize="8" fill="var(--np-muted)">0°</text>
+        <text x="53" y="10" fontSize="8" fill="var(--np-accent-ink)" fontWeight="700">2–8°</text>
+        <text x="100" y="69" fontSize="8" fill="var(--np-muted)">12°</text>
+      </svg>
+      <span className="text-[11px] font-bold -mt-1" style={{ color: inSweetSpot ? 'var(--np-accent-ink)' : 'var(--np-amber-ink)' }}>
+        ΔT {deltaT}°C
+      </span>
+    </div>
+  );
+};
+
+// 5. Visual Sun-Arc Daylight Tracker
+export const SunArcWidget: React.FC<{ info: DaylightInfo }> = ({ info }) => {
+  const now = Date.now();
+  const start = info.sunrise.getTime();
+  const end = info.sunset.getTime();
+  const progress = Math.max(0, Math.min(1, (now - start) / Math.max(1, end - start)));
+
+  // Quadratic bezier point along M 16 66 Q 110 2 204 66
+  const t = progress;
+  const x = (1 - t) * (1 - t) * 16 + 2 * (1 - t) * t * 110 + t * t * 204;
+  const y = (1 - t) * (1 - t) * 66 + 2 * (1 - t) * t * 2 + t * t * 66;
+
+  return (
+    <div className="space-y-3">
+      <div className="relative flex justify-center">
+        <svg viewBox="0 0 220 78" className="w-full max-w-[260px] h-20 overflow-visible">
+          <defs>
+            <linearGradient id="npSunArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#f59e0b" />
+              <stop offset="50%" stopColor="#fbbf24" />
+              <stop offset="100%" stopColor="#ea580c" />
+            </linearGradient>
+          </defs>
+          {/* Horizon */}
+          <line x1="8" y1="66" x2="212" y2="66" stroke="var(--np-border)" strokeWidth="1.5" strokeDasharray="3 3" />
+          {/* Arc track */}
+          <path d="M 16 66 Q 110 2 204 66" fill="none" stroke="url(#npSunArcGrad)" strokeWidth="3" opacity="0.45" />
+          {/* Glowing Sun dot */}
+          {info.isDaylight && (
+            <g>
+              <circle cx={x} cy={y} r="10" fill="#fbbf24" opacity="0.25" />
+              <circle cx={x} cy={y} r="5.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="1.5" />
+            </g>
+          )}
+        </svg>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="np-well p-2.5">
+          <div className="inline-flex items-center gap-1 text-[11px]" style={{ color: 'var(--np-muted)' }}>
+            <Sunrise className="w-3.5 h-3.5" /> Sunrise
+          </div>
+          <div className="text-sm sm:text-base font-bold mt-0.5">{formatLocalClock(info.sunrise)}</div>
+        </div>
+        <div className="np-well p-2.5">
+          <div className="inline-flex items-center gap-1 text-[11px]" style={{ color: 'var(--np-muted)' }}>
+            <Sunset className="w-3.5 h-3.5" /> Sunset
+          </div>
+          <div className="text-sm sm:text-base font-bold mt-0.5">{formatLocalClock(info.sunset)}</div>
+        </div>
+        <div className="np-well p-2.5">
+          <div className="inline-flex items-center gap-1 text-[11px]" style={{ color: 'var(--np-muted)' }}>
+            <Flame className="w-3.5 h-3.5" /> Burn Cutoff
+          </div>
+          <div className="text-sm sm:text-base font-bold mt-0.5" style={{ color: 'var(--np-amber-ink)' }}>
+            {formatLocalClock(info.burnCutoff)}
+          </div>
+        </div>
+      </div>
+
+      <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+        Daylight today: <strong>{formatDuration(info.dayLengthMinutes)}</strong> • Rural burn permits end 2h before sunset.
+      </p>
+    </div>
+  );
+};
+
+// 6. Live Scrolling Local Ticker Strip (Weather, Today's Free Skate, Fuel, Town Status)
+export const LocalLiveTicker: React.FC<{
+  weather: WeatherTelemetry | null;
+  onJumpToSkating: () => void;
+  onJumpToPrices: () => void;
+}> = ({ weather, onJumpToSkating, onJumpToPrices }) => {
+  const todayIso = todayTorontoIso();
+  const todaySkate = PUBLIC_SKATING_SCHEDULE_2026_27.find((r) => r.date === todayIso);
+  const freeArenas: string[] = [];
+  if (todaySkate) {
+    if (todaySkate.listowel && todaySkate.listowel !== 'NO_SKATING') freeArenas.push(`Listowel (${todaySkate.listowel})`);
+    if (todaySkate.wallace && todaySkate.wallace !== 'NO_SKATING') freeArenas.push(`Wallace (${todaySkate.wallace})`);
+    if (todaySkate.monkton && todaySkate.monkton !== 'NO_SKATING') freeArenas.push(`Monkton (${todaySkate.monkton})`);
+  }
+
+  const items = [
+    weather ? `LISTOWEL NOW: ${Math.round(weather.temperatureC)}°C ${weather.conditionLabel} • Wind ${weather.windSpeedKmh} km/h` : 'NORTH PERTH LIVE LOCAL FEED',
+    freeArenas.length > 0
+      ? `FREE PUBLIC SKATING TODAY (12:00–1:20 PM): ${freeArenas.join(' • ')}`
+      : 'PUBLIC SKATING: Check 2026/27 schedule for upcoming FREE sponsored skates',
+    'ELMA LANDFILL: 7080 Road 166, Atwood • Tue–Fri 8:30–1:00 • Sat 8:30–2:00',
+    'NORTH PERTH FARM TOY SHOW & SALE: Sat Jan 2 at Listowel Ag Hall (10 AM–3 PM)',
+    'BRUSSELS LIVESTOCK & ONTARIO PUMP PRICES: Live updates under Prices',
+  ];
+
+  return (
+    <div
+      className="border-b overflow-hidden py-1.5 text-xs font-semibold flex-shrink-0 select-none"
+      style={{
+        backgroundColor: 'var(--np-accent)',
+        borderColor: 'var(--np-accent-hover)',
+        color: '#ffffff',
+      }}
+    >
+      <div className="np-ticker-track">
+        {[0, 1].map((dup) => (
+          <div key={dup} className="flex items-center gap-8 pr-8 whitespace-nowrap">
+            {items.map((text, idx) => (
+              <button
+                key={`${dup}-${idx}`}
+                onClick={idx === 1 ? onJumpToSkating : idx === 4 ? onJumpToPrices : undefined}
+                className="inline-flex items-center gap-2 hover:underline cursor-pointer"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
+                <span>{text}</span>
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// 7. Highlight Banner if TODAY has Free Sponsored Public Skating
+export const TodayFreeSkateBanner: React.FC<{ onJumpToSkating: () => void }> = ({ onJumpToSkating }) => {
+  const todayIso = todayTorontoIso();
+  const row = PUBLIC_SKATING_SCHEDULE_2026_27.find((r) => r.date === todayIso);
+  if (!row) return null;
+
+  const spots: string[] = [];
+  if (row.listowel && row.listowel !== 'NO_SKATING') spots.push(`Listowel (${row.listowel})`);
+  if (row.wallace && row.wallace !== 'NO_SKATING') spots.push(`Wallace (${row.wallace})`);
+  if (row.monkton && row.monkton !== 'NO_SKATING') spots.push(`Monkton (${row.monkton})`);
+  if (spots.length === 0) return null;
+
+  return (
+    <button
+      onClick={onJumpToSkating}
+      className="w-full text-left p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 cursor-pointer transition-transform hover:-translate-y-0.5"
+      style={{
+        background: 'linear-gradient(135deg, var(--np-accent-soft) 0%, var(--np-sky-soft) 100%)',
+        borderColor: 'var(--np-accent-border)',
+      }}
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <div
+          className="flex items-center justify-center w-10 h-10 rounded-xl flex-shrink-0"
+          style={{ backgroundColor: 'var(--np-accent)', color: '#ffffff' }}
+        >
+          <Calendar className="w-5 h-5" />
+        </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span
+              className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider"
+              style={{ backgroundColor: 'var(--np-accent)', color: '#ffffff' }}
+            >
+              FREE TODAY • 12:00–1:20 PM
+            </span>
+            <span className="text-sm font-extrabold">Free Sponsored Public Skating</span>
+          </div>
+          <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--np-muted)' }}>
+            {spots.join('  •  ')}
+          </p>
+        </div>
+      </div>
+      <span className="text-xs font-bold whitespace-nowrap" style={{ color: 'var(--np-accent-ink)' }}>
+        View Schedule →
+      </span>
+    </button>
+  );
+};

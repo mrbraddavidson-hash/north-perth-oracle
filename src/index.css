@@ -323,12 +323,97 @@ body {
   background-color: var(--np-surface);
   border: 1px solid var(--np-border);
   border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(24, 24, 27, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.np-card:hover {
+  box-shadow: 0 8px 24px rgba(24, 24, 27, 0.08);
+}
+
+.np-app.np-dark .np-card {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+}
+
+.np-app.np-dark .np-card:hover {
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
 }
 
 .np-well {
   background-color: var(--np-surface-2);
   border: 1px solid var(--np-border);
   border-radius: 12px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+@keyframes np-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.np-animate-in {
+  animation: np-fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes np-snow-fall {
+  0% {
+    transform: translateY(-12px) translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(210px) translateX(18px);
+    opacity: 0;
+  }
+}
+
+.np-snowflake {
+  position: absolute;
+  top: -10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  animation-name: np-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes np-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.np-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: np-marquee 34s linear infinite;
+}
+
+.np-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-snowflake,
+  .np-ticker-track,
+  .np-animate-in {
+    animation: none !important;
+  }
 }
 
 .np-app ::-webkit-scrollbar-track {
