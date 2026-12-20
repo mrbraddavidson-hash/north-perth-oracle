@@ -404,24 +404,28 @@ function buildSkyAndClouds() {
 function makeSignTexture(label, bgHex = '#1c3a30', textHex = '#f5eed8') {
   const text = (label || '').trim();
   const c = document.createElement('canvas');
-  c.width = 1024; c.height = 160;
+  // Wide high-res canvas sized dynamically to the measured text so NOTHING ever truncates or squishes!
+  const measureCtx = c.getContext('2d');
+  const fontSize = 84;
+  measureCtx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+  const textW = Math.ceil(measureCtx.measureText(text).width);
+  c.width = Math.max(512, Math.min(2048, textW + 140));
+  c.height = 160;
   const ctx = c.getContext('2d');
 
   ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, c.width, c.height);
-  ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
   ctx.lineWidth = 8;
   ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
 
-  // Pure clean text auto-fitted with generous padding — zero logos, zero clipping!
-  const maxTextW = c.width - 96;
-  let fontSize = 86;
+  let fitSize = fontSize;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  while (fontSize > 28) {
-    ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
-    if (ctx.measureText(text).width <= maxTextW) break;
-    fontSize -= 2;
+  while (fitSize > 24) {
+    ctx.font = `bold ${fitSize}px Inter, Arial, sans-serif`;
+    if (ctx.measureText(text).width <= c.width - 96) break;
+    fitSize -= 2;
   }
   ctx.fillStyle = textHex;
   ctx.fillText(text, c.width / 2, c.height / 2 + 2);
@@ -429,7 +433,7 @@ function makeSignTexture(label, bgHex = '#1c3a30', textHex = '#f5eed8') {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  return tex;
+  return { tex, aspect: c.width / c.height };
 }
 
 function updateEnvironmentReflection() {
@@ -1422,12 +1426,29 @@ function buildStreetDetails() {
   };
 
   const placedSignKeys = new Set();
+  const findNearestStreetPoint = (sx, sz) => {
+    let bestD = Infinity, bestX = sx, bestZ = sz + 1;
+    for (const r of osmData.roads) {
+      if (!['primary', 'secondary', 'tertiary', 'residential'].includes(r.t)) continue;
+      for (let i = 0; i < r.pts.length - 1; i++) {
+        const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
+        const dx = x2 - x1, dz = z2 - z1;
+        const lenSq = dx * dx + dz * dz;
+        const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((sx - x1) * dx + (sz - z1) * dz) / lenSq)) : 0;
+        const cx = x1 + t * dx, cz = z1 + t * dz;
+        const d = Math.hypot(cx - sx, cz - sz);
+        if (d < bestD) { bestD = d; bestX = cx; bestZ = cz; }
+      }
+    }
+    return { x: bestX, z: bestZ };
+  };
+
   const addRealSign = (label, sx, sy, sz, cat = '') => {
     const k = label.toLowerCase();
     if (!label || placedSignKeys.has(k)) return;
     placedSignKeys.add(k);
     const [bg, fg] = pickBrandColors(label, cat);
-    const tex = makeSignTexture(label.toUpperCase(), bg, fg);
+    const { tex, aspect } = makeSignTexture(label.toUpperCase(), bg, fg);
     const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide });
     const gy = getTerrainHeight(sx, sz);
     // Sit cleanly above actual NRCan 1m LiDAR ridge height so signs never clip into roofs
@@ -1439,14 +1460,17 @@ function buildStreetDetails() {
         roofTop = Math.max(roofTop, (b.hr || b.h || 7) + 1.6);
       }
     }
-    const width = Math.max(12.5, Math.min(26.0, label.length * 0.96 + 4.5));
-    const height = 3.4;
+    const height = 3.2;
+    const width = Math.min(34.0, height * aspect);
+    // Aim the front face straight toward the nearest real OSM street!
+    const st = findNearestStreetPoint(sx, sz);
+    const faceStreetYaw = Math.atan2(st.x - sx, st.z - sz);
     const sm = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
     sm.position.set(sx, gy + roofTop + 1.8, sz);
-    sm.rotation.y = -GRID_RAD;
+    sm.rotation.y = faceStreetYaw;
     scene.add(sm);
     const smBack = sm.clone();
-    smBack.rotation.y = -GRID_RAD + Math.PI;
+    smBack.rotation.y = faceStreetYaw + Math.PI;
     scene.add(smBack);
     // Steel rooftop support post grounding every billboard cleanly to the roof
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.2, 6), ironMat);
