@@ -958,7 +958,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <LiveLocalClock />
 
-          {extraView === 'none' && !isFullBleedRadar && (
+          {extraView === 'none' && (
           <button
             onClick={() => setEditMode((v) => !v)}
             className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"

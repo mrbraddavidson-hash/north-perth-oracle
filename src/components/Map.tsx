@@ -146,8 +146,11 @@ export const MapView: React.FC<MapProps> = ({
     const map = L.map(mapContainerRef.current, {
       center: NORTH_PERTH_COORDS,
       zoom: 11,
-      minZoom: 8,
+      minZoom: 4,
       maxZoom: 18,
+      dragging: true,
+      touchZoom: true,
+      scrollWheelZoom: true,
       zoomControl: false,
       attributionControl: false,
     });
