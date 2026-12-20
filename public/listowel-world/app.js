@@ -529,6 +529,29 @@ async function init() {
   aerialMeta = await aerialRes.json();
   const coreMeta = await coreMetaRes.json();
   demData = await demRes.json();
+  // Gently smooth raw 1m LiDAR DTM (2-pass 3x3 kernel) to preserve the real river valley & hills
+  // while eliminating jagged micro-spikes, ditch notches, and shadow acne!
+  if (demData?.heights?.length) {
+    const { gridW: gw, gridH: gh } = demData;
+    let cur = demData.heights.slice();
+    for (let pass = 0; pass < 2; pass++) {
+      const next = cur.slice();
+      for (let z = 1; z < gh - 1; z++) {
+        for (let x = 1; x < gw - 1; x++) {
+          let sum = 0;
+          for (let dz = -1; dz <= 1; dz++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const w = (dx === 0 && dz === 0) ? 4 : (dx === 0 || dz === 0) ? 2 : 1;
+              sum += cur[(z + dz) * gw + (x + dx)] * w;
+            }
+          }
+          next[z * gw + x] = sum / 16.0;
+        }
+      }
+      cur = next;
+    }
+    demData.heights = cur;
+  }
   aerialTex.colorSpace = THREE.SRGBColorSpace;
   aerialTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   coreTex.colorSpace = THREE.SRGBColorSpace;
@@ -609,9 +632,9 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
   aerialMat = new THREE.MeshStandardMaterial({
     map: aerialTex,
     bumpMap: makeMicroGrainBump(),
-    bumpScale: 0.22,
+    bumpScale: 0.035,
     color: 0xffffff,
-    roughness: 0.96,
+    roughness: 0.98,
     metalness: 0.0,
   });
   const aerialGeo = new THREE.PlaneGeometry(aw, ah, demData.gridW - 1, demData.gridH - 1);
@@ -631,19 +654,19 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
     coreOrthoMat = new THREE.MeshStandardMaterial({
       map: coreTex,
       bumpMap: makeMicroGrainBump(),
-      bumpScale: 0.14,
+      bumpScale: 0.025,
       color: 0xffffff,
-      roughness: 0.96,
+      roughness: 0.98,
       metalness: 0.0,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-    const coreGeo = new THREE.PlaneGeometry(cw, ch, 96, 48);
+    const coreGeo = new THREE.PlaneGeometry(cw, ch, 128, 64);
     displaceTerrainGeometry(coreGeo, cxC, czC);
     const corePlane = new THREE.Mesh(coreGeo, coreOrthoMat);
     corePlane.rotation.x = -Math.PI / 2;
-    corePlane.position.set(cxC, 0.03, czC);
+    corePlane.position.set(cxC, 0.075, czC);
     corePlane.receiveShadow = true;
     scene.add(corePlane);
   }
