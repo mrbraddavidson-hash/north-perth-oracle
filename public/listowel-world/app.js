@@ -106,6 +106,7 @@ let roadMat, sidewalkMat;
 let playerGroup, playerParts, bikeGroup, carGroup, dogGroup, dogParts;
 let npcList = [], trafficList = [], birdList = [], treeGroups = [];
 let precipDrops = [];
+let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [];
 let audioCtx = null, audioGain = null;
 let miniCtx, bigCtx, precipCtx;
 let frameCount = 0, lastFpsTime = performance.now();
@@ -557,6 +558,17 @@ async function init() {
     document.getElementById('hud').classList.remove('hidden');
     setMode('walk');
   }
+
+  // Live Pythia telemetry bridge (River #02FE003, OpenSky ADS-B planes, Wind/Clouds, Ontario 511 Roads & Cams)
+  livePlaneGroup = new THREE.Group();
+  scene.add(livePlaneGroup);
+  document.getElementById('btn-pythia-cam')?.addEventListener('click', openPythiaCamModal);
+  window.addEventListener('message', (e) => {
+    if (e.data?.type === 'PYTHIA_LIVE_SYNC') applyPythiaLiveSync(e.data);
+  });
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'TOWN_READY' }, '*');
+  }
   requestAnimationFrame(animate);
 }
 
@@ -633,7 +645,7 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
   snowPlane.receiveShadow = true;
   scene.add(snowPlane);
 
-  // Shimmering Middle Maitland River
+  // Shimmering Middle Maitland River (tracked in waterMeshes so Pythia Gauge #02FE003 drives real-time height!)
   waterTex = makeWaterRippleTexture();
   waterMat = new THREE.MeshStandardMaterial({
     map: waterTex,
@@ -648,10 +660,12 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
     const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), waterMat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.y = 0.08;
+    waterMeshes.push(mesh);
     scene.add(mesh);
   }
   for (const w of osmData.waterways) {
-    addRibbon(w.pts, w.t === 'river' ? 14 : 4.5, 0.09, waterMat, true);
+    const m = addRibbon(w.pts, w.t === 'river' ? 14 : 4.5, 0.09, waterMat, true);
+    if (m) waterMeshes.push(m);
   }
 
   // Crisp low-profile asphalt roads on major & residential corridors (polygonOffset hugs LiDAR cleanly!)
@@ -901,6 +915,7 @@ function addRibbon(pts, width, y, mat, isWater) {
   const mesh = new THREE.Mesh(geom, mat);
   mesh.receiveShadow = !isWater;
   scene.add(mesh);
+  return mesh;
 }
 
 /* ---------------- Bespoke Hero Landmarks ---------------- */
@@ -2336,7 +2351,136 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 
+function makeLiveAircraftMesh() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fa, metalness: 0.45, roughness: 0.25 });
+  const wingMat = new THREE.MeshStandardMaterial({ color: 0xd8e1ea, metalness: 0.5, roughness: 0.3 });
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 0.9, 16, 10), bodyMat);
+  fus.rotation.x = Math.PI / 2;
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(20, 0.35, 3.6), wingMat);
+  wing.position.set(0, 0.1, 1.0);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.28, 2.0), wingMat);
+  tail.position.set(0, 0.5, 6.8);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.6, 2.6), new THREE.MeshStandardMaterial({ color: 0x2c6e8f }));
+  fin.position.set(0, 2.0, 6.8);
+  const navRed = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  navRed.position.set(-10, 0.2, 1.0);
+  const navGrn = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 6), new THREE.MeshBasicMaterial({ color: 0x34c759 }));
+  navGrn.position.set(10, 0.2, 1.0);
+  g.add(fus, wing, tail, fin, navRed, navGrn);
+  return g;
+}
+
+function applyPythiaLiveSync(data) {
+  const strip = document.getElementById('pythia-strip');
+  if (strip) strip.classList.remove('hidden');
+
+  // #2 Live Middle Maitland River Gauge (#02FE003) -> physically shift water height!
+  if (data.river && typeof data.river.waterLevelMeters === 'number') {
+    const lvl = data.river.waterLevelMeters;
+    // Normal Listowel baseline ~0.95m; rising flood stage visibly lifts river toward bridges
+    liveRiverOffset = Math.max(-0.28, Math.min(1.8, (lvl - 0.95) * 0.75));
+    for (const wm of waterMeshes) {
+      wm.position.y = (wm.isMesh && wm.geometry.type === 'ShapeGeometry' ? 0.08 : 0.0) + liveRiverOffset;
+    }
+    const rEl = document.getElementById('pythia-river');
+    if (rEl) rEl.textContent = `River ${lvl.toFixed(2)}m (${data.river.trend.toLowerCase()})`;
+  }
+
+  // #3 Live OpenSky ADS-B aircraft overhead!
+  if (Array.isArray(data.flights) && livePlaneGroup) {
+    while (livePlaneGroup.children.length) livePlaneGroup.remove(livePlaneGroup.children[0]);
+    for (const f of data.flights.slice(0, 10)) {
+      const loc = latLngToLocal(f.latitude, f.longitude);
+      // Keep distant flights visible near the Listowel sky ring
+      const d = Math.hypot(loc.x, loc.z);
+      const scaleDist = d > 1900 ? 1900 / d : 1;
+      const px = loc.x * scaleDist;
+      const pz = loc.z * scaleDist;
+      const alt = Math.max(150, Math.min(580, (f.altitudeMeters || 3000) * 0.055 + 140));
+      const m = makeLiveAircraftMesh();
+      m.position.set(px, alt, pz);
+      m.rotation.y = -((f.trackHeading || 0) * Math.PI) / 180;
+      livePlaneGroup.add(m);
+    }
+    const pEl = document.getElementById('pythia-planes');
+    if (pEl) pEl.textContent = `${data.flights.length} plane${data.flights.length === 1 ? '' : 's'} overhead`;
+  }
+
+  // #4 Live wind sway, GLSL FBM cloud cover & weather mood
+  if (data.weather) {
+    const w = data.weather;
+    liveWindSpeed = Math.max(2, Math.min(65, w.windSpeedKmh || 6));
+    liveWindRad = ((w.windDirectionDeg || 0) * Math.PI) / 180;
+    if (skyMat?.uniforms?.cloudAmount && typeof w.cloudCoverPercent === 'number') {
+      skyMat.uniforms.cloudAmount.value = 0.18 + (w.cloudCoverPercent / 100) * 0.72;
+    }
+    const wEl = document.getElementById('pythia-wind');
+    if (wEl) wEl.textContent = `Wind ${Math.round(w.windSpeedKmh || 0)} km/h`;
+  }
+
+  // #5 Ontario 511 road surface condition (physically change asphalt sheen/tint) & live cam button
+  if (data.roadCondition && roadMat) {
+    const txt = (data.roadCondition.conditions || []).join(', ') || 'Reported';
+    const lo = txt.toLowerCase();
+    if (lo.includes('snow') || lo.includes('ice')) {
+      roadMat.color.setHex(0xcbd6df);
+      roadMat.roughness = lo.includes('ice') ? 0.18 : 0.78;
+      roadMat.metalness = lo.includes('ice') ? 0.45 : 0.05;
+    } else if (lo.includes('wet') || lo.includes('damp') || lo.includes('slush')) {
+      roadMat.color.setHex(0xb8c0c6);
+      roadMat.roughness = 0.25;
+      roadMat.metalness = 0.35;
+    } else {
+      roadMat.color.setHex(0xffffff);
+      roadMat.roughness = 0.88;
+      roadMat.metalness = 0.0;
+    }
+    const rdEl = document.getElementById('pythia-road');
+    if (rdEl) rdEl.textContent = `${data.roadCondition.road}: ${txt.slice(0, 26)}`;
+  }
+
+  if (Array.isArray(data.cameras) && data.cameras.length) {
+    liveCameras = data.cameras;
+    document.getElementById('btn-pythia-cam')?.classList.remove('hidden');
+  }
+}
+
+function openPythiaCamModal() {
+  if (!liveCameras.length) return;
+  const img = document.getElementById('cam-modal-img');
+  const title = document.getElementById('cam-modal-title');
+  const tabs = document.getElementById('cam-modal-tabs');
+  const show = (c) => {
+    title.textContent = `${c.highway ? c.highway + ' · ' : ''}${c.name}`;
+    img.src = c.imageUrl;
+  };
+  tabs.innerHTML = '';
+  liveCameras.forEach((c, idx) => {
+    const b = document.createElement('button');
+    b.className = 'filter-chip' + (idx === 0 ? ' active' : '');
+    b.type = 'button';
+    b.textContent = c.name.slice(0, 22);
+    b.addEventListener('click', () => {
+      tabs.querySelectorAll('.filter-chip').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      show(c);
+    });
+    tabs.appendChild(b);
+  });
+  show(liveCameras[0]);
+  document.getElementById('cam-modal').classList.remove('hidden');
+}
+
 function updateAmbientLife(now, dt) {
+  // Gentle live wind sway on alpha-cutout leafy trees driven by Pythia Open-Meteo wind speed!
+  const swayAmp = Math.min(0.065, 0.008 + liveWindSpeed * 0.0008);
+  const tSec = now * 0.0014;
+  for (let i = 0; i < treeGroups.length; i += 2) {
+    const tg = treeGroups[i];
+    tg.rotation.z = Math.sin(tSec + i * 0.7) * swayAmp * Math.cos(liveWindRad);
+    tg.rotation.x = Math.cos(tSec * 0.8 + i * 0.5) * swayAmp * 0.6;
+  }
   for (const n of npcList) {
     n.t += dt * (n.rt.speed / 120) * n.dir;
     if (n.t > 1) { n.t = 1; n.dir = -1; } if (n.t < 0) { n.t = 0; n.dir = 1; }

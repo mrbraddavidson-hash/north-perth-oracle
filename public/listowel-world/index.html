@@ -155,6 +155,34 @@
       <button id="btn-radio-toggle" class="mini-pill" type="button">On</button>
     </div>
 
+    <!-- Live Pythia Telemetry Strip (River gauge, overhead planes, wind, Hwy 23/86 surface & cams) -->
+    <div id="pythia-strip" class="glass-panel pythia-strip hidden" aria-live="polite">
+      <div class="pythia-dot"></div>
+      <span id="pythia-river">River —</span>
+      <span class="sep">·</span>
+      <span id="pythia-planes">0 planes</span>
+      <span class="sep">·</span>
+      <span id="pythia-wind">Wind —</span>
+      <span class="sep">·</span>
+      <span id="pythia-road">Roads —</span>
+      <button id="btn-pythia-cam" class="mini-pill hidden" type="button">Cam</button>
+    </div>
+
+    <!-- Traffic Cam Modal -->
+    <div id="cam-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cam-modal-title">
+      <div class="modal-card">
+        <div class="drawer-head">
+          <div>
+            <span class="drawer-kicker">ONTARIO 511 · LIVE TRAFFIC CAM</span>
+            <h3 id="cam-modal-title">Highway 23 / 86</h3>
+          </div>
+          <button class="close-btn" data-close="cam-modal" type="button" aria-label="Close">✕</button>
+        </div>
+        <img id="cam-modal-img" class="cam-img" alt="Ontario 511 live traffic camera snapshot" />
+        <div class="filter-row" id="cam-modal-tabs"></div>
+      </div>
+    </div>
+
     <!-- Right edge: Compass + Mini-map -->
     <div class="right-rail">
       <div class="glass-panel compass" id="compass" title="Click to face North">
