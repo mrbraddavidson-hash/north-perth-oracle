@@ -298,6 +298,84 @@ export const LocalLiveTicker: React.FC<{
   );
 };
 
+// 6b. Prices-only live scrolling ticker (shown exclusively on the Prices tab)
+export const PricesLiveTicker: React.FC<{
+  usdCadRate: number | null;
+  retailFuel: OntarioRetailFuelReport | null;
+  commodities: CommodityFuture[];
+}> = ({ usdCadRate, retailFuel, commodities }) => {
+  const reg = retailFuel?.fuels.find((f) => f.key === 'regular');
+  const diesel = retailFuel?.fuels.find((f) => f.key === 'diesel');
+
+  const items: { label: string; value: string; delta?: string; up?: boolean; down?: boolean }[] = [];
+
+  for (const c of commodities) {
+    const pct = Number.isFinite(c.changePercent) ? c.changePercent : 0;
+    const sign = pct > 0 ? '+' : '';
+    const shortName = c.name.replace(/\s*\(CBOT\)|\s*\(CME\)|\s*\(NYMEX\)/gi, '');
+    items.push({
+      label: c.contract ? `${shortName} (${c.contract})` : shortName,
+      value: `$${c.price.toFixed(2)} ${c.unit.replace('$/', '/')}`,
+      delta: `${sign}${pct.toFixed(2)}%`,
+      up: pct > 0,
+      down: pct < 0,
+    });
+  }
+
+  if (usdCadRate !== null) {
+    items.push({ label: 'USD/CAD', value: usdCadRate.toFixed(4) });
+  }
+  if (reg) {
+    items.push({ label: 'LONDON GAS', value: `${reg.londonCentsPerL.toFixed(1)}¢/L` });
+  }
+  if (diesel) {
+    items.push({ label: 'LONDON DIESEL', value: `${diesel.londonCentsPerL.toFixed(1)}¢/L` });
+  }
+
+  if (items.length === 0) {
+    items.push({ label: 'MARKETS', value: 'Loading live CBOT & Ontario prices…' });
+  }
+
+  return (
+    <div
+      className="border-b overflow-hidden py-1.5 text-xs font-mono font-semibold flex-shrink-0 select-none"
+      style={{
+        backgroundColor: '#0f172a',
+        borderColor: '#334155',
+        color: '#f8fafc',
+      }}
+      aria-label="Live commodity and fuel prices ticker"
+    >
+      <div className="np-ticker-track">
+        {[0, 1].map((dup) => (
+          <div key={dup} className="flex items-center gap-7 pr-7 whitespace-nowrap">
+            {items.map((item, idx) => (
+              <span key={`${dup}-${idx}`} className="inline-flex items-center gap-2">
+                <span className="text-amber-400 tracking-wide">{item.label}</span>
+                <span className="text-white font-bold">{item.value}</span>
+                {item.delta && (
+                  <span
+                    className={
+                      item.up
+                        ? 'text-emerald-400'
+                        : item.down
+                        ? 'text-rose-400'
+                        : 'text-slate-400'
+                    }
+                  >
+                    {item.delta}
+                  </span>
+                )}
+                <span className="text-slate-600 pl-3">|</span>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // 7. Highlight Banner if TODAY has Free Sponsored Public Skating
 export const TodayFreeSkateBanner: React.FC<{ onJumpToSkating: () => void }> = ({ onJumpToSkating }) => {
   const todayIso = todayTorontoIso();

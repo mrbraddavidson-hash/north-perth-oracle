@@ -104,6 +104,7 @@ import {
   WindCompass,
   DeltaTGauge,
   LocalLiveTicker,
+  PricesLiveTicker,
   TodayFreeSkateBanner,
   LocalTabHero,
   PricesTabHero,
@@ -972,24 +973,32 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       </header>
 
-      {/* Live Scrolling North Perth Local Ticker */}
-      <LocalLiveTicker
-        weather={weather}
-        onJumpToSkating={() => {
-          const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
-            layout.tabs[t].includes('skating')
-          ) ?? 'local';
-          setShowNews(false);
-          setTab(targetTab);
-          setTimeout(() => {
-            document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 80);
-        }}
-        onJumpToPrices={() => {
-          setShowNews(false);
-          setTab('prices');
-        }}
-      />
+      {/* Live Scrolling Ticker — Prices-only on Prices tab, Local feed elsewhere */}
+      {!showNews && tab === 'prices' ? (
+        <PricesLiveTicker
+          usdCadRate={usdCadRate}
+          retailFuel={retailFuel}
+          commodities={commodities}
+        />
+      ) : (
+        <LocalLiveTicker
+          weather={weather}
+          onJumpToSkating={() => {
+            const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
+              layout.tabs[t].includes('skating')
+            ) ?? 'local';
+            setShowNews(false);
+            setTab(targetTab);
+            setTimeout(() => {
+              document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+          }}
+          onJumpToPrices={() => {
+            setShowNews(false);
+            setTab('prices');
+          }}
+        />
+      )}
 
       {/* Customize Banner when Arrange Mode is active */}
       {editMode && (
