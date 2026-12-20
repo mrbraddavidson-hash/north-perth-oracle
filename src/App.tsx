@@ -7,6 +7,7 @@ import { FarmerDashboard } from './components/FarmerDashboard';
 
 const MapView = lazy(() => import('./components/Map').then((m) => ({ default: m.MapView })));
 const GodsEye3DView = lazy(() => import('./components/GodsEye3DView').then((m) => ({ default: m.GodsEye3DView })));
+const NewsPortalView = lazy(() => import('./components/NewsPortalView').then((m) => ({ default: m.NewsPortalView })));
 const AgriFuelModal = lazy(() => import('./components/AgriFuelModal').then((m) => ({ default: m.AgriFuelModal })));
 const MunicipalRoadsModal = lazy(() => import('./components/MunicipalRoadsModal').then((m) => ({ default: m.MunicipalRoadsModal })));
 import {
@@ -72,7 +73,7 @@ export function App() {
   const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
-  const [viewDimension, setViewDimension] = useState<'2d' | '3d' | 'town'>(SHARED_VIEW?.view ?? '3d');
+  const [viewDimension, setViewDimension] = useState<'2d' | '3d' | 'town' | 'news'>(SHARED_VIEW?.view ?? '3d');
   const townIframeRef = React.useRef<HTMLIFrameElement | null>(null);
 
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
@@ -486,7 +487,9 @@ export function App() {
               </div>
             }
           >
-            {viewDimension === 'town' ? (
+            {viewDimension === 'news' ? (
+              <NewsPortalView />
+            ) : viewDimension === 'town' ? (
               <iframe
                 ref={townIframeRef}
                 key="listowel-town-3d"

@@ -208,7 +208,7 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
         </div>
         <div className="flex items-center gap-1.5">
           <span className="text-[9px] font-mono text-cyan-400 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/30">
-            PYTHIA
+            ORACLE
           </span>
           {onClose && (
             <button

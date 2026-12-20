@@ -43,8 +43,8 @@ interface HeaderHUDProps {
   onToggleRightPanel?: (tab?: RightPanelTab) => void;
   rightPanelTab?: RightPanelTab;
   onCollapseAllPanels?: () => void;
-  viewDimension?: '2d' | '3d' | 'town';
-  onToggleViewDimension?: (dim: '2d' | '3d' | 'town') => void;
+  viewDimension?: '2d' | '3d' | 'town' | 'news';
+  onToggleViewDimension?: (dim: '2d' | '3d' | 'town' | 'news') => void;
   aurora?: AuroraData | null;
   iss?: IssTelemetry | null;
   onTrackIss?: () => void;
@@ -168,7 +168,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
           <div className="flex items-center gap-1.5 md:gap-2">
             <h1 className="font-tactical text-xs sm:text-sm md:text-base font-bold tracking-wider text-slate-100 truncate">
               <span className="text-emerald-400">NORTH PERTH</span>
-              <span className="hidden sm:inline text-slate-300"> // AGRI-OPERATIONS</span>
+              <span className="hidden sm:inline text-slate-300"> // ORACLE</span>
             </h1>
             <span className="flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8px] sm:text-[9px] font-mono tracking-widest bg-emerald-950/80 text-emerald-400 border border-emerald-500/40">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
@@ -297,6 +297,17 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               title="Walkable 3D Listowel (LiDAR roofs, Ontario LIO ortho, Blender GLBs)"
             >
               TOWN
+            </button>
+            <button
+              onClick={() => onToggleViewDimension('news')}
+              className={`px-2 py-0.5 rounded font-bold cursor-pointer transition-colors ${
+                viewDimension === 'news'
+                  ? 'bg-amber-400 text-black shadow-[0_0_8px_#fbbf24]'
+                  : 'text-amber-300 hover:text-white hover:bg-slate-900'
+              }`}
+              title="North Perth & Listowel Live News Portal"
+            >
+              NEWS
             </button>
           </div>
         )}

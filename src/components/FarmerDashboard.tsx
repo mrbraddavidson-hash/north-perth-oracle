@@ -860,7 +860,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </div>
           <div className="min-w-0">
             <h1 className="text-base sm:text-lg font-extrabold tracking-tight truncate leading-tight">
-              North Perth
+              North Perth Oracle
             </h1>
             <p className="text-xs truncate leading-tight" style={{ color: 'var(--np-muted)' }}>
               Listowel • Atwood • Monkton
