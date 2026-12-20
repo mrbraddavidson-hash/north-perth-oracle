@@ -589,7 +589,7 @@ async function init() {
   precipCtx = precipCanvas.getContext('2d');
 
   wireUI();
-  // Sync with North Perth Pythia live weather when embedded inside Pythia's Town tab!
+  // Sync with North Perth Oracle live weather when embedded inside Oracle's Town tab!
   const qp = new URLSearchParams(window.location.search);
   const qTemp = qp.get('temp');
   const qCond = (qp.get('cond') || '').toLowerCase();
@@ -617,12 +617,12 @@ async function init() {
     setMode('walk');
   }
 
-  // Live Pythia telemetry bridge (River #02FE003, OpenSky ADS-B planes, Wind/Clouds, Ontario 511 Roads & Cams)
+  // Live Oracle telemetry bridge (River #02FE003, OpenSky ADS-B planes, Wind/Clouds, Ontario 511 Roads & Cams)
   livePlaneGroup = new THREE.Group();
   scene.add(livePlaneGroup);
-  document.getElementById('btn-pythia-cam')?.addEventListener('click', openPythiaCamModal);
+  document.getElementById('btn-oracle-cam')?.addEventListener('click', openOracleCamModal);
   window.addEventListener('message', (e) => {
-    if (e.data?.type === 'PYTHIA_LIVE_SYNC') applyPythiaLiveSync(e.data);
+    if (e.data?.type === 'ORACLE_LIVE_SYNC') applyOracleLiveSync(e.data);
   });
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'TOWN_READY' }, '*');
@@ -703,7 +703,7 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
   snowPlane.receiveShadow = true;
   scene.add(snowPlane);
 
-  // Shimmering Middle Maitland River (tracked in waterMeshes so Pythia Gauge #02FE003 drives real-time height!)
+  // Shimmering Middle Maitland River (tracked in waterMeshes so Oracle Gauge #02FE003 drives real-time height!)
   waterTex = makeWaterRippleTexture();
   waterMat = new THREE.MeshStandardMaterial({
     map: waterTex,
@@ -2062,7 +2062,7 @@ function loadGoogleMapsJS(apiKey) {
 async function activateFullStreetView() {
   const setup = document.getElementById('sv-world-setup');
   const keyInput = document.getElementById('sv-world-key');
-  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__PYTHIA_MAPS_KEY || '';
+  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__ORACLE_MAPS_KEY || '';
   if (!keyInput.value && savedKey) keyInput.value = savedKey;
   if (!savedKey) {
     setup.classList.remove('hidden');
@@ -2411,7 +2411,7 @@ function openStreetViewModal() {
     `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${heading}`;
 
   const keyInput = document.getElementById('sv-api-key');
-  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__PYTHIA_MAPS_KEY || '';
+  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__ORACLE_MAPS_KEY || '';
   if (!keyInput.value && savedKey) keyInput.value = savedKey;
 
   const iframe = document.getElementById('sv-iframe');
@@ -2622,8 +2622,8 @@ function makeLiveAircraftMesh() {
   return g;
 }
 
-function applyPythiaLiveSync(data) {
-  const strip = document.getElementById('pythia-strip');
+function applyOracleLiveSync(data) {
+  const strip = document.getElementById('oracle-strip');
   if (strip) strip.classList.remove('hidden');
 
   // #2 Live Middle Maitland River Gauge (#02FE003) -> physically shift water height!
@@ -2634,7 +2634,7 @@ function applyPythiaLiveSync(data) {
     for (const wm of waterMeshes) {
       wm.position.y = (wm.isMesh && wm.geometry.type === 'ShapeGeometry' ? 0.08 : 0.0) + liveRiverOffset;
     }
-    const rEl = document.getElementById('pythia-river');
+    const rEl = document.getElementById('oracle-river');
     if (rEl) rEl.textContent = `River ${lvl.toFixed(2)}m (${data.river.trend.toLowerCase()})`;
   }
 
@@ -2654,7 +2654,7 @@ function applyPythiaLiveSync(data) {
       m.rotation.y = -((f.trackHeading || 0) * Math.PI) / 180;
       livePlaneGroup.add(m);
     }
-    const pEl = document.getElementById('pythia-planes');
+    const pEl = document.getElementById('oracle-planes');
     if (pEl) pEl.textContent = `${data.flights.length} plane${data.flights.length === 1 ? '' : 's'} overhead`;
   }
 
@@ -2666,7 +2666,7 @@ function applyPythiaLiveSync(data) {
     if (skyMat?.uniforms?.cloudAmount && typeof w.cloudCoverPercent === 'number') {
       skyMat.uniforms.cloudAmount.value = 0.18 + (w.cloudCoverPercent / 100) * 0.72;
     }
-    const wEl = document.getElementById('pythia-wind');
+    const wEl = document.getElementById('oracle-wind');
     if (wEl) wEl.textContent = `Wind ${Math.round(w.windSpeedKmh || 0)} km/h`;
   }
 
@@ -2687,16 +2687,16 @@ function applyPythiaLiveSync(data) {
       roadMat.roughness = 0.88;
       roadMat.metalness = 0.0;
     }
-    const rdEl = document.getElementById('pythia-road');
+    const rdEl = document.getElementById('oracle-road');
     if (rdEl) rdEl.textContent = `${data.roadCondition.road}: ${txt.slice(0, 26)}`;
   }
 
   if (Array.isArray(data.cameras) && data.cameras.length) {
     liveCameras = data.cameras;
-    document.getElementById('btn-pythia-cam')?.classList.remove('hidden');
+    document.getElementById('btn-oracle-cam')?.classList.remove('hidden');
   }
   if (data.mapsKey && !localStorage.getItem('GOOGLE_MAPS_API_KEY')) {
-    window.__PYTHIA_MAPS_KEY = data.mapsKey;
+    window.__ORACLE_MAPS_KEY = data.mapsKey;
   }
 }
 
@@ -2709,7 +2709,7 @@ async function openGoogleBusinessInfo() {
   body.innerHTML = '<p>Loading live Google Places API (New) details…</p>';
   modal.classList.remove('hidden');
 
-  const key = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__PYTHIA_MAPS_KEY || '';
+  const key = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__ORACLE_MAPS_KEY || '';
   if (!key) {
     body.innerHTML =
       `<p><strong>${lm.name}</strong></p>` +
@@ -2746,7 +2746,7 @@ async function openGoogleBusinessInfo() {
   }
 }
 
-function openPythiaCamModal() {
+function openOracleCamModal() {
   if (!liveCameras.length) return;
   const img = document.getElementById('cam-modal-img');
   const title = document.getElementById('cam-modal-title');
@@ -2773,7 +2773,7 @@ function openPythiaCamModal() {
 }
 
 function updateAmbientLife(now, dt) {
-  // Gentle live wind sway on alpha-cutout leafy trees driven by Pythia Open-Meteo wind speed!
+  // Gentle live wind sway on alpha-cutout leafy trees driven by Oracle Open-Meteo wind speed!
   const swayAmp = Math.min(0.065, 0.008 + liveWindSpeed * 0.0008);
   const tSec = now * 0.0014;
   for (let i = 0; i < treeGroups.length; i += 2) {

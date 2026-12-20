@@ -285,8 +285,8 @@ html, body {
   background: rgba(255, 255, 255, 0.04);
 }
 
-/* Live Pythia Telemetry Strip */
-.pythia-strip {
+/* Live Oracle Telemetry Strip */
+.oracle-strip {
   position: fixed;
   top: 80px;
   left: 16px;
@@ -302,7 +302,7 @@ html, body {
   color: rgba(242, 247, 240, 0.92);
   max-width: calc(100vw - 110px);
 }
-.pythia-dot {
+.oracle-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -310,7 +310,7 @@ html, body {
   box-shadow: 0 0 8px #4ade80;
   flex-shrink: 0;
 }
-.pythia-strip .sep { opacity: 0.35; }
+.oracle-strip .sep { opacity: 0.35; }
 .cam-img {
   width: 100%;
   max-height: 420px;

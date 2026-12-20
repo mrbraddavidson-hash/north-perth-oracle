@@ -114,7 +114,7 @@ export function App() {
   const [cameras, setCameras] = useState<TrafficCamera[]>([]);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  // Push live Pythia telemetry (river gauge, ADS-B planes, wind/clouds & cams) into Town 3D
+  // Push live Oracle telemetry (river gauge, ADS-B planes, wind/clouds & cams) into Town 3D
   const sendTownSync = useCallback(() => {
     const win = townIframeRef.current?.contentWindow;
     if (!win || viewDimension !== 'town') return;
@@ -150,7 +150,7 @@ export function App() {
 
     win.postMessage(
       {
-        type: 'PYTHIA_LIVE_SYNC',
+        type: 'ORACLE_LIVE_SYNC',
         weather: weather
           ? {
               temperatureC: weather.temperatureC,

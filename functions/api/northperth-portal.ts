@@ -66,7 +66,7 @@ async function fetchHtml(url: string, signal: AbortSignal): Promise<string> {
   const res = await fetch(url, {
     headers: {
       Accept: 'text/html,application/xhtml+xml',
-      'User-Agent': 'NorthPerthDashboard/1.0 (+https://north-perth-pythia.pages.dev)',
+      'User-Agent': 'NorthPerthOracle/1.0 (+https://north-perth-oracle.pages.dev)',
     },
     signal,
   });

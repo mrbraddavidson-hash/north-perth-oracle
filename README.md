@@ -2,7 +2,7 @@
 
 Hyper-local agricultural intelligence, live weather/radar, and 2D/3D situational awareness dashboard centered on **North Perth, Ontario** (`43°43'54"N, 80°57'09"W` — Listowel, Atwood, Monkton, Gowanstown, Palmerston).
 
-**Live site:** [https://north-perth-pythia.pages.dev](https://north-perth-pythia.pages.dev)
+**Live site:** [https://north-perth-oracle.pages.dev](https://north-perth-oracle.pages.dev)
 
 ---
 
