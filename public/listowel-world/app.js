@@ -978,7 +978,7 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
           const bx = x1 + ux * t + nx * offset * side;
           const bz = z1 + uz * t + nz * offset * side;
           if (Math.abs(bx) > 1820 || Math.abs(bz) > 1650) continue;
-          if (isNearOccupied(bx, bz, 15.5, occupied) || isInsideAnyPark(bx, bz) || isNearRiver(bx, bz, 18)) continue;
+          if (isNearOccupied(bx, bz, 15.5, occupied) || isInsideAnyPark(bx, bz) || isNearRiver(bx, bz, 18) || isNearRoad(bx, bz)) continue;
           occupied.push({ x: bx, z: bz, r: 10 });
 
           const g = new THREE.Group();
@@ -1766,30 +1766,30 @@ function buildAmbientLife() {
     npcList.push({ g, rt, t: (i * 0.23) % 1, dir: i % 2 === 0 ? 1 : -1 });
   }
 
-  // Ambient traffic cars following REAL OSM road polylines (right-hand lane, exact tangent heading!)
+  // Ambient traffic cars STRICTLY on wide primary/secondary OSM road corridors (zero building clipping!)
   const trafficColors = [0x9e3f3b, 0xd6d3c9, 0x45637a, 0x4a574f, 0x7c7b78];
   const drivePaths = osmData.roads
-    .filter(r => (r.t === 'primary' || r.t === 'secondary' || r.t === 'tertiary') && r.pts.length >= 2)
+    .filter(r => (r.t === 'primary' || r.t === 'secondary') && r.pts.length >= 2)
     .map(r => {
       const cum = [0];
       for (let i = 0; i < r.pts.length - 1; i++) {
         cum.push(cum[i] + Math.hypot(r.pts[i + 1][0] - r.pts[i][0], r.pts[i + 1][1] - r.pts[i][1]));
       }
-      return { pts: r.pts, cum, total: cum[cum.length - 1], w: r.t === 'primary' ? 2.4 : 2.0 };
+      return { pts: r.pts, cum, total: cum[cum.length - 1], w: r.t === 'primary' ? 1.7 : 1.35 };
     })
-    .filter(p => p.total >= 120)
+    .filter(p => p.total >= 140)
     .sort((a, b) => b.total - a.total)
-    .slice(0, 12);
+    .slice(0, 10);
 
-  for (let i = 0; i < Math.min(12, drivePaths.length); i++) {
+  for (let i = 0; i < Math.min(10, drivePaths.length); i++) {
     const path = drivePaths[i % drivePaths.length];
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.76, 4.0), new THREE.MeshStandardMaterial({ color: trafficColors[i % trafficColors.length], metalness: 0.55, roughness: 0.3 }));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.76, 3.9), new THREE.MeshStandardMaterial({ color: trafficColors[i % trafficColors.length], metalness: 0.55, roughness: 0.3 }));
     body.position.y = 0.72; body.castShadow = true;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 1.95), new THREE.MeshStandardMaterial({ color: 0x202d35, metalness: 0.7, roughness: 0.15 }));
-    top.position.set(0, 1.36, 0.15); g.add(body, top);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.58, 1.9), new THREE.MeshStandardMaterial({ color: 0x202d35, metalness: 0.7, roughness: 0.15 }));
+    top.position.set(0, 1.34, 0.14); g.add(body, top);
     scene.add(g);
-    trafficList.push({ g, path, dist: (i * 47) % path.total, dir: i % 2 === 0 ? 1 : -1, speed: 9.5 + (i % 3) * 1.8 });
+    trafficList.push({ g, path, dist: (i * 53) % path.total, dir: i % 2 === 0 ? 1 : -1, speed: 9.5 + (i % 3) * 1.8 });
   }
 
   const birdMat = new THREE.MeshBasicMaterial({ color: 0x242c2a, side: THREE.DoubleSide });
@@ -2683,6 +2683,7 @@ function updateAmbientLife(now, dt) {
     const nx = (-dz / len) * c.dir, nz = (dx / len) * c.dir;
     const tx = x1 + dx * t + nx * w;
     const tz = z1 + dz * t + nz * w;
+    c.g.visible = !isInsideAnyBuilding(tx, tz);
     c.g.position.set(tx, getTerrainHeight(tx, tz) + 0.22, tz);
     c.g.rotation.y = Math.atan2(dx * c.dir, dz * c.dir);
   }
