@@ -69,6 +69,8 @@ import {
   SKATING_PROGRAM_URL,
   SKATING_SPONSOR_EMAIL,
   SkateSlot,
+  getActiveTodaySkate,
+  getUpcomingSkates,
   todayTorontoIso,
 } from '../services/skating';
 import {
@@ -150,8 +152,7 @@ export const HomeStatusChips: React.FC<{
   const busAlertCount = buses?.alerts.filter((a) => a.nearListowel).length ?? 0;
   const hasBan = burn?.status === 'BAN';
 
-  const todayIso = todayTorontoIso();
-  const todaySkate = PUBLIC_SKATING_SCHEDULE_2026_27.find((r) => r.date === todayIso);
+  const todaySkate = getActiveTodaySkate();
   const hasFreeSkateToday = Boolean(
     todaySkate &&
       ((todaySkate.listowel && todaySkate.listowel !== 'NO_SKATING') ||
@@ -961,7 +962,7 @@ export const PublicSkatingCard: React.FC = () => {
   const [showAllDates, setShowAllDates] = useState(false);
 
   const todayIso = todayTorontoIso();
-  const upcoming = PUBLIC_SKATING_SCHEDULE_2026_27.filter((r) => r.date >= todayIso);
+  const upcoming = getUpcomingSkates();
   const rows = showAllDates ? PUBLIC_SKATING_SCHEDULE_2026_27 : upcoming.slice(0, 8);
   const visibleArenas = arenaFilter === 'all' ? NORTH_PERTH_ARENAS : NORTH_PERTH_ARENAS.filter((a) => a.key === arenaFilter);
 

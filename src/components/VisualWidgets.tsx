@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Flame, Sunrise, Sunset, Calendar, MapPin, Wheat, Radio, Construction, CloudRain } from 'lucide-react';
 import { DaylightInfo, formatLocalClock, formatDuration } from '../services/sun';
 import { WeatherTelemetry } from '../services/types';
-import { PUBLIC_SKATING_SCHEDULE_2026_27, todayTorontoIso } from '../services/skating';
+import { getActiveTodaySkate, getUpcomingSkates, todayTorontoIso } from '../services/skating';
 import { getUpcomingEvents } from '../services/communityNewsletter';
 import { OntarioRetailFuelReport, getElmaLandfillStatus } from '../services/local';
 import { CommodityFuture } from '../services/agri';
@@ -252,13 +252,22 @@ export const LocalLiveTicker: React.FC<{
   onJumpToPrices: () => void;
 }> = ({ weather, onJumpToSkating, onJumpToPrices }) => {
   const todayIso = todayTorontoIso();
-  const todaySkate = PUBLIC_SKATING_SCHEDULE_2026_27.find((r) => r.date === todayIso);
+  const todaySkate = getActiveTodaySkate();
   const freeArenas: string[] = [];
   if (todaySkate) {
     if (todaySkate.listowel && todaySkate.listowel !== 'NO_SKATING') freeArenas.push(`Listowel (${todaySkate.listowel})`);
     if (todaySkate.wallace && todaySkate.wallace !== 'NO_SKATING') freeArenas.push(`Wallace (${todaySkate.wallace})`);
     if (todaySkate.monkton && todaySkate.monkton !== 'NO_SKATING') freeArenas.push(`Monkton (${todaySkate.monkton})`);
   }
+  const nextSkate = getUpcomingSkates().find(
+    (r) =>
+      (r.listowel && r.listowel !== 'NO_SKATING') ||
+      (r.wallace && r.wallace !== 'NO_SKATING') ||
+      (r.monkton && r.monkton !== 'NO_SKATING')
+  );
+  const nextSkateLabel = nextSkate
+    ? new Date(`${nextSkate.date}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })
+    : null;
 
   const nextEvent = getUpcomingEvents(todayIso)[0] ?? null;
 
@@ -272,6 +281,8 @@ export const LocalLiveTicker: React.FC<{
       text:
         freeArenas.length > 0
           ? `FREE PUBLIC SKATING TODAY (12:00–1:20 PM): ${freeArenas.join(' • ')}`
+          : nextSkateLabel
+          ? `NEXT FREE PUBLIC SKATE: ${nextSkateLabel} (12:00–1:20 PM) — tap for arenas & sponsors`
           : 'PUBLIC SKATING: Check 2026/27 schedule for upcoming FREE sponsored skates',
       onClick: onJumpToSkating,
     },
@@ -443,10 +454,9 @@ export const PricesLiveTicker: React.FC<{
   );
 };
 
-// 7. Highlight Banner if TODAY has Free Sponsored Public Skating
+// 7. Highlight Banner if TODAY has Free Sponsored Public Skating (hidden after 1:20 PM)
 export const TodayFreeSkateBanner: React.FC<{ onJumpToSkating: () => void }> = ({ onJumpToSkating }) => {
-  const todayIso = todayTorontoIso();
-  const row = PUBLIC_SKATING_SCHEDULE_2026_27.find((r) => r.date === todayIso);
+  const row = getActiveTodaySkate();
   if (!row) return null;
 
   const spots: string[] = [];

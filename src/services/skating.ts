@@ -73,3 +73,30 @@ export const SKATING_SPONSOR_EMAIL = 'Programs@northperth.ca';
 export function todayTorontoIso(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(now);
 }
+
+/** Public skating runs 12:00–1:20 PM America/Toronto. Returns true once today's session has ended. */
+export function isTodaySkateOver(now: Date = new Date()): boolean {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Toronto',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(now);
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
+  return hour * 60 + minute >= 13 * 60 + 20;
+}
+
+/** Returns today's schedule row only if today's 12:00–1:20 PM skate has not yet ended. */
+export function getActiveTodaySkate(now: Date = new Date()): SkateDateRow | null {
+  if (isTodaySkateOver(now)) return null;
+  const iso = todayTorontoIso(now);
+  return PUBLIC_SKATING_SCHEDULE_2026_27.find((r) => r.date === iso) ?? null;
+}
+
+/** Returns upcoming skate rows, excluding today once 1:20 PM Toronto time has passed. */
+export function getUpcomingSkates(now: Date = new Date()): SkateDateRow[] {
+  const iso = todayTorontoIso(now);
+  const over = isTodaySkateOver(now);
+  return PUBLIC_SKATING_SCHEDULE_2026_27.filter((r) => (over ? r.date > iso : r.date >= iso));
+}
