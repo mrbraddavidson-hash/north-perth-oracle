@@ -719,7 +719,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   className="font-semibold cursor-pointer hover:underline"
                   style={{ color: 'var(--np-accent)' }}
                 >
-                  Listowel 3D Town →
+                  3D Globe →
                 </button>
               </div>
             </div>

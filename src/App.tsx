@@ -438,7 +438,7 @@ export function App() {
       className="flex flex-col flex-1 min-h-0 w-full overflow-hidden select-none"
       style={{ backgroundColor: 'var(--np-bg)', color: 'var(--np-ink)' }}
     >
-      {/* Clean Themed Listowel 3D Town Strip (no 2D/3D switcher, no right info panel) */}
+      {/* Clean Themed 3D Globe Strip (no right info panel, no duplicate 2D/town switcher) */}
       <div
         className="flex items-center justify-between gap-2 px-4 py-2 border-b flex-shrink-0"
         style={{
@@ -452,14 +452,35 @@ export function App() {
             style={{ backgroundColor: 'var(--np-accent)' }}
           />
           <span className="text-sm font-bold truncate" style={{ color: 'var(--np-ink)' }}>
-            Listowel 3D Town Explorer
+            3D Globe &amp; Terrain Map
           </span>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0 text-xs font-semibold">
           <button
-            onClick={() => setIsAgriModalOpen(true)}
+            onClick={() => setIsLeftPanelOpen((prev) => !prev)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
+            style={
+              isLeftPanelOpen
+                ? {
+                    backgroundColor: 'var(--np-accent)',
+                    borderColor: 'var(--np-accent)',
+                    color: '#ffffff',
+                  }
+                : {
+                    backgroundColor: 'var(--np-surface-2)',
+                    borderColor: 'var(--np-border)',
+                    color: 'var(--np-ink)',
+                  }
+            }
+            title="Toggle Map Layers"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Layers ({activeLayersCount})</span>
+          </button>
+          <button
+            onClick={() => setIsAgriModalOpen(true)}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
             style={{
               backgroundColor: 'var(--np-surface-2)',
               borderColor: 'var(--np-border)',
@@ -472,7 +493,7 @@ export function App() {
           </button>
           <button
             onClick={() => setIsRoadsModalOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
             style={{
               backgroundColor: 'var(--np-surface-2)',
               borderColor: 'var(--np-border)',
@@ -486,21 +507,82 @@ export function App() {
         </div>
       </div>
 
-      {/* Full-Viewport Listowel 3D Town */}
-      <div className="flex-1 min-h-0 relative overflow-hidden">
-        <iframe
-          ref={townIframeRef}
-          key="listowel-town-3d"
-          onLoad={sendTownSync}
-          src={`/listowel-world/?embedded=1${
-            weather
-              ? `&temp=${encodeURIComponent(String(weather.temperatureC))}&cond=${encodeURIComponent(weather.conditionLabel)}`
-              : ''
-          }`}
-          title="Listowel 3D Town Explorer"
-          className="w-full h-full border-0 bg-[#0d1a16]"
-          allow="fullscreen"
-        />
+      {/* Full-Viewport 3D Globe with collapsible themed Map Layers */}
+      <div className="flex-1 min-h-0 flex relative overflow-hidden">
+        {isLeftPanelOpen && (
+          <div className="hidden lg:flex flex-shrink-0 h-full overflow-y-auto z-20">
+            <LayerControlPanel
+              layers={layers}
+              onToggleLayer={handleToggleLayer}
+              radarOpacity={radarOpacity}
+              onChangeRadarOpacity={setRadarOpacity}
+              flightCount={flights.length}
+              vesselCount={vessels.length}
+              milFlightCount={milFlights.length}
+              camCount={cameras.length}
+              opticMode={opticMode}
+              onChangeOpticMode={setOpticMode}
+              onClose={() => setIsLeftPanelOpen(false)}
+            />
+          </div>
+        )}
+        <div className="flex-1 relative h-full min-w-0">
+          <Suspense
+            fallback={
+              <div className="flex h-full w-full items-center justify-center bg-[#070a11] font-mono text-xs text-cyan-400">
+                Loading 3D Globe…
+              </div>
+            }
+          >
+            <GodsEye3DView
+              layers={layers}
+              flights={flights}
+              riverGauges={riverGauges}
+              selectedFlight={selectedFlight}
+              onSelectFlight={handleSelectFlight}
+              radarOpacity={radarOpacity}
+              iss={iss}
+              vessels={vessels}
+              opticMode={opticMode}
+              selectedVessel={selectedVessel}
+              onSelectVessel={handleSelectVessel}
+              milFlights={milFlights}
+              cameras={cameras}
+              squallTrajectory={squallTrajectory}
+              earthquakes={earthquakes}
+            />
+          </Suspense>
+          {layers.drought && (
+            <div className="absolute left-3 top-3 z-10 pointer-events-none">
+              <DroughtLegend />
+            </div>
+          )}
+        </div>
+        {isLeftPanelOpen && (
+          <div className="lg:hidden fixed inset-0 z-40 flex flex-col justify-end bg-black/60 backdrop-blur-xs">
+            <div className="absolute inset-0" onClick={() => setIsLeftPanelOpen(false)} />
+            <div
+              className="relative z-50 w-full max-h-[75dvh] flex flex-col border-t shadow-2xl rounded-t-xl overflow-hidden"
+              style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+            >
+              <div className="flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-0">
+                <LayerControlPanel
+                  layers={layers}
+                  onToggleLayer={handleToggleLayer}
+                  radarOpacity={radarOpacity}
+                  onChangeRadarOpacity={setRadarOpacity}
+                  flightCount={flights.length}
+                  vesselCount={vessels.length}
+                  milFlightCount={milFlights.length}
+                  camCount={cameras.length}
+                  opticMode={opticMode}
+                  onChangeOpticMode={setOpticMode}
+                  onClose={() => setIsLeftPanelOpen(false)}
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

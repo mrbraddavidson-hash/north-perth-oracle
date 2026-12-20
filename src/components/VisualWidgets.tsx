@@ -807,7 +807,7 @@ export const RadarHeroBar: React.FC<{
         onClick={onOpenAdvancedMap}
         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold cursor-pointer transition-all hover:-translate-y-0.5"
       >
-        <span>Listowel 3D Town →</span>
+        <span>Open 3D Globe →</span>
       </button>
     </div>
   </div>
