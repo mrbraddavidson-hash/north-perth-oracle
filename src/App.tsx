@@ -34,6 +34,7 @@ import {
 import { fetchLiveMilitaryFlights, MilitaryFlight } from './services/godseye';
 import { Layers, Activity, Sprout, CloudSun, Construction } from 'lucide-react';
 import { readSharedView } from './services/shareLink';
+import { GOOGLE_MAPS_KEY } from './services/google3dTiles';
 
 // A shared link (#view=3d&cam=…&layers=…) opens with the sender's view, layers and sensor look
 const SHARED_VIEW = readSharedView();
@@ -169,6 +170,7 @@ export function App() {
           : null,
         flights: nearbyPlanes,
         cameras: localCam,
+        mapsKey: GOOGLE_MAPS_KEY ?? null,
       },
       '*'
     );

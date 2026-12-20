@@ -2062,7 +2062,7 @@ function loadGoogleMapsJS(apiKey) {
 async function activateFullStreetView() {
   const setup = document.getElementById('sv-world-setup');
   const keyInput = document.getElementById('sv-world-key');
-  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || '';
+  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__PYTHIA_MAPS_KEY || '';
   if (!keyInput.value && savedKey) keyInput.value = savedKey;
   if (!savedKey) {
     setup.classList.remove('hidden');
@@ -2411,7 +2411,7 @@ function openStreetViewModal() {
     `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${heading}`;
 
   const keyInput = document.getElementById('sv-api-key');
-  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || '';
+  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__PYTHIA_MAPS_KEY || '';
   if (!keyInput.value && savedKey) keyInput.value = savedKey;
 
   const iframe = document.getElementById('sv-iframe');
@@ -2695,6 +2695,9 @@ function applyPythiaLiveSync(data) {
     liveCameras = data.cameras;
     document.getElementById('btn-pythia-cam')?.classList.remove('hidden');
   }
+  if (data.mapsKey && !localStorage.getItem('GOOGLE_MAPS_API_KEY')) {
+    window.__PYTHIA_MAPS_KEY = data.mapsKey;
+  }
 }
 
 async function openGoogleBusinessInfo() {
@@ -2706,7 +2709,7 @@ async function openGoogleBusinessInfo() {
   body.innerHTML = '<p>Loading live Google Places API (New) details…</p>';
   modal.classList.remove('hidden');
 
-  const key = localStorage.getItem('GOOGLE_MAPS_API_KEY') || '';
+  const key = localStorage.getItem('GOOGLE_MAPS_API_KEY') || window.__PYTHIA_MAPS_KEY || '';
   if (!key) {
     body.innerHTML =
       `<p><strong>${lm.name}</strong></p>` +
