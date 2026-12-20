@@ -105,6 +105,8 @@ import {
   DeltaTGauge,
   LocalLiveTicker,
   PricesLiveTicker,
+  SportsScoresTicker,
+  LiveScoreGame,
   TodayFreeSkateBanner,
   LocalTabHero,
   PricesTabHero,
@@ -275,6 +277,14 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const { data: rainfall } = usePolled(fetchRainfall, 60 * 60 * 1000);
   const { data: ecccAlerts } = usePolled(fetchEcccAlerts, 15 * 60 * 1000);
   const { data: retailFuel } = usePolled(fetchOntarioRetailFuel, 6 * 60 * 60 * 1000);
+  const { data: liveScoresData } = usePolled<{ games: LiveScoreGame[] }>(
+    () =>
+      fetch('/api/live-scores')
+        .then((r) => (r.ok ? r.json() : { games: [] }))
+        .catch(() => ({ games: [] })),
+    60 * 1000
+  );
+  const liveScoreGames = liveScoresData?.games ?? [];
 
   const updateLayout = (next: DashboardLayout) => {
     setLayout(next);
@@ -1028,8 +1038,10 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       </header>
 
-      {/* Live Scrolling Ticker — hidden in full-screen Maps view */}
-      {!showMaps && (!showNews && tab === 'prices' ? (
+      {/* Live Scrolling Ticker — Sports scores on News, Prices-only on Prices, Local feed elsewhere */}
+      {!showMaps && (showNews ? (
+        <SportsScoresTicker games={liveScoreGames} />
+      ) : tab === 'prices' ? (
         <PricesLiveTicker
           usdCadRate={usdCadRate}
           retailFuel={retailFuel}

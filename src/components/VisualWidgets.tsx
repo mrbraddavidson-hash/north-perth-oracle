@@ -454,6 +454,88 @@ export const PricesLiveTicker: React.FC<{
   );
 };
 
+export interface LiveScoreGame {
+  id: string;
+  league: 'NHL' | 'NFL' | 'NBA' | 'MLB';
+  state: 'in' | 'post' | 'pre';
+  statusText: string;
+  awayTeam: string;
+  awayScore: string;
+  homeTeam: string;
+  homeScore: string;
+  isLocal: boolean;
+}
+
+// 6c. Real-time sports scores ticker (shown exclusively on the News tab)
+export const SportsScoresTicker: React.FC<{ games: LiveScoreGame[] }> = ({ games }) => {
+  const hasGames = games.length > 0;
+  return (
+    <div
+      className="border-b overflow-hidden py-1.5 text-xs font-mono font-semibold flex-shrink-0 select-none"
+      style={{
+        backgroundColor: '#0f172a',
+        borderColor: '#334155',
+        color: '#f8fafc',
+      }}
+      aria-label="Live NHL, NFL, NBA, and MLB sports scores ticker"
+    >
+      <div className="np-ticker-track" style={{ animationDuration: hasGames ? '65s' : '25s' }}>
+        {[0, 1].map((dup) => (
+          <div key={dup} className="flex items-center gap-6 pr-6 whitespace-nowrap">
+            {!hasGames ? (
+              <span className="inline-flex items-center gap-2 text-slate-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                <span>LIVE SCORES • Loading NHL, NFL, NBA &amp; MLB scoreboards…</span>
+              </span>
+            ) : (
+              games.map((g) => (
+                <span key={`${dup}-${g.id}`} className="inline-flex items-center gap-2">
+                  {g.state === 'in' && (
+                    <span className="relative flex h-2 w-2 flex-shrink-0">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                    </span>
+                  )}
+                  <span
+                    className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                      g.isLocal
+                        ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40'
+                        : 'bg-slate-800 text-slate-300'
+                    }`}
+                  >
+                    {g.league}
+                  </span>
+                  <span className={g.isLocal ? 'text-amber-200 font-bold' : 'text-slate-200'}>
+                    {g.awayTeam}
+                  </span>
+                  {g.state !== 'pre' && (
+                    <span className="text-white font-extrabold">{g.awayScore}</span>
+                  )}
+                  <span className="text-slate-500">{g.state === 'pre' ? '@' : '–'}</span>
+                  <span className={g.isLocal ? 'text-amber-200 font-bold' : 'text-slate-200'}>
+                    {g.homeTeam}
+                  </span>
+                  {g.state !== 'pre' && (
+                    <span className="text-white font-extrabold">{g.homeScore}</span>
+                  )}
+                  <span
+                    className={`text-[10px] font-medium ${
+                      g.state === 'in' ? 'text-rose-400 font-bold' : 'text-slate-400'
+                    }`}
+                  >
+                    {g.statusText}
+                  </span>
+                  <span className="text-slate-700 pl-2">|</span>
+                </span>
+              ))
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 // 7. Highlight Banner if TODAY has Free Sponsored Public Skating (hidden after 1:20 PM)
 export const TodayFreeSkateBanner: React.FC<{ onJumpToSkating: () => void }> = ({ onJumpToSkating }) => {
   const row = getActiveTodaySkate();
