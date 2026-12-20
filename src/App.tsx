@@ -492,7 +492,7 @@ export function App() {
           ref={townIframeRef}
           key="listowel-town-3d"
           onLoad={sendTownSync}
-          src={`/listowel-world/index.html?embedded=1${
+          src={`/listowel-world/?embedded=1${
             weather
               ? `&temp=${encodeURIComponent(String(weather.temperatureC))}&cond=${encodeURIComponent(weather.conditionLabel)}`
               : ''
