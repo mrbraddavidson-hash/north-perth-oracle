@@ -43,8 +43,8 @@ interface HeaderHUDProps {
   onToggleRightPanel?: (tab?: RightPanelTab) => void;
   rightPanelTab?: RightPanelTab;
   onCollapseAllPanels?: () => void;
-  viewDimension?: '2d' | '3d';
-  onToggleViewDimension?: (dim: '2d' | '3d') => void;
+  viewDimension?: '2d' | '3d' | 'town';
+  onToggleViewDimension?: (dim: '2d' | '3d' | 'town') => void;
   aurora?: AuroraData | null;
   iss?: IssTelemetry | null;
   onTrackIss?: () => void;
@@ -286,6 +286,17 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
             >
               <Orbit className="w-3 h-3 text-cyan-400" />
               <span>3D</span>
+            </button>
+            <button
+              onClick={() => onToggleViewDimension('town')}
+              className={`px-2 py-0.5 rounded font-bold cursor-pointer transition-colors ${
+                viewDimension === 'town'
+                  ? 'bg-emerald-500 text-black shadow-[0_0_8px_#10b981]'
+                  : 'text-emerald-300 hover:text-white hover:bg-slate-900'
+              }`}
+              title="Walkable 3D Listowel (LiDAR roofs, Ontario LIO ortho, Blender GLBs)"
+            >
+              TOWN
             </button>
           </div>
         )}

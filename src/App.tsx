@@ -71,7 +71,8 @@ export function App() {
   const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
-  const [viewDimension, setViewDimension] = useState<'2d' | '3d'>(SHARED_VIEW?.view ?? '3d');
+  const [viewDimension, setViewDimension] = useState<'2d' | '3d' | 'town'>(SHARED_VIEW?.view ?? '3d');
+  const townIframeRef = React.useRef<HTMLIFrameElement | null>(null);
 
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState<boolean>(false);
@@ -110,6 +111,80 @@ export function App() {
   const [earthquakes, setEarthquakes] = useState<SeismicEvent[]>([]);
   const [cameras, setCameras] = useState<TrafficCamera[]>([]);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+
+  // Push live Pythia telemetry (river gauge, ADS-B planes, wind/clouds & cams) into Town 3D
+  const sendTownSync = useCallback(() => {
+    const win = townIframeRef.current?.contentWindow;
+    if (!win || viewDimension !== 'town') return;
+    const primaryGauge = riverGauges.find((g) => g.stationId === '02FE003') ?? riverGauges[0] ?? null;
+    const nearbyPlanes = [
+      ...flights.map((f) => ({
+        callsign: f.callsign,
+        latitude: f.latitude,
+        longitude: f.longitude,
+        altitudeMeters: f.altitudeMeters,
+        velocityKmh: f.velocityKmh,
+        trackHeading: f.trackHeading,
+        distanceKmToListowel: f.distanceKmToListowel,
+      })),
+      ...milFlights.map((m) => ({
+        callsign: m.callsign || m.aircraftType || 'MIL',
+        latitude: m.latitude,
+        longitude: m.longitude,
+        altitudeMeters: m.altitudeFeet != null ? m.altitudeFeet * 0.3048 : null,
+        velocityKmh: m.speedKnots != null ? m.speedKnots * 1.852 : null,
+        trackHeading: m.headingDeg ?? null,
+        distanceKmToListowel: m.distanceKmToListowel ?? 99,
+      })),
+    ]
+      .filter((f) => typeof f.latitude === 'number' && typeof f.longitude === 'number')
+      .sort((a, b) => (a.distanceKmToListowel ?? 99) - (b.distanceKmToListowel ?? 99))
+      .slice(0, 12);
+    const localCam = cameras.slice(0, 3).map((c) => ({
+      name: c.name,
+      highway: c.highway,
+      imageUrl: c.imageUrl,
+    }));
+
+    win.postMessage(
+      {
+        type: 'PYTHIA_LIVE_SYNC',
+        weather: weather
+          ? {
+              temperatureC: weather.temperatureC,
+              conditionLabel: weather.conditionLabel,
+              windSpeedKmh: weather.windSpeedKmh,
+              windDirectionDeg: weather.windDirectionDeg,
+              cloudCoverPercent: weather.cloudCoverPercent,
+              isDay: weather.isDay,
+            }
+          : null,
+        river: primaryGauge
+          ? {
+              stationId: primaryGauge.stationId,
+              waterLevelMeters: primaryGauge.waterLevelMeters,
+              dischargeM3s: primaryGauge.dischargeM3s,
+              trend: primaryGauge.trend,
+            }
+          : null,
+        flights: nearbyPlanes,
+        cameras: localCam,
+      },
+      '*'
+    );
+  }, [viewDimension, weather, riverGauges, flights, milFlights, cameras]);
+
+  useEffect(() => {
+    sendTownSync();
+  }, [sendTownSync]);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.type === 'TOWN_READY') sendTownSync();
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [sendTownSync]);
 
   const selectedFlight = useMemo(
     () => (selectedFlightId ? flights.find((f) => f.icao24 === selectedFlightId) ?? null : null),
@@ -409,7 +484,21 @@ export function App() {
               </div>
             }
           >
-            {viewDimension === '3d' ? (
+            {viewDimension === 'town' ? (
+              <iframe
+                ref={townIframeRef}
+                key="listowel-town-3d"
+                onLoad={sendTownSync}
+                src={`/listowel-world/index.html?embedded=1${
+                  weather
+                    ? `&temp=${encodeURIComponent(String(weather.temperatureC))}&cond=${encodeURIComponent(weather.conditionLabel)}`
+                    : ''
+                }`}
+                title="Listowel 3D Town Explorer"
+                className="w-full h-full border-0 bg-[#0d1a16]"
+                allow="fullscreen"
+              />
+            ) : viewDimension === '3d' ? (
               <GodsEye3DView
                 layers={layers}
                 flights={flights}
