@@ -326,36 +326,80 @@ export const PricesLiveTicker: React.FC<{
   retailFuel: OntarioRetailFuelReport | null;
   commodities: CommodityFuture[];
 }> = ({ usdCadRate, retailFuel, commodities }) => {
-  const reg = retailFuel?.fuels.find((f) => f.key === 'regular');
-  const diesel = retailFuel?.fuels.find((f) => f.key === 'diesel');
+  type TickerEntry = {
+    label: string;
+    value: string;
+    sub?: string;
+    delta?: string;
+    up?: boolean;
+    down?: boolean;
+  };
 
-  const items: { label: string; value: string; delta?: string; up?: boolean; down?: boolean }[] = [];
+  const items: TickerEntry[] = [];
 
   for (const c of commodities) {
     const pct = Number.isFinite(c.changePercent) ? c.changePercent : 0;
+    const chg = Number.isFinite(c.changeValue) ? c.changeValue : 0;
     const sign = pct > 0 ? '+' : '';
-    const shortName = c.name.replace(/\s*\(CBOT\)|\s*\(CME\)|\s*\(NYMEX\)/gi, '');
+    const chgSign = chg > 0 ? '+' : '';
+    const isCents = c.unit.startsWith('¢');
+    const shortName = c.name.replace(/\s*\(CBOT\)|\s*\(CME\)|\s*\(NYMEX\)/gi, '').toUpperCase();
+    const valStr = isCents ? `${c.price.toFixed(2)} ${c.unit}` : `$${c.price.toFixed(2)} ${c.unit.replace('$/', '/')}`;
+    const chgStr = isCents ? `${chgSign}${chg.toFixed(2)}¢` : `${chgSign}$${chg.toFixed(2)}`;
+
     items.push({
-      label: c.contract ? `${shortName} (${c.contract})` : shortName,
-      value: `$${c.price.toFixed(2)} ${c.unit.replace('$/', '/')}`,
-      delta: `${sign}${pct.toFixed(2)}%`,
-      up: pct > 0,
-      down: pct < 0,
+      label: c.contract ? `${shortName} ${c.contract.toUpperCase()}` : shortName,
+      value: valStr,
+      delta: `${chgStr} (${sign}${pct.toFixed(2)}%)`,
+      up: pct > 0 || chg > 0,
+      down: pct < 0 || chg < 0,
     });
+
+    // Live CAD/bu & CAD/tonne equivalents for North Perth cash grain
+    if (usdCadRate && (c.symbol === 'ZC=F' || c.symbol === 'ZS=F' || c.symbol === 'ZW=F')) {
+      const buPerTonne = c.symbol === 'ZC=F' ? 39.368 : 36.744;
+      const cadBu = c.price * usdCadRate;
+      const cadT = cadBu * buPerTonne;
+      const grainTag = c.symbol === 'ZC=F' ? 'CORN' : c.symbol === 'ZS=F' ? 'SOY' : 'WHEAT';
+      items.push({
+        label: `${grainTag} CAD`,
+        value: `$${cadBu.toFixed(2)}/bu`,
+        sub: `$${cadT.toFixed(0)}/t`,
+      });
+    }
   }
 
   if (usdCadRate !== null) {
-    items.push({ label: 'USD/CAD', value: usdCadRate.toFixed(4) });
+    items.push({
+      label: 'USD/CAD',
+      value: usdCadRate.toFixed(4),
+      sub: `CAD/USD ${(1 / usdCadRate).toFixed(4)}`,
+    });
   }
-  if (reg) {
-    items.push({ label: 'LONDON GAS', value: `${reg.londonCentsPerL.toFixed(1)}¢/L` });
-  }
-  if (diesel) {
-    items.push({ label: 'LONDON DIESEL', value: `${diesel.londonCentsPerL.toFixed(1)}¢/L` });
+
+  if (retailFuel?.fuels?.length) {
+    for (const f of retailFuel.fuels) {
+      const wk = f.weekChangeCents;
+      const wkSign = wk !== null && wk > 0 ? '+' : '';
+      items.push({
+        label: `${f.label.toUpperCase()} (LONDON)`,
+        value: `${f.londonCentsPerL.toFixed(1)}¢/L`,
+        sub: `S.ON ${f.southernAvgCentsPerL.toFixed(1)}¢`,
+        delta: wk !== null ? `${wkSign}${wk.toFixed(1)}¢ wk` : undefined,
+        up: wk !== null && wk < 0, // Lower pump price is good news (green)
+        down: wk !== null && wk > 0,
+      });
+    }
   }
 
   if (items.length === 0) {
-    items.push({ label: 'MARKETS', value: 'Loading live CBOT & Ontario prices…' });
+    items.push({ label: 'MARKETS', value: 'Loading live CBOT, FX & Ontario fuel prices…' });
+  } else {
+    items.push({
+      label: 'FEEDS',
+      value: 'CBOT/CME ~10m delayed',
+      sub: retailFuel?.surveyDate ? `Fuel survey ${retailFuel.surveyDate}` : undefined,
+    });
   }
 
   return (
@@ -366,15 +410,16 @@ export const PricesLiveTicker: React.FC<{
         borderColor: '#334155',
         color: '#f8fafc',
       }}
-      aria-label="Live commodity and fuel prices ticker"
+      aria-label="Live commodity, grain CAD, FX, and Ontario fuel prices ticker"
     >
-      <div className="np-ticker-track">
+      <div className="np-ticker-track" style={{ animationDuration: '55s' }}>
         {[0, 1].map((dup) => (
-          <div key={dup} className="flex items-center gap-7 pr-7 whitespace-nowrap">
+          <div key={dup} className="flex items-center gap-6 pr-6 whitespace-nowrap">
             {items.map((item, idx) => (
               <span key={`${dup}-${idx}`} className="inline-flex items-center gap-2">
                 <span className="text-amber-400 tracking-wide">{item.label}</span>
                 <span className="text-white font-bold">{item.value}</span>
+                {item.sub && <span className="text-sky-300 font-medium">{item.sub}</span>}
                 {item.delta && (
                   <span
                     className={
@@ -388,7 +433,7 @@ export const PricesLiveTicker: React.FC<{
                     {item.delta}
                   </span>
                 )}
-                <span className="text-slate-600 pl-3">|</span>
+                <span className="text-slate-600 pl-2">|</span>
               </span>
             ))}
           </div>
