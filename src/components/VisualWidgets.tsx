@@ -561,17 +561,56 @@ export const PricesTabHero: React.FC<{
   retailFuel: OntarioRetailFuelReport | null;
   commodities: CommodityFuture[];
 }> = ({ usdCadRate, retailFuel, commodities }) => {
-  const reg = retailFuel?.fuels.find((f) => f.key === 'regular');
-  const diesel = retailFuel?.fuels.find((f) => f.key === 'diesel');
-  const corn = commodities.find((c) => c.symbol === 'ZC=F');
-  const soy = commodities.find((c) => c.symbol === 'ZS=F');
+  type HeroStat = {
+    label: string;
+    value: string;
+    sub: string;
+    delta?: string;
+    deltaTone?: 'up' | 'down' | 'flat';
+  };
 
-  const stats = [
-    { label: 'USD / CAD', value: usdCadRate ? `$${usdCadRate.toFixed(4)}` : '—', sub: 'Exchange' },
-    { label: 'London Gas', value: reg ? `${reg.londonCentsPerL.toFixed(1)}¢/L` : '—', sub: 'Retail avg' },
-    { label: 'London Diesel', value: diesel ? `${diesel.londonCentsPerL.toFixed(1)}¢/L` : '—', sub: 'Retail avg' },
-    { label: 'Corn / Soy', value: corn && soy ? `$${corn.price.toFixed(2)} / $${soy.price.toFixed(2)}` : '—', sub: 'CBOT USD/bu' },
-  ];
+  const stats: HeroStat[] = [];
+
+  for (const c of commodities) {
+    const pct = Number.isFinite(c.changePercent) ? c.changePercent : 0;
+    const sign = pct > 0 ? '+' : '';
+    const isCents = c.unit.startsWith('¢');
+    const shortName = c.name.replace(/\s*\(CBOT\)|\s*\(CME\)|\s*\(NYMEX\)/gi, '');
+    const cadSub =
+      usdCadRate && !isCents ? `CAD $${(c.price * usdCadRate).toFixed(2)}/bu` : c.exchange;
+    stats.push({
+      label: c.contract ? `${shortName} (${c.contract})` : shortName,
+      value: isCents ? `${c.price.toFixed(2)} ${c.unit}` : `$${c.price.toFixed(2)}`,
+      sub: isCents ? `${c.exchange} ${c.unit}` : `USD/bu • ${cadSub}`,
+      delta: `${sign}${pct.toFixed(2)}%`,
+      deltaTone: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat',
+    });
+  }
+
+  stats.push({
+    label: 'USD / CAD',
+    value: usdCadRate ? `$${usdCadRate.toFixed(4)}` : '—',
+    sub: usdCadRate ? `1 CAD = $${(1 / usdCadRate).toFixed(4)} USD` : 'Exchange rate',
+  });
+
+  if (retailFuel?.fuels?.length) {
+    for (const f of retailFuel.fuels) {
+      const wk = f.weekChangeCents;
+      const wkSign = wk !== null && wk > 0 ? '+' : '';
+      stats.push({
+        label: `London ${f.label}`,
+        value: `${f.londonCentsPerL.toFixed(1)}¢/L`,
+        sub: `S. ON avg ${f.southernAvgCentsPerL.toFixed(1)}¢/L`,
+        delta: wk !== null ? `${wkSign}${wk.toFixed(1)}¢ wk` : undefined,
+        deltaTone: wk === null || wk === 0 ? 'flat' : wk < 0 ? 'up' : 'down',
+      });
+    }
+  } else {
+    stats.push(
+      { label: 'London Gas', value: '—', sub: 'Retail avg' },
+      { label: 'London Diesel', value: '—', sub: 'Retail avg' }
+    );
+  }
 
   return (
     <section
@@ -595,15 +634,32 @@ export const PricesTabHero: React.FC<{
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
           {stats.map((s) => (
             <div
               key={s.label}
               className="rounded-xl p-3 bg-white/10 backdrop-blur-xs border border-white/15"
             >
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-white/75">{s.label}</div>
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-white/75 truncate">
+                  {s.label}
+                </div>
+                {s.delta && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${
+                      s.deltaTone === 'up'
+                        ? 'bg-emerald-500/25 text-emerald-200'
+                        : s.deltaTone === 'down'
+                        ? 'bg-rose-500/25 text-rose-200'
+                        : 'bg-white/15 text-white/80'
+                    }`}
+                  >
+                    {s.delta}
+                  </span>
+                )}
+              </div>
               <div className="text-lg sm:text-xl font-extrabold text-white mt-0.5 truncate">{s.value}</div>
-              <div className="text-[11px] text-white/65">{s.sub}</div>
+              <div className="text-[11px] text-white/70 truncate">{s.sub}</div>
             </div>
           ))}
         </div>
