@@ -88,7 +88,7 @@ export const onRequestGet = cachedHandler(60 * 60_000, 900, async (signal) => {
   const farmLeases = farmLinks.filter((l) => l.kind === 'pdf');
 
   const equipLinks = equipRes.status === 'fulfilled' ? extractMainLinks(equipRes.value) : [];
-  const govDealsLink = equipLinks.find((l) => /govdeals\.(ca|com)/i.test(l.url));
+  const govDealsLink = equipLinks.find((l) => /govdeals\.(ca|com).*agency=/i.test(l.url));
 
   const taxLinks = taxRes.status === 'fulfilled' ? extractMainLinks(taxRes.value) : [];
   const taxSales = taxLinks.filter((l) => l.kind === 'pdf' && /\/media\//i.test(l.url));
@@ -104,6 +104,17 @@ export const onRequestGet = cachedHandler(60 * 60_000, 900, async (signal) => {
         (l.kind === 'pdf' && /\/media\//i.test(l.url)) ||
         /yoursaynorthperth\.ca\/projects\//i.test(l.url)
     )
+    .map((l) => {
+      if (/^https?:\/\/yoursaynorthperth\.ca\/projects\//i.test(l.title)) {
+        const slug = l.url.split('/projects/')[1]?.replace(/\/$/, '') ?? '';
+        const pretty = slug
+          .replace(/[-_]+/g, ' ')
+          .replace(/([a-z])([A-Z])/g, '$1 $2')
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+        return { ...l, title: pretty ? `${pretty} Project (Your Say North Perth)` : 'Your Say North Perth Project' };
+      }
+      return l;
+    })
     .slice(0, 8);
 
   const newsletterLinks = newsRes.status === 'fulfilled' ? extractMainLinks(newsRes.value) : [];
