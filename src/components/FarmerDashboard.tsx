@@ -94,6 +94,7 @@ import {
   UnifiedCropNewsCard,
   StatusPill,
 } from './LocalAppCards';
+import { fetchOntarioRetailFuel } from '../services/local';
 import {
   LiveLocalClock,
   getWeatherHeroGradient,
@@ -102,6 +103,9 @@ import {
   DeltaTGauge,
   LocalLiveTicker,
   TodayFreeSkateBanner,
+  LocalTabHero,
+  PricesTabHero,
+  RadarHeroBar,
 } from './VisualWidgets';
 
 const MapView = lazy(() => import('./Map').then((m) => ({ default: m.MapView })));
@@ -230,6 +234,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const { data: sprayPlan } = usePolled(fetchSprayPlan, 60 * 60 * 1000);
   const { data: rainfall } = usePolled(fetchRainfall, 60 * 60 * 1000);
   const { data: ecccAlerts } = usePolled(fetchEcccAlerts, 15 * 60 * 1000);
+  const { data: retailFuel } = usePolled(fetchOntarioRetailFuel, 6 * 60 * 60 * 1000);
 
   const updateLayout = (next: DashboardLayout) => {
     setLayout(next);
@@ -986,19 +991,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
       {/* Main Content */}
       {isFullBleedRadar ? (
         <div className="flex-1 relative flex flex-col overflow-hidden pb-16 md:pb-0">
-          <div
-            className="px-4 py-2 border-b flex items-center justify-between text-xs sm:text-sm"
-            style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }}
-          >
-            <span>Live Exeter Doppler Radar • Tap Play below to animate</span>
-            <button
-              onClick={onOpenAdvancedMap}
-              className="font-semibold cursor-pointer whitespace-nowrap ml-2 hover:underline"
-              style={{ color: 'var(--np-accent)' }}
-            >
-              Full 3D Map →
-            </button>
-          </div>
+          <RadarHeroBar weather={weather} onOpenAdvancedMap={onOpenAdvancedMap} />
           <div className="flex-1 relative">
             <Suspense
               fallback={
@@ -1057,6 +1050,23 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   Tap <strong>Arrange</strong> to move blocks here from another tab or restore hidden blocks.
                 </p>
               </div>
+            )}
+
+            {/* Tab-Specific Rich Hero Banners (Local & Prices) */}
+            {tab === 'local' && (
+              <LocalTabHero
+                onOpenRoadsModal={onOpenRoadsModal}
+                onJumpToSkating={() => {
+                  document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              />
+            )}
+            {tab === 'prices' && (
+              <PricesTabHero
+                usdCadRate={usdCadRate}
+                retailFuel={retailFuel}
+                commodities={commodities}
+              />
             )}
 
             {/* Today's Free Sponsored Public Skating Highlight Banner */}

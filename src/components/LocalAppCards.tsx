@@ -547,6 +547,22 @@ export const UnifiedAirQualityCard: React.FC = () => {
           ? data.specialNote
           : `Nearest station: ${data.location}. Good air quality for outdoor work.`}
       </p>
+
+      {val !== null && (
+        <div className="space-y-1">
+          <div className="relative h-2 rounded-full overflow-hidden" style={{ background: 'linear-gradient(90deg, #16a34a 0%, #eab308 45%, #f97316 70%, #dc2626 100%)' }}>
+            <div
+              className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border-2 border-slate-900 shadow-xs transition-all duration-500"
+              style={{ left: `calc(${Math.min(100, Math.max(4, (val / 10) * 100))}% - 6px)` }}
+            />
+          </div>
+          <div className="flex justify-between text-[10px] font-medium" style={{ color: 'var(--np-subtle)' }}>
+            <span>1 Low</span>
+            <span>5 Moderate</span>
+            <span>10+ High</span>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
@@ -693,16 +709,32 @@ export const UnifiedRiverCard: React.FC<{ riverGauges: RiverGaugeData[] }> = ({ 
         </a>
       )}
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         {riverGauges.length > 0 ? (
-          riverGauges.map((g) => (
-            <div key={g.stationId} className="np-well px-3 py-2 flex items-center justify-between text-sm">
-              <span className="truncate pr-2">
-                {g.stationName.replace('Middle Maitland River', 'Mid-Maitland').replace('Maitland River', 'Maitland')}
-              </span>
-              <span className="font-bold whitespace-nowrap">{g.waterLevelMeters.toFixed(2)} m</span>
-            </div>
-          ))
+          riverGauges.map((g) => {
+            const pct = Math.min(100, Math.max(12, (g.waterLevelMeters / 6) * 100));
+            return (
+              <div key={g.stationId} className="np-well px-3 py-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="truncate pr-2 font-medium">
+                    {g.stationName.replace('Middle Maitland River', 'Mid-Maitland').replace('Maitland River', 'Maitland')}
+                  </span>
+                  <span className="font-extrabold whitespace-nowrap" style={{ color: 'var(--np-sky-ink)' }}>
+                    {g.waterLevelMeters.toFixed(2)} m
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-border)' }}>
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{
+                      width: `${pct}%`,
+                      background: 'linear-gradient(90deg, #0ea5e9, #1d5c3a)',
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })
         ) : (
           <p className="text-sm" style={{ color: 'var(--np-muted)' }}>Loading river gauges…</p>
         )}
@@ -790,14 +822,37 @@ export const QuickCallCard: React.FC = () => (
         <a
           key={c.phone}
           href={`tel:${c.phone.replace(/[^0-9]/g, '')}`}
-          className="np-well p-3 flex items-center justify-between gap-2 hover:opacity-90 transition-opacity"
+          className="group p-3 rounded-xl border flex items-center justify-between gap-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+          style={
+            c.urgent
+              ? {
+                  background: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-danger-soft) 100%)',
+                  borderColor: 'var(--np-danger-border)',
+                }
+              : {
+                  background: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-surface-2) 100%)',
+                  borderColor: 'var(--np-border)',
+                }
+          }
         >
-          <div className="min-w-0">
-            <div className="text-sm font-semibold truncate">{c.label}</div>
-            <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>{c.sub}</div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="flex items-center justify-center w-8 h-8 rounded-lg flex-shrink-0 border"
+              style={
+                c.urgent
+                  ? { backgroundColor: 'var(--np-danger-soft)', borderColor: 'var(--np-danger-border)', color: 'var(--np-danger-ink)' }
+                  : { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent)' }
+              }
+            >
+              <Phone className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-bold truncate">{c.label}</div>
+              <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>{c.sub}</div>
+            </div>
           </div>
           <span
-            className="text-xs font-bold whitespace-nowrap"
+            className="text-xs font-extrabold whitespace-nowrap"
             style={{ color: c.urgent ? 'var(--np-danger-ink)' : 'var(--np-accent-ink)' }}
           >
             {c.phone}
@@ -1372,25 +1427,34 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {retail.fuels.map((item) => {
               const chg = item.weekChangeCents;
+              const palette =
+                item.key === 'regular'
+                  ? { bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-accent-soft) 100%)', border: 'var(--np-accent-border)', accent: 'var(--np-accent-ink)' }
+                  : item.key === 'diesel'
+                  ? { bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-amber-soft) 100%)', border: 'var(--np-amber-border)', accent: 'var(--np-amber-ink)' }
+                  : { bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-sky-soft) 100%)', border: 'var(--np-sky-border)', accent: 'var(--np-sky-ink)' };
               return (
-                <div key={item.key} className="np-well p-3.5 space-y-1">
-                  <div className="text-sm font-semibold">{item.label}</div>
+                <div
+                  key={item.key}
+                  className="p-4 rounded-xl border space-y-1.5 transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  style={{ background: palette.bg, borderColor: palette.border }}
+                >
+                  <div className="text-xs font-bold uppercase tracking-wider" style={{ color: palette.accent }}>
+                    {item.label}
+                  </div>
                   <div className="flex items-baseline justify-between">
-                    <span className="text-2xl font-bold">
+                    <span className="text-3xl font-extrabold tracking-tight">
                       {item.londonCentsPerL.toFixed(1)}
-                      <span className="text-xs font-normal" style={{ color: 'var(--np-muted)' }}>¢/L</span>
+                      <span className="text-xs font-semibold ml-0.5" style={{ color: 'var(--np-muted)' }}>¢/L</span>
                     </span>
                     {chg !== null && (
-                      <span
-                        className="text-xs font-semibold"
-                        style={{ color: chg > 0 ? 'var(--np-danger-ink)' : chg < 0 ? 'var(--np-accent-ink)' : 'var(--np-muted)' }}
-                      >
+                      <StatusPill tone={chg > 0 ? 'danger' : chg < 0 ? 'good' : 'neutral'}>
                         {chg > 0 ? '+' : ''}{chg.toFixed(1)}¢ wk
-                      </span>
+                      </StatusPill>
                     )}
                   </div>
                   <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
-                    Southern ON: {item.southernAvgCentsPerL.toFixed(1)}¢/L
+                    Southern ON avg: <strong>{item.southernAvgCentsPerL.toFixed(1)}¢/L</strong>
                   </div>
                 </div>
               );
@@ -1471,12 +1535,18 @@ export const BrusselsLivestockCard: React.FC = () => {
               {data.receipts && <div className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>{data.receipts}</div>}
             </div>
           )}
-          <ul className="space-y-1.5 text-sm">
-            {data.days.map((line, i) => (
-              <li key={i} className="leading-relaxed" style={{ color: 'var(--np-ink)' }}>
-                • {line}
-              </li>
-            ))}
+          <ul className="space-y-2 text-sm">
+            {data.days.map((line, i) => {
+              const parts = line.split(/\s*[–—-]\s*/);
+              const day = parts.length > 1 ? parts[0] : null;
+              const body = parts.length > 1 ? parts.slice(1).join(' — ') : line;
+              return (
+                <li key={i} className="np-well p-3 flex items-start gap-2.5 leading-relaxed">
+                  {day && <StatusPill tone="warn">{day}</StatusPill>}
+                  <span style={{ color: 'var(--np-ink)' }}>{body}</span>
+                </li>
+              );
+            })}
           </ul>
           <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
             <a href="https://www.ontariobeef.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--np-accent)' }}>

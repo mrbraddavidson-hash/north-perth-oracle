@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Flame, Sunrise, Sunset, Calendar } from 'lucide-react';
+import { Flame, Sunrise, Sunset, Calendar, MapPin, Wheat, Radio, Construction, CloudRain } from 'lucide-react';
 import { DaylightInfo, formatLocalClock, formatDuration } from '../services/sun';
 import { WeatherTelemetry } from '../services/types';
 import { PUBLIC_SKATING_SCHEDULE_2026_27, todayTorontoIso } from '../services/skating';
+import { OntarioRetailFuelReport, getElmaLandfillStatus } from '../services/local';
+import { CommodityFuture } from '../services/agri';
 
 // 1. Live North Perth Clock + Pulsing LIVE Beacon
 export const LiveLocalClock: React.FC = () => {
@@ -345,3 +347,149 @@ export const TodayFreeSkateBanner: React.FC<{ onJumpToSkating: () => void }> = (
     </button>
   );
 };
+
+// 8. Rich Hero Banner for the LOCAL tab
+export const LocalTabHero: React.FC<{
+  onOpenRoadsModal: () => void;
+  onJumpToSkating: () => void;
+}> = ({ onOpenRoadsModal, onJumpToSkating }) => {
+  const elma = getElmaLandfillStatus();
+  return (
+    <section
+      className="rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden shadow-md"
+      style={{ background: 'linear-gradient(135deg, #14532d 0%, #1d5c3a 48%, #0f4c5c 100%)' }}
+    >
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-200">
+            <MapPin className="w-3.5 h-3.5" />
+            <span>North Perth Community Hub</span>
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Listowel • Atwood • Monkton
+          </h2>
+          <p className="text-xs sm:text-sm text-white/80">
+            Live municipal status, skating &amp; events, garbage schedule, highway cams &amp; local news
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="px-3 py-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 text-xs">
+            <div className="text-white/70 font-medium">Elma Landfill</div>
+            <div className="font-extrabold text-sm">{elma.open ? 'Open Now' : 'Closed'}</div>
+          </div>
+
+          <button
+            onClick={onJumpToSkating}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-xs border border-white/25 text-xs sm:text-sm font-bold cursor-pointer transition-all hover:-translate-y-0.5"
+          >
+            <Calendar className="w-4 h-4 text-sky-200" />
+            <span>Public Skating</span>
+          </button>
+
+          <button
+            onClick={onOpenRoadsModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer transition-all hover:-translate-y-0.5 shadow-sm"
+          >
+            <Construction className="w-4 h-4" />
+            <span>Road Closures</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// 9. Rich Hero Banner for the PRICES tab
+export const PricesTabHero: React.FC<{
+  usdCadRate: number | null;
+  retailFuel: OntarioRetailFuelReport | null;
+  commodities: CommodityFuture[];
+}> = ({ usdCadRate, retailFuel, commodities }) => {
+  const reg = retailFuel?.fuels.find((f) => f.key === 'regular');
+  const diesel = retailFuel?.fuels.find((f) => f.key === 'diesel');
+  const corn = commodities.find((c) => c.symbol === 'ZC=F');
+  const soy = commodities.find((c) => c.symbol === 'ZS=F');
+
+  const stats = [
+    { label: 'USD / CAD', value: usdCadRate ? `$${usdCadRate.toFixed(4)}` : '—', sub: 'Exchange' },
+    { label: 'London Gas', value: reg ? `${reg.londonCentsPerL.toFixed(1)}¢/L` : '—', sub: 'Retail avg' },
+    { label: 'London Diesel', value: diesel ? `${diesel.londonCentsPerL.toFixed(1)}¢/L` : '—', sub: 'Retail avg' },
+    { label: 'Corn / Soy', value: corn && soy ? `$${corn.price.toFixed(2)} / $${soy.price.toFixed(2)}` : '—', sub: 'CBOT USD/bu' },
+  ];
+
+  return (
+    <section
+      className="rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden shadow-md"
+      style={{ background: 'linear-gradient(135deg, #78350f 0%, #92400e 42%, #1d5c3a 100%)' }}
+    >
+      <div className="relative z-10 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-200">
+              <Wheat className="w-3.5 h-3.5" />
+              <span>Ontario Farm &amp; Fuel Markets</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
+              Pump Prices, Livestock &amp; Cash Grain
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-bold">
+            <Radio className="w-3.5 h-3.5 text-amber-300" />
+            Live Ontario &amp; CBOT Feeds
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {stats.map((s) => (
+            <div
+              key={s.label}
+              className="rounded-xl p-3 bg-white/10 backdrop-blur-xs border border-white/15"
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-white/75">{s.label}</div>
+              <div className="text-lg sm:text-xl font-extrabold text-white mt-0.5 truncate">{s.value}</div>
+              <div className="text-[11px] text-white/65">{s.sub}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// 10. Rich Header Bar for the RADAR tab
+export const RadarHeroBar: React.FC<{
+  weather: WeatherTelemetry | null;
+  onOpenAdvancedMap: () => void;
+}> = ({ weather, onOpenAdvancedMap }) => (
+  <div
+    className="px-4 sm:px-6 py-3 text-white flex flex-wrap items-center justify-between gap-3 flex-shrink-0 shadow-sm"
+    style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #1d5c3a 100%)' }}
+  >
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+        </span>
+        LIVE RADAR
+      </span>
+      <div className="flex items-center gap-2 text-sm font-bold">
+        <CloudRain className="w-4 h-4 text-sky-300" />
+        <span>Exeter Doppler — North Perth</span>
+      </div>
+      {weather && (
+        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-semibold text-white/90">
+          {Math.round(weather.temperatureC)}°C {weather.conditionLabel} • Wind {weather.windSpeedKmh} km/h
+        </span>
+      )}
+    </div>
+
+    <button
+      onClick={onOpenAdvancedMap}
+      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold cursor-pointer transition-all hover:-translate-y-0.5"
+    >
+      <span>Open Full 3D Globe →</span>
+    </button>
+  </div>
+);
