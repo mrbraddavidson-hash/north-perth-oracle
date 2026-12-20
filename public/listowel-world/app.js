@@ -1,0 +1,2380 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/* ============================================================================
+   Listowel, Ontario · High-Detail 3D Town Explorer
+   Grounded on real Esri World Imagery aerial orthophotos + OpenStreetMap data
+   ============================================================================ */
+
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+const SEASON_META = {
+  Spring: {
+    aerialTint: 0xf4fff0,
+    groundOuter: 0x6f9458,
+    foliage: [0x6ea655, 0x86bc63, 0xe8a8bc, 0x5c9648],
+    roofSnow: 0,
+    water: 0x3b7d8e,
+  },
+  Summer: {
+    aerialTint: 0xffffff,
+    groundOuter: 0x5c8048,
+    foliage: [0x3d6e35, 0x4f8241, 0x325e2b, 0x5e9148],
+    roofSnow: 0,
+    water: 0x2c7487,
+  },
+  Autumn: {
+    aerialTint: 0xf2dfc8,
+    groundOuter: 0x847a4c,
+    foliage: [0xc95f2c, 0xdda128, 0xa33a28, 0x6c8036],
+    roofSnow: 0,
+    water: 0x3d6d7c,
+  },
+  Winter: {
+    aerialTint: 0xd9e3ec,
+    groundOuter: 0xdce4ec,
+    foliage: [0x66706d, 0x7a8380, 0xb8c8d4, 0x4d5d56],
+    roofSnow: 1,
+    water: 0x68889b,
+  },
+};
+
+const WEATHERS = ['Sunny', 'Golden hour', 'Overcast', 'Rain', 'Morning mist'];
+const WEATHER_META = {
+  Sunny:        { top: 0x3f7ec2, mid: 0x89bee8, bot: 0xd8ebf7, fog: 0xc2dced, fogDist: [320, 1450], sun: 0xfff6e3, sunInt: 2.35, hemiSky: 0xc5e3fa, hemiGround: 0x4b5c46, hemiInt: 0.95, sunPos: [280, 320, 210], precip: null, lamps: 0.0, winGlow: 0.05 },
+  'Golden hour':{ top: 0x435785, mid: 0xd9875e, bot: 0xf7c58c, fog: 0xe3a87e, fogDist: [210, 1180], sun: 0xffb166, sunInt: 2.25, hemiSky: 0xffd0a6, hemiGround: 0x42352f, hemiInt: 0.78, sunPos: [-340, 88, 210], precip: null, lamps: 1.0, winGlow: 0.65 },
+  Overcast:     { top: 0x697a86, mid: 0x9aa8b2, bot: 0xc2ccd2, fog: 0xaab6be, fogDist: [180, 980],  sun: 0xe4ebf0, sunInt: 1.05, hemiSky: 0xbac7d0, hemiGround: 0x4c544e, hemiInt: 1.15, sunPos: [140, 310, 180], precip: null, lamps: 0.35, winGlow: 0.2 },
+  Rain:         { top: 0x394a56, mid: 0x5c6e7a, bot: 0x82939e, fog: 0x6d7f8b, fogDist: [115, 680],  sun: 0xc2d4e0, sunInt: 0.85, hemiSky: 0x8da3b2, hemiGround: 0x323b37, hemiInt: 0.95, sunPos: [120, 260, 140], precip: 'rain', lamps: 0.9, winGlow: 0.72 },
+  'Morning mist':{ top: 0x87a3b5, mid: 0xc4d4da, bot: 0xe6eceb, fog: 0xd2dddd, fogDist: [65, 520],  sun: 0xfff0dc, sunInt: 1.5,  hemiSky: 0xdceaea, hemiGround: 0x525e54, hemiInt: 1.05, sunPos: [220, 150, -180], precip: null, lamps: 0.55, winGlow: 0.35 },
+};
+
+const LANDMARKS = [
+  { id: 'downtown', cat: 'Downtown', name: 'Main St & Wallace Ave', x: 0, z: 0, yaw: -0.6, desc: 'The historic crossroads of Listowel, lined with late-19th-century Wallace-brick storefronts, heritage banks, and local cafés.', jumps: ['library', 'capitol', 'park'] },
+  { id: 'library', cat: 'Heritage', name: 'Carnegie Library (1907)', x: -198, z: -54, yaw: 0.0, desc: 'Designed by William E. Binning (1907) with a $10,000 Carnegie grant in rusticated stone-block, Romanesque arched entrance, and dark slate hip roof.', jumps: ['christchurch', 'downtown', 'knox'] },
+  { id: 'christchurch', cat: 'Heritage', name: 'Christ Church Anglican', x: -145, z: -102, yaw: 0.0, desc: 'Old English Gothic Revival stone church (1896) featuring cruciform transepts, heavy stepped buttresses with stone copings, and a crenelated bell tower.', jumps: ['library', 'knox'] },
+  { id: 'capitol', cat: 'Downtown', name: 'Capitol Twin Theatre', x: 28, z: -92, yaw: 0.0, desc: 'Built c. 1890 in historic red-brown clay brick with cream cornice parapet and glowing marquee canopy on Wallace Avenue North.', jumps: ['downtown', 'townhall'] },
+  { id: 'townhall', cat: 'Civic', name: 'North Perth Municipal Office', x: 164, z: -222, yaw: 0.4, desc: 'Civic heart of the Municipality of North Perth, serving Listowel, Elma, and Wallace.', jumps: ['park', 'calvary', 'downtown'] },
+  { id: 'park', cat: 'Parks', name: 'Listowel Memorial Park', x: 705, z: -155, yaw: 1.2, desc: 'The crown jewel of Listowel’s green spaces, wrapped by the Middle Maitland River, Rotary Walkway, playgrounds, and shaded lawns.', jumps: ['amphitheatre', 'river', 'fairgrounds'] },
+  { id: 'amphitheatre', cat: 'Parks', name: 'Memorial Park Amphitheatre', x: 742, z: -182, yaw: -2.0, desc: 'Scenic outdoor bandshell nestled against the naturalized banks of the Middle Maitland River for summer concerts.', jumps: ['park', 'river'] },
+  { id: 'river', cat: 'Nature', name: 'Middle Maitland River', x: 465, z: -115, yaw: 0.9, desc: 'Winding directly through Listowel’s core and historic flood-control conduit into the heart of Memorial Park.', jumps: ['park', 'amphitheatre', 'downtown'] },
+  { id: 'knox', cat: 'Heritage', name: 'Knox Presbyterian Church', x: -112, z: -219, yaw: 2.6, desc: 'Historic Perth County brick church rising above the quiet tree-lined residential streets northwest of downtown.', jumps: ['trinity', 'library'] },
+  { id: 'trinity', cat: 'Heritage', name: 'Trinity United Church', x: -198, z: -272, yaw: 1.8, desc: 'Landmark neighborhood church near Listowel’s Victorian heritage homes.', jumps: ['knox', 'library'] },
+  { id: 'calvary', cat: 'Heritage', name: 'Calvary United Church', x: 135, z: -315, yaw: 0.5, desc: 'Community church just north of the municipal office and downtown core.', jumps: ['townhall', 'downtown'] },
+  { id: 'bethel', cat: 'Community', name: 'Bethel Christian Reformed', x: 408, z: -62, yaw: -0.9, desc: 'Prominent church linking the east residential blocks toward Memorial Park.', jumps: ['park', 'river'] },
+  { id: 'fairgrounds', cat: 'Parks', name: 'Listowel Fairgrounds', x: 760, z: 590, yaw: -2.5, desc: 'Home of the annual Listowel Fair, agricultural heritage showcases, and community gatherings.', jumps: ['park', 'downtown'] },
+  { id: 'chucks', cat: 'Dining', name: "Chuck's Roadhouse", x: -31, z: 17, yaw: 0.8, desc: 'Casual local favourite right off the Main Street & Wallace Ave intersection.', jumps: ['downtown', 'library'] },
+  { id: 'vekys', cat: 'Dining', name: "Veky's", x: 161, z: 91, yaw: -1.1, desc: 'Beloved East Main Street dining spot known around North Perth.', jumps: ['downtown', 'bethel'] },
+];
+
+const ROUTES = [
+  { name: 'Heritage Main Street Walk', dist: '1.1 km', time: '14 min', mode: 'walk', start: 'downtown', desc: 'Stroll from Main & Wallace past the Capitol Twin Theatre, 1907 Carnegie Library, and Christ Church Anglican.' },
+  { name: 'Rotary Walkway River Loop', dist: '1.8 km', time: '11 min', mode: 'cycle', start: 'park', desc: 'Pedal the scenic loop wrapping the Middle Maitland River, Memorial Park Amphitheatre, and shaded lawns.' },
+  { name: 'Church Spires & Victorian Homes', dist: '1.4 km', time: '18 min', mode: 'walk', start: 'knox', desc: 'Discover Knox Presbyterian, Trinity United, and quiet tree-lined streets northwest of downtown.' },
+  { name: 'Cruise North Perth', dist: '3.2 km', time: '6 min', mode: 'drive', start: 'downtown', desc: 'Take the touring car from downtown past Veky’s, Memorial Park, and south toward Listowel Fairgrounds.' },
+  { name: 'Aerial Overview of Listowel', dist: '2.5 km', time: 'Open', mode: 'fly', start: 'downtown', desc: 'Soar freely above the real Esri aerial orthophoto, Middle Maitland River, and all four seasons.' },
+];
+
+const RADIO_TRACKS = ['Perth County Morning', 'Maitland River Breeze', 'Wallace Brick Drive', 'Memorial Park Sunset'];
+
+const state = {
+  entered: false,
+  mode: 'walk',
+  season: 'Summer',
+  weather: 'Sunny',
+  firstPerson: false,
+  dogEnabled: true,
+  audioEnabled: false,
+  radioIdx: 0,
+  hudHidden: false,
+  pos: new THREE.Vector3(0, 0, 14),
+  yaw: 0,
+  pitch: 0.2,
+  camDist: 9.5,
+  verticalVel: 0,
+  grounded: true,
+  speedKmh: 0,
+  flyAlt: 105,
+  activePlaceFilter: 'All',
+  keys: new Set(),
+  touchDirs: new Set(),
+};
+
+let scene, camera, renderer, sunLight, hemiLight, skyMat, cloudGroup, pmremGen, envRT;
+let osmData = null, aerialMeta = null, demData = null;
+let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
+let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
+let roadMat, sidewalkMat;
+let playerGroup, playerParts, bikeGroup, carGroup, dogGroup, dogParts;
+let npcList = [], trafficList = [], birdList = [], treeGroups = [];
+let precipDrops = [];
+let audioCtx = null, audioGain = null;
+let miniCtx, bigCtx, precipCtx;
+let frameCount = 0, lastFpsTime = performance.now();
+let gmapsLoadedKey = null, svPanorama = null, svSyncing = false;
+
+/* ---------------- Procedural PBR Textures ---------------- */
+function makeBrickFacade(baseHex, mortarHex, rows = 3, cols = 4, isShopfront = false) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle weathered brick courses
+  for (let y = 0; y < 512; y += 12) {
+    ctx.fillStyle = mortarHex;
+    ctx.globalAlpha = 0.22;
+    ctx.fillRect(0, y, 512, 2);
+    const off = (Math.floor(y / 12) % 2) * 16;
+    for (let x = off; x < 512; x += 32) {
+      ctx.fillStyle = Math.random() > 0.5 ? '#000' : '#fff';
+      ctx.globalAlpha = 0.055 + Math.random() * 0.06;
+      ctx.fillRect(x, y + 2, 30, 10);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Cornice band near top
+  ctx.fillStyle = 'rgba(235,228,212,0.75)';
+  ctx.fillRect(0, 0, 512, 16);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, 16, 512, 5);
+
+  const startRow = isShopfront ? 0 : 0;
+  const winRows = isShopfront ? rows - 1 : rows;
+  const padX = 512 / cols;
+  const padY = (isShopfront ? 340 : 490) / Math.max(1, winRows);
+
+  const emCanvas = document.createElement('canvas');
+  emCanvas.width = 512; emCanvas.height = 512;
+  const ectx = emCanvas.getContext('2d');
+  ectx.fillStyle = '#000000';
+  ectx.fillRect(0, 0, 512, 512);
+
+  for (let r = startRow; r < winRows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const wx = col * padX + padX * 0.22;
+      const wy = 28 + r * padY + padY * 0.14;
+      const ww = padX * 0.56;
+      const wh = padY * 0.62;
+      // Stone lintel & sill
+      ctx.fillStyle = '#e0d8c6';
+      ctx.fillRect(wx - 5, wy - 7, ww + 10, 7);
+      ctx.fillRect(wx - 5, wy + wh, ww + 10, 6);
+      // Recessed window glass
+      const grad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      grad.addColorStop(0, '#4f7185');
+      grad.addColorStop(0.55, '#22333d');
+      grad.addColorStop(1, '#141f26');
+      ctx.fillStyle = grad;
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = 'rgba(240, 236, 224, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(wx, wy, ww, wh);
+      ctx.beginPath();
+      ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+      ctx.moveTo(wx, wy + wh * 0.52); ctx.lineTo(wx + ww, wy + wh * 0.52);
+      ctx.stroke();
+
+      if (Math.random() > 0.35) {
+        ectx.fillStyle = '#ffcf86';
+        ectx.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+      }
+    }
+  }
+
+  // Ground-floor storefront display windows
+  if (isShopfront) {
+    ctx.fillStyle = '#253238';
+    ctx.fillRect(16, 376, 480, 126);
+    for (let i = 0; i < 3; i++) {
+      const gx = 28 + i * 160;
+      const grad = ctx.createLinearGradient(gx, 388, gx, 492);
+      grad.addColorStop(0, '#7294a6');
+      grad.addColorStop(0.5, '#2a3d47');
+      grad.addColorStop(1, '#172329');
+      ctx.fillStyle = grad;
+      ctx.fillRect(gx, 388, 134, 102);
+      ectx.fillStyle = '#ffd99e';
+      ectx.fillRect(gx + 4, 392, 126, 94);
+    }
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const emissiveMap = new THREE.CanvasTexture(emCanvas);
+  emissiveMap.wrapS = emissiveMap.wrapT = THREE.RepeatWrapping;
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  return { map, emissiveMap };
+}
+
+function makeShingleTexture(baseHex) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 8) {
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, y, 256, 1.5);
+    const off = (Math.floor(y / 8) % 2) * 12;
+    for (let x = off; x < 256; x += 24) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(x, y + 1.5, 22, 6.5);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeAsphaltTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3f4448';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6500; i++) {
+    const v = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+    ctx.fillStyle = v;
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeWaterRippleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2d7588';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 240; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const len = 14 + Math.random() * 32;
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.14)' : 'rgba(0,20,30,0.12)';
+    ctx.fillRect(x, y, len, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 8);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeMarqueeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff1cf';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = '#b83227';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 112);
+  ctx.fillStyle = '#261814';
+  ctx.font = 'bold 54px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('CAPITOL TWIN', 256, 54);
+  ctx.fillStyle = '#b83227';
+  ctx.font = 'bold 22px Inter, sans-serif';
+  ctx.fillText('EST. 1907 · LISTOWEL', 256, 98);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeContactShadowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 58);
+  g.addColorStop(0, 'rgba(0,0,0,0.45)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0.18)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+/* ---------------- Sky Dome & Clouds ---------------- */
+function buildSkyAndClouds() {
+  skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(WEATHER_META.Sunny.top) },
+      midColor: { value: new THREE.Color(WEATHER_META.Sunny.mid) },
+      botColor: { value: new THREE.Color(WEATHER_META.Sunny.bot) },
+      sunDir: { value: new THREE.Vector3(0.55, 0.62, 0.42).normalize() },
+      sunColor: { value: new THREE.Color(0xfff4d6) },
+      time: { value: 0.0 },
+      cloudAmount: { value: 0.52 },
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 midColor;
+      uniform vec3 botColor;
+      uniform vec3 sunDir;
+      uniform vec3 sunColor;
+      uniform float time;
+      uniform float cloudAmount;
+      varying vec3 vWorldPos;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 5; i++) {
+          v += a * noise(p);
+          p *= 2.04;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec3 dir = normalize(vWorldPos);
+        float h = dir.y;
+        vec3 col = h > 0.0
+          ? mix(mix(botColor, midColor, smoothstep(0.0, 0.24, h)), topColor, smoothstep(0.18, 0.85, h))
+          : botColor;
+
+        // Atmospheric sun glow & crisp sun disc
+        vec3 sDir = normalize(sunDir);
+        float sunAmt = max(dot(dir, sDir), 0.0);
+        col += sunColor * pow(sunAmt, 10.0) * 0.26;
+        col += sunColor * pow(sunAmt, 360.0) * 1.15;
+
+        // Feathery procedural FBM clouds projected onto sky plane
+        if (h > 0.02) {
+          vec2 uv = dir.xz / (h + 0.18) * 1.35 + vec2(time * 0.008, time * 0.003);
+          float c = fbm(uv);
+          float c2 = fbm(uv * 2.2 + vec2(1.7, -0.9));
+          float density = smoothstep(0.46, 0.78, c * 0.72 + c2 * 0.28) * smoothstep(0.02, 0.18, h) * cloudAmount;
+          vec3 cloudCol = mix(vec3(0.92, 0.94, 0.96), sunColor, 0.28 + 0.42 * pow(sunAmt, 3.0));
+          col = mix(col, cloudCol, density * 0.85);
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(3600, 32, 18), skyMat));
+  cloudGroup = null; // Replaced by procedural FBM shader clouds!
+}
+
+function makeSignTexture(label, bgHex = '#1c3a30', textHex = '#f5eed8') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = '#d9edcd';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 248, 56);
+  ctx.fillStyle = textHex;
+  ctx.font = 'bold 26px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 128, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function updateEnvironmentReflection() {
+  if (!pmremGen) pmremGen = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  const envGeo = new THREE.SphereGeometry(50, 16, 10);
+  const envMesh = new THREE.Mesh(envGeo, skyMat);
+  envScene.add(envMesh);
+  if (envRT) envRT.dispose();
+  envRT = pmremGen.fromScene(envScene, 0.04);
+  scene.environment = envRT.texture;
+}
+
+function getTerrainHeight(x, z) {
+  if (!demData) return 0;
+  const { gridW, gridH, minX, maxX, minZ, maxZ, heights, refElev } = demData;
+  const u = Math.max(0, Math.min(1, (x - minX) / (maxX - minX)));
+  const v = Math.max(0, Math.min(1, (z - minZ) / (maxZ - minZ)));
+  const fx = u * (gridW - 1);
+  const fz = v * (gridH - 1);
+  const ix = Math.min(gridW - 2, Math.floor(fx));
+  const iz = Math.min(gridH - 2, Math.floor(fz));
+  const tx = fx - ix;
+  const tz = fz - iz;
+  const h00 = heights[iz * gridW + ix];
+  const h10 = heights[iz * gridW + ix + 1];
+  const h01 = heights[(iz + 1) * gridW + ix];
+  const h11 = heights[(iz + 1) * gridW + ix + 1];
+  const h = (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
+  return h - refElev;
+}
+
+function displaceTerrainGeometry(geom, cxA, czA) {
+  const pos = geom.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const wx = pos.getX(i) + cxA;
+    const wz = pos.getY(i) * -1 + czA; // PlaneGeometry is rotated -PI/2 around X later: local Y maps to -Z
+    pos.setZ(i, getTerrainHeight(wx, wz));
+  }
+  pos.needsUpdate = true;
+  geom.computeVertexNormals();
+}
+
+/* ---------------- Scene Init ---------------- */
+function setLoadProgress(pct, label, stepText) {
+  const fill = document.getElementById('load-fill');
+  const stage = document.getElementById('load-stage');
+  const step = document.getElementById('load-step');
+  if (fill) fill.style.width = `${pct}%`;
+  if (stage) stage.textContent = label;
+  if (step) step.textContent = stepText;
+}
+
+async function init() {
+  setLoadProgress(15, 'Initializing WebGL town renderer…', 'Stage 1 of 4');
+
+  const canvas = document.getElementById('viewport');
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(WEATHER_META.Sunny.fog, 320, 1450);
+
+  camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, 4800);
+
+  buildSkyAndClouds();
+
+  hemiLight = new THREE.HemisphereLight(0xc5e3fa, 0x4b5c46, 0.95);
+  scene.add(hemiLight);
+
+  sunLight = new THREE.DirectionalLight(0xfff6e3, 2.35);
+  sunLight.position.set(280, 320, 210);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(4096, 4096);
+  const d = 220;
+  sunLight.shadow.camera.left = -d;
+  sunLight.shadow.camera.right = d;
+  sunLight.shadow.camera.top = d;
+  sunLight.shadow.camera.bottom = -d;
+  sunLight.shadow.camera.near = 30;
+  sunLight.shadow.camera.far = 900;
+  sunLight.shadow.bias = -0.00045;
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+
+  setLoadProgress(38, 'Loading official Ontario LIO orthophotos & DEM LiDAR…', 'Stage 2 of 4');
+  const texLoader = new THREE.TextureLoader();
+  const [osmRes, aerialRes, coreMetaRes, demRes, aerialTex, coreTex] = await Promise.all([
+    fetch('./data/osm-listowel.json'),
+    fetch('./data/aerial-meta.json'),
+    fetch('./data/core-ortho-meta.json'),
+    fetch('./data/listowel-dem.json'),
+    texLoader.loadAsync('./data/listowel-aerial.jpg'),
+    texLoader.loadAsync('./data/listowel-core-ortho.jpg'),
+  ]);
+  osmData = await osmRes.json();
+  aerialMeta = await aerialRes.json();
+  const coreMeta = await coreMetaRes.json();
+  demData = await demRes.json();
+  aerialTex.colorSpace = THREE.SRGBColorSpace;
+  aerialTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  coreTex.colorSpace = THREE.SRGBColorSpace;
+  coreTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
+  setLoadProgress(68, 'Raising heritage buildings, trees & Maitland River…', 'Stage 3 of 4');
+  buildBaseWorld(aerialTex, coreTex, coreMeta);
+  buildHeroLandmarks();
+  buildStreetDetails();
+  buildTreesAndProps();
+  buildCharactersAndVehicles();
+  buildAmbientLife();
+
+  miniCtx = document.getElementById('mini').getContext('2d');
+  bigCtx = document.getElementById('bigmap').getContext('2d');
+  const precipCanvas = document.getElementById('weather-overlay');
+  precipCanvas.width = window.innerWidth;
+  precipCanvas.height = window.innerHeight;
+  precipCtx = precipCanvas.getContext('2d');
+
+  wireUI();
+  // Sync with North Perth Pythia live weather when embedded inside Pythia's Town tab!
+  const qp = new URLSearchParams(window.location.search);
+  const qTemp = qp.get('temp');
+  const qCond = (qp.get('cond') || '').toLowerCase();
+  if (qTemp !== null) {
+    const t = parseFloat(qTemp);
+    if (!Number.isNaN(t)) {
+      if (t <= 1) state.season = 'Winter';
+      else if (t < 11) state.season = 'Autumn';
+      else state.season = 'Summer';
+    }
+  }
+  if (qCond.includes('rain') || qCond.includes('shower') || qCond.includes('drizzle') || qCond.includes('snow')) state.weather = 'Rain';
+  else if (qCond.includes('fog') || qCond.includes('mist')) state.weather = 'Morning mist';
+  else if (qCond.includes('cloud') || qCond.includes('overcast')) state.weather = 'Overcast';
+
+  applySeasonAndWeather();
+  updateLocationCard();
+  drawMiniMap();
+
+  setLoadProgress(100, 'Listowel is ready to explore', 'Stage 4 of 4');
+  if (qp.get('embedded') === '1') {
+    state.entered = true;
+    document.getElementById('start-screen').classList.add('fade-out');
+    document.getElementById('hud').classList.remove('hidden');
+    setMode('walk');
+  }
+  requestAnimationFrame(animate);
+}
+
+/* ---------------- Ground (Real Aerial Photo!), River, Roads, Buildings ---------------- */
+function buildBaseWorld(aerialTex, coreTex, coreMeta) {
+  // Outer rural farmland plane (covers full 4km+ town & Perth County horizon)
+  outerGroundMat = new THREE.MeshStandardMaterial({ color: SEASON_META.Summer.groundOuter, roughness: 0.98 });
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600), outerGroundMat);
+  outer.rotation.x = -Math.PI / 2;
+  outer.position.y = -14.0;
+  outer.receiveShadow = true;
+  scene.add(outer);
+
+  // Real Esri World Imagery aerial orthophoto plane (aligned centimeter-accurately to OSM!)
+  const aw = aerialMeta.maxX - aerialMeta.minX;
+  const ah = aerialMeta.maxZ - aerialMeta.minZ;
+  const cxA = (aerialMeta.minX + aerialMeta.maxX) / 2;
+  const czA = (aerialMeta.minZ + aerialMeta.maxZ) / 2;
+  aerialMat = new THREE.MeshStandardMaterial({
+    map: aerialTex,
+    bumpMap: makeMicroGrainBump(),
+    bumpScale: 0.22,
+    color: 0xffffff,
+    roughness: 0.96,
+    metalness: 0.0,
+  });
+  const aerialGeo = new THREE.PlaneGeometry(aw, ah, demData.gridW - 1, demData.gridH - 1);
+  displaceTerrainGeometry(aerialGeo, cxA, czA);
+  const aerialPlane = new THREE.Mesh(aerialGeo, aerialMat);
+  aerialPlane.rotation.x = -Math.PI / 2;
+  aerialPlane.position.set(cxA, 0.0, czA);
+  aerialPlane.receiveShadow = true;
+  scene.add(aerialPlane);
+
+  // Ultra-sharp ~28 cm/px official Ontario LIO downtown & Memorial Park orthophoto patch!
+  if (coreTex && coreMeta) {
+    const cw = coreMeta.maxX - coreMeta.minX;
+    const ch = coreMeta.maxZ - coreMeta.minZ;
+    const cxC = (coreMeta.minX + coreMeta.maxX) / 2;
+    const czC = (coreMeta.minZ + coreMeta.maxZ) / 2;
+    coreOrthoMat = new THREE.MeshStandardMaterial({
+      map: coreTex,
+      bumpMap: makeMicroGrainBump(),
+      bumpScale: 0.14,
+      color: 0xffffff,
+      roughness: 0.96,
+      metalness: 0.0,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const coreGeo = new THREE.PlaneGeometry(cw, ch, 96, 48);
+    displaceTerrainGeometry(coreGeo, cxC, czC);
+    const corePlane = new THREE.Mesh(coreGeo, coreOrthoMat);
+    corePlane.rotation.x = -Math.PI / 2;
+    corePlane.position.set(cxC, 0.03, czC);
+    corePlane.receiveShadow = true;
+    scene.add(corePlane);
+  }
+
+  // Translucent snow blanket for Winter (blends over aerial imagery & follows real LiDAR hills!)
+  snowOverlayMat = new THREE.MeshStandardMaterial({
+    color: 0xecf2f7,
+    transparent: true,
+    opacity: 0.0,
+    roughness: 0.92,
+    depthWrite: false,
+  });
+  const snowGeo = new THREE.PlaneGeometry(aw, ah, 64, 51);
+  displaceTerrainGeometry(snowGeo, cxA, czA);
+  const snowPlane = new THREE.Mesh(snowGeo, snowOverlayMat);
+  snowPlane.rotation.x = -Math.PI / 2;
+  snowPlane.position.set(cxA, 0.05, czA);
+  snowPlane.receiveShadow = true;
+  scene.add(snowPlane);
+
+  // Shimmering Middle Maitland River
+  waterTex = makeWaterRippleTexture();
+  waterMat = new THREE.MeshStandardMaterial({
+    map: waterTex,
+    color: SEASON_META.Summer.water,
+    roughness: 0.14,
+    metalness: 0.35,
+    side: THREE.DoubleSide,
+  });
+  for (const wp of osmData.waterPolys) {
+    const shape = new THREE.Shape();
+    wp.pts.forEach(([x, z], i) => i === 0 ? shape.moveTo(x, -z) : shape.lineTo(x, -z));
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), waterMat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = 0.08;
+    scene.add(mesh);
+  }
+  for (const w of osmData.waterways) {
+    addRibbon(w.pts, w.t === 'river' ? 14 : 4.5, 0.09, waterMat, true);
+  }
+
+  // Crisp low-profile asphalt roads on major & residential corridors (polygonOffset hugs LiDAR cleanly!)
+  const asphaltTex = makeAsphaltTexture();
+  roadMat = new THREE.MeshStandardMaterial({
+    map: asphaltTex, color: 0xffffff, roughness: 0.88, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  });
+  sidewalkMat = new THREE.MeshStandardMaterial({
+    color: 0xd0cabd, roughness: 0.9, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const stripeMat = new THREE.MeshBasicMaterial({
+    color: 0xe8d58c, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+  });
+
+  for (const r of osmData.roads) {
+    if (r.t === 'primary' || r.t === 'secondary') {
+      addRibbon(r.pts, r.t === 'primary' ? 14.8 : 12.6, 0.14, sidewalkMat, false);
+      addRibbon(r.pts, r.t === 'primary' ? 10.6 : 9.0, 0.22, roadMat, false);
+      addRibbon(r.pts, 0.26, 0.27, stripeMat, false);
+    } else if (r.t === 'tertiary') {
+      addRibbon(r.pts, 8.2, 0.19, roadMat, false);
+    } else if (r.t === 'residential' || r.t === 'unclassified') {
+      addRibbon(r.pts, 6.6, 0.16, roadMat, false);
+    }
+  }
+
+  // PBR Brick & Storefront facade materials (with warm lit windows!)
+  const brickSpecs = [
+    ['#9e5140', '#cfc2ae', 3, 4, true],
+    ['#c9b58e', '#aa9977', 3, 4, true],
+    ['#b36847', '#d8ccba', 3, 4, false],
+    ['#d5cfc2', '#9e9788', 2, 3, true],
+    ['#7f6f61', '#bfb3a4', 2, 4, false],
+  ];
+  const wallMats = brickSpecs.map(([b, m, r, c, shop]) => {
+    const { map, emissiveMap } = makeBrickFacade(b, m, r, c, shop);
+    const mat = new THREE.MeshStandardMaterial({
+      map, emissiveMap, emissive: new THREE.Color(0xffcc7a), emissiveIntensity: 0.05, roughness: 0.84,
+    });
+    wallMatsWithEmissive.push(mat);
+    return mat;
+  });
+
+  const roofDarkMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#3d4246'), roughness: 0.88 });
+  const roofBrownMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#5c463b'), roughness: 0.88 });
+  const roofSlateMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#45525c'), roughness: 0.82 });
+  const roofMats = [roofDarkMat, roofBrownMat, roofSlateMat];
+  snowRoofMats.push(roofDarkMat, roofBrownMat, roofSlateMat);
+
+  const occupied = [];
+
+  // Extrude real OSM building footprints with clean walls & roof caps
+  osmData.buildings.forEach((b, idx) => {
+    const cx = b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length;
+    const cz = b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length;
+    occupied.push({ x: cx, z: cz, r: 15 });
+
+    const name = (b.n || '').toLowerCase();
+    if (name.includes('municipal') || name.includes('knox') || name.includes('trinity')) return;
+
+    const shape = new THREE.Shape();
+    b.pts.forEach(([x, z], i) => i === 0 ? shape.moveTo(x - cx, -(z - cz)) : shape.lineTo(x - cx, -(z - cz)));
+
+    const h = Math.max(4.4, b.h || 6.4);
+    const geom = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+    geom.rotateX(-Math.PI / 2);
+    // Normalize world-meter ExtrudeGeometry UVs so brick & window tiles match natural building scale
+    const uvAttr = geom.attributes.uv;
+    for (let i = 0; i < uvAttr.count; i++) {
+      uvAttr.setXY(i, uvAttr.getX(i) / 14, uvAttr.getY(i) / 11);
+    }
+    uvAttr.needsUpdate = true;
+
+    const wMat = wallMats[idx % wallMats.length];
+    const rMat = roofMats[idx % roofMats.length];
+    const gY = getTerrainHeight(cx, cz);
+    const mesh = new THREE.Mesh(geom, [rMat, wMat]);
+    mesh.position.set(cx, gY - 0.6, cz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    const capGeom = new THREE.ShapeGeometry(shape);
+    capGeom.rotateX(-Math.PI / 2);
+    const cap = new THREE.Mesh(capGeom, rMat);
+    cap.position.set(cx, gY - 0.6 + h + 0.04, cz);
+    cap.receiveShadow = true;
+    scene.add(cap);
+
+    // Real NRCan 1m Airborne LiDAR laser-measured pitched roof cap when (ridge - eave >= 1.25m)!
+    if (b.rs === 'pitched' && b.hr && b.hr > h + 0.6) {
+      const rise = Math.min(8.5, b.hr - h);
+      let bestLen = 0, bestAng = 0;
+      for (let i = 0; i < b.pts.length; i++) {
+        const [x1, z1] = b.pts[i], [x2, z2] = b.pts[(i + 1) % b.pts.length];
+        const l = Math.hypot(x2 - x1, z2 - z1);
+        if (l > bestLen) { bestLen = l; bestAng = Math.atan2(z2 - z1, x2 - x1); }
+      }
+      const ca = Math.cos(-bestAng), sa = Math.sin(-bestAng);
+      const us = b.pts.map(([x, z]) => (x - cx) * ca - (z - cz) * sa);
+      const vs = b.pts.map(([x, z]) => (x - cx) * sa + (z - cz) * ca);
+      const rw = Math.max(4, (Math.max(...us) - Math.min(...us)) * 0.94);
+      const rd = Math.max(4, (Math.max(...vs) - Math.min(...vs)) * 0.94);
+      const gable = new THREE.Shape();
+      gable.moveTo(-rd * 0.52, 0);
+      gable.lineTo(0, rise);
+      gable.lineTo(rd * 0.52, 0);
+      gable.closePath();
+      const gGeom = new THREE.ExtrudeGeometry(gable, { depth: rw, bevelEnabled: false });
+      gGeom.translate(0, 0, -rw * 0.5);
+      gGeom.rotateY(Math.PI / 2);
+      const pRoof = new THREE.Mesh(gGeom, rMat);
+      pRoof.position.set(cx, gY - 0.6 + h, cz);
+      pRoof.rotation.y = -bestAng;
+      pRoof.castShadow = true;
+      pRoof.receiveShadow = true;
+      scene.add(pRoof);
+    }
+  });
+
+  // Cozy Ontario residential infill houses & Main Street storefronts with overhanging eaves!
+  const houseSpecs = [
+    ['#9e5241', '#cfc2ae'], ['#cbb994', '#a89a7a'], ['#d7d2c6', '#9e9788'],
+    ['#8d9aa0', '#c0c7ca'], ['#b57351', '#d6c8b6'], ['#7d887a', '#b6beb4'],
+  ];
+  const houseWallMats = houseSpecs.map(([b, m]) => {
+    const { map, emissiveMap } = makeBrickFacade(b, m, 2, 3, false);
+    const mat = new THREE.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffcc7a, emissiveIntensity: 0.05, roughness: 0.85 });
+    wallMatsWithEmissive.push(mat);
+    return mat;
+  });
+
+  const awningMat = new THREE.MeshStandardMaterial({ color: 0x2a5746, roughness: 0.8 });
+  const rng = mulberry32(43731);
+
+  for (const r of osmData.roads) {
+    if (!['residential', 'primary', 'secondary', 'tertiary'].includes(r.t)) continue;
+    const isMain = r.t === 'primary' || r.t === 'secondary';
+    const offset = isMain ? 18.5 : 14.5;
+    const step = isMain ? 24 : 28;
+
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < step) continue;
+      const ux = dx / len, uz = dz / len;
+      const nx = -uz, nz = ux;
+      const angle = Math.atan2(dx, dz);
+
+      for (let t = 14; t < len - 14; t += step) {
+        for (const side of [-1, 1]) {
+          if (rng() > (isMain ? 0.62 : 0.56)) continue;
+          const bx = x1 + ux * t + nx * offset * side;
+          const bz = z1 + uz * t + nz * offset * side;
+          if (Math.abs(bx) > 1820 || Math.abs(bz) > 1650) continue;
+          if (isNearOccupied(bx, bz, 15.5, occupied) || isInsideAnyPark(bx, bz) || isNearRiver(bx, bz, 18)) continue;
+          occupied.push({ x: bx, z: bz, r: 10 });
+
+          const g = new THREE.Group();
+          const bw = isMain ? 9.4 + rng() * 3.8 : 8.2 + rng() * 3.2;
+          const bd = isMain ? 10.2 + rng() * 2.8 : 9.2 + rng() * 2.8;
+          const bh = isMain ? 7.6 + rng() * 2.8 : 5.0 + rng() * 2.0;
+
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(bw, bh, bd),
+            isMain ? wallMats[Math.floor(rng() * wallMats.length)] : houseWallMats[Math.floor(rng() * houseWallMats.length)]
+          );
+          body.position.y = bh / 2;
+          body.castShadow = body.receiveShadow = true;
+          g.add(body);
+
+          const rMat = roofMats[Math.floor(rng() * roofMats.length)];
+          if (isMain) {
+            const parapet = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.5, 0.9, bd + 0.5), rMat);
+            parapet.position.y = bh + 0.45;
+            g.add(parapet);
+            // Main street fabric awning facing the road
+            const awning = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.85, 0.25, 1.8), awningMat);
+            awning.position.set(0, 3.1, side > 0 ? -bd / 2 - 0.85 : bd / 2 + 0.85);
+            awning.rotation.x = side > 0 ? 0.25 : -0.25;
+            g.add(awning);
+          } else {
+            // Proper gable prism roof with overhanging eaves
+            const gable = new THREE.Shape();
+            gable.moveTo(-bw * 0.58, 0);
+            gable.lineTo(0, 3.2);
+            gable.lineTo(bw * 0.58, 0);
+            gable.closePath();
+            const rGeom = new THREE.ExtrudeGeometry(gable, { depth: bd + 1.0, bevelEnabled: false });
+            rGeom.translate(0, 0, -(bd + 1.0) / 2);
+            const roof = new THREE.Mesh(rGeom, rMat);
+            roof.position.y = bh - 0.05;
+            roof.castShadow = true;
+            g.add(roof);
+          }
+          g.position.set(bx, getTerrainHeight(bx, bz) - 0.35, bz);
+          g.rotation.y = angle;
+          scene.add(g);
+        }
+      }
+    }
+  }
+}
+
+function addRibbon(pts, width, y, mat, isWater) {
+  // Subdivide every segment ~every 8m so ribbons hug the NRCan 1m LiDAR terrain curve smoothly!
+  const dense = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
+    const len = Math.hypot(x2 - x1, z2 - z1);
+    const steps = Math.max(1, Math.ceil(len / 8.0));
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      dense.push([x1 + (x2 - x1) * t, z1 + (z2 - z1) * t]);
+    }
+  }
+  if (pts.length) dense.push(pts[pts.length - 1]);
+
+  const half = width * 0.5;
+  const positions = [], uvs = [], indices = [];
+  let vIdx = 0;
+  for (let i = 0; i < dense.length - 1; i++) {
+    const [x1, z1] = dense[i], [x2, z2] = dense[i + 1];
+    const dx = x2 - x1, dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.05) continue;
+    const nx = (-dz / len) * half, nz = (dx / len) * half;
+    const y1a = getTerrainHeight(x1 + nx, z1 + nz) + y;
+    const y1b = getTerrainHeight(x1 - nx, z1 - nz) + y;
+    const y2a = getTerrainHeight(x2 + nx, z2 + nz) + y;
+    const y2b = getTerrainHeight(x2 - nx, z2 - nz) + y;
+    positions.push(x1 + nx, y1a, z1 + nz, x1 - nx, y1b, z1 - nz, x2 + nx, y2a, z2 + nz, x2 - nx, y2b, z2 - nz);
+    uvs.push(0, 0, 1, 0, 0, len / 12, 1, len / 12);
+    indices.push(vIdx, vIdx + 1, vIdx + 2, vIdx + 1, vIdx + 3, vIdx + 2);
+    vIdx += 4;
+  }
+  if (!positions.length) return;
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.receiveShadow = !isWater;
+  scene.add(mesh);
+}
+
+/* ---------------- Bespoke Hero Landmarks ---------------- */
+function buildHeroLandmarks() {
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xddd4c2, roughness: 0.8 });
+  const trimStoneMat = new THREE.MeshStandardMaterial({ color: 0xc8beaa, roughness: 0.78 });
+  const redSpec = makeBrickFacade('#8d3d30', '#d0c4b0', 3, 4, false);
+  const redBrickMat = new THREE.MeshStandardMaterial({ map: redSpec.map, emissiveMap: redSpec.emissiveMap, emissive: 0xffcc7a, emissiveIntensity: 0.05, roughness: 0.8 });
+  const creamSpec = makeBrickFacade('#d9ccb0', '#b8ab92', 2, 4, false);
+  const creamBrickMat = new THREE.MeshStandardMaterial({ map: creamSpec.map, emissiveMap: creamSpec.emissiveMap, emissive: 0xffcc7a, emissiveIntensity: 0.05, roughness: 0.8 });
+  wallMatsWithEmissive.push(redBrickMat, creamBrickMat);
+  const slateMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#3d4a54'), roughness: 0.78 });
+  const warmWoodMat = new THREE.MeshStandardMaterial({ color: 0x7b5537, roughness: 0.84 });
+  snowRoofMats.push(slateMat);
+
+  // Load real Blender 5.2 GLB architectural hero landmarks!
+  const gltfLoader = new GLTFLoader();
+  const placeHeroGLB = (url, x, z, rotY, scale = 1.0) => {
+    gltfLoader.load(url, (gltf) => {
+      const root = gltf.scene;
+      root.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      root.position.set(x, getTerrainHeight(x, z) - 0.12, z);
+      root.rotation.y = rotY;
+      root.scale.setScalar(scale);
+      scene.add(root);
+    }, undefined, (err) => console.warn(`Could not load ${url}:`, err));
+  };
+
+  // Listowel's real historic downtown street grid is rotated ~29.4° (measured directly from OSM building footprints!)
+  const GRID_RAD = 29.4 * Math.PI / 180; // ~0.513 rad
+
+  // 1. 1907 Listowel Carnegie Library (260 Main St W) — Blender 5.2 GLB, aligned to real 29.4° grid
+  placeHeroGLB('./models/carnegie-library.glb', -198, -54, -GRID_RAD, 1.0);
+  // Rotary Millennium Garden memorial obelisk & flowerbed in front of Carnegie Library
+  {
+    const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.85, 4.6, 4), stoneMat);
+    obelisk.position.set(-184, getTerrainHeight(-184, -32) + 2.2, -32); obelisk.castShadow = true;
+    scene.add(obelisk);
+    const flowerBed = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.6, 0.42, 20), new THREE.MeshStandardMaterial({ color: 0xbf5b5e, roughness: 0.9 }));
+    flowerBed.position.set(-184, getTerrainHeight(-184, -32) + 0.15, -32);
+    scene.add(flowerBed);
+  }
+
+  // 2. Christ Church Anglican (1896, 295 Main St W) — Blender 5.2 GLB, aligned to real 29.4° grid
+  placeHeroGLB('./models/christ-church.glb', -145, -102, -GRID_RAD, 1.0);
+
+  // 3. Knox Presbyterian (measured OSM: 44.2x32.9m, -150.9°) & 4. Trinity United (28.2x37.7m, -150.3°)
+  addChurch(-112, -219, -GRID_RAD, creamBrickMat, slateMat, 26);
+  addChurch(-198, -272, -GRID_RAD, redBrickMat, slateMat, 25);
+
+  // 5. North Perth Municipal Office (measured OSM: 57.8x33.8m at 164.1,-221.6, -149.9°)
+  {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(52, 9.2, 26), creamBrickMat);
+    body.position.y = 4.6; body.castShadow = body.receiveShadow = true;
+    g.add(body);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(53.4, 1.2, 27.4), slateMat);
+    cap.position.y = 9.5; g.add(cap);
+    const awning = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.7, 5.2), slateMat);
+    awning.position.set(0, 4.2, 15.2); g.add(awning);
+    for (const fx of [-6, 0, 6]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 11.5, 8), stoneMat);
+      pole.position.set(fx, 5.75, 19.5); g.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 0.08), new THREE.MeshStandardMaterial({ color: fx === 0 ? 0xc83e3b : 0x2a6a4d }));
+      flag.position.set(fx + 1.2, 10.4, 19.5); g.add(flag);
+    }
+    g.position.set(164.1, getTerrainHeight(164.1, -221.6) - 0.1, -221.6); g.rotation.y = -GRID_RAD;
+    scene.add(g);
+  }
+
+  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — Blender 5.2 GLB, aligned to Wallace Ave N
+  placeHeroGLB('./models/capitol-twin.glb', 28, -92, -GRID_RAD - Math.PI / 2, 1.0);
+
+  // 7. Listowel Park Amphitheatre (742, -182)
+  {
+    const g = new THREE.Group();
+    const stage = new THREE.Mesh(new THREE.CylinderGeometry(11, 11.5, 1.2, 24, 1, false, 0, Math.PI), stoneMat);
+    stage.position.y = 0.6; stage.receiveShadow = true; g.add(stage);
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 11, 8.2, 24, 1, true, 0, Math.PI), warmWoodMat);
+    shell.material.side = THREE.DoubleSide; shell.position.y = 4.6; shell.castShadow = true; g.add(shell);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(10.8, 24, 0, Math.PI), slateMat);
+    cap.rotation.x = -Math.PI / 2; cap.position.y = 8.7; g.add(cap);
+    g.position.set(742, getTerrainHeight(742, -182) - 0.1, -182); g.rotation.y = 2.1;
+    scene.add(g);
+  }
+
+  // 8. Heritage streetlamps + potted planters along Main St & Wallace Ave
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x1c2a24, metalness: 0.65, roughness: 0.38 });
+  const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffd07a, emissiveIntensity: 0.25 });
+  lampGlowMats.push(bulbMat);
+  for (const [lx, lz] of [
+    [-16, -16], [16, -16], [-16, 16], [16, 16],
+    [-46, -14], [46, -14], [-46, 14], [46, 14],
+    [-12, -52], [12, -52], [-12, 52], [12, 52],
+    [-176, -30], [-192, -16], [700, -150], [728, -164],
+  ]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 5.4, 8), postMat);
+    post.position.set(lx, 2.7, lz); post.castShadow = true; scene.add(post);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), bulbMat);
+    globe.position.set(lx, 5.6, lz); scene.add(globe);
+  }
+}
+
+function addChurch(x, z, rotY, wallMat, roofMat, spireH) {
+  const g = new THREE.Group();
+  const nave = new THREE.Mesh(new THREE.BoxGeometry(14, 9.5, 24), wallMat);
+  nave.position.y = 4.75; nave.castShadow = nave.receiveShadow = true;
+  g.add(nave);
+
+  const gable = new THREE.Shape();
+  gable.moveTo(-7.6, 0); gable.lineTo(0, 5.8); gable.lineTo(7.6, 0); gable.closePath();
+  const rGeom = new THREE.ExtrudeGeometry(gable, { depth: 25, bevelEnabled: false });
+  rGeom.translate(0, 0, -12.5);
+  const roof = new THREE.Mesh(rGeom, roofMat);
+  roof.position.y = 9.4; roof.castShadow = true;
+  g.add(roof);
+
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(6.2, 13.5, 6.2), wallMat);
+  tower.position.set(0, 6.75, 11.2); tower.castShadow = true;
+  g.add(tower);
+
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(4.1, spireH - 12, 4), roofMat);
+  spire.rotation.y = Math.PI / 4;
+  spire.position.set(0, 13.5 + (spireH - 12) / 2, 11.2); spire.castShadow = true;
+  g.add(spire);
+
+  g.position.set(x, getTerrainHeight(x, z) - 0.15, z); g.rotation.y = rotY;
+  scene.add(g);
+}
+
+/* ---------------- Downtown Street Details (Crosswalks, Parked Cars, Benches, Planters, Signs) ---------------- */
+function buildStreetDetails() {
+  // Build real 3D concrete & steel bridges everywhere an OSM road crosses the Middle Maitland River (r.br === 1)!
+  const bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x45494e, roughness: 0.88, side: THREE.DoubleSide });
+  const bridgeRailMat = new THREE.MeshStandardMaterial({ color: 0xc2bcb0, roughness: 0.82 });
+  const bridgeSteelMat = new THREE.MeshStandardMaterial({ color: 0x3b4850, metalness: 0.65, roughness: 0.35 });
+  let bridgeCount = 0;
+  for (const r of osmData.roads) {
+    if (!r.br) continue;
+    if (!['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'footway', 'path', 'cycleway'].includes(r.t)) continue;
+    const bw = r.t === 'primary' ? 14.5 : r.t === 'secondary' ? 12.2 : r.t === 'tertiary' ? 9.6 : r.t === 'residential' ? 7.8 : 4.2;
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 3) continue;
+      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      const my = Math.max(getTerrainHeight(x1, z1), getTerrainHeight(x2, z2), getTerrainHeight(mx, mz)) + 0.58;
+      const ang = Math.atan2(dx, dz);
+      const bg = new THREE.Group();
+      // Thick concrete bridge deck slab
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.72, len + 2.0), bridgeDeckMat);
+      deck.position.y = -0.18; deck.castShadow = deck.receiveShadow = true;
+      bg.add(deck);
+      // Left & right raised concrete curbs / parapets + steel guardrails
+      for (const sx of [-bw / 2 + 0.35, bw / 2 - 0.35]) {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.95, len + 2.0), bridgeRailMat);
+        curb.position.set(sx, 0.52, 0); curb.castShadow = true;
+        bg.add(curb);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, len + 2.2), bridgeSteelMat);
+        rail.position.set(sx, 1.25, 0);
+        bg.add(rail);
+        for (let p = -len / 2; p <= len / 2 + 0.1; p += Math.max(3.5, len / 4)) {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.45, 0.16), bridgeSteelMat);
+          post.position.set(sx, 1.05, p);
+          bg.add(post);
+        }
+      }
+      // Two concrete bridge piers descending below water level
+      for (const sx of [-bw / 2 + 1.1, bw / 2 - 1.1]) {
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 5.5, 8), bridgeRailMat);
+        pier.position.set(sx, -2.9, 0);
+        bg.add(pier);
+      }
+      bg.position.set(mx, my, mz);
+      bg.rotation.y = ang;
+      scene.add(bg);
+      bridgeCount++;
+    }
+  }
+  console.log(`Built ${bridgeCount} real 3D Listowel bridge spans over Middle Maitland River.`);
+
+  // Crisp painted crosswalks aligned to Listowel's REAL 29.4° street grid at Main St & Wallace Ave!
+  const GRID_RAD = 29.4 * Math.PI / 180;
+  const stripeMat = new THREE.MeshBasicMaterial({
+    color: 0xf4f2e8, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5,
+  });
+  const cwOffsets = [
+    { u: 0, v: -11.5, rot: 0 },
+    { u: 0, v: 11.5, rot: 0 },
+    { u: -11.5, v: 0, rot: Math.PI / 2 },
+    { u: 11.5, v: 0, rot: Math.PI / 2 },
+  ];
+  const cu = Math.cos(GRID_RAD), su = Math.sin(GRID_RAD);
+  for (const cw of cwOffsets) {
+    const cx = cw.u * cu - cw.v * su;
+    const cz = cw.u * su + cw.v * cu;
+    const cg = new THREE.Group();
+    for (let i = -3; i <= 3; i++) {
+      const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 3.6), stripeMat);
+      bar.rotation.x = -Math.PI / 2;
+      bar.position.set(i * 1.25, 0.0, 0);
+      cg.add(bar);
+    }
+    cg.position.set(cx, getTerrainHeight(cx, cz) + 0.29, cz);
+    cg.rotation.y = -GRID_RAD + cw.rot;
+    scene.add(cg);
+  }
+
+  // Park benches & flower planter boxes along Main St, Rotary Millennium Garden & Memorial Park
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6f4a2d, roughness: 0.85 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1d2622, metalness: 0.72, roughness: 0.35 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.96 });
+  const bloomCols = [0xd65b6e, 0xe8a838, 0xd8d0dc, 0xb83c48];
+  const shadowTex = makeContactShadowTexture();
+  const makeSh = (r) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.09;
+    return m;
+  };
+
+  const benchCoords = [
+    [-19, -15, 0], [19, -15, 0], [-19, 15, Math.PI], [19, 15, Math.PI],
+    [-188, -28, 0.4], [-174, -36, 0.4], [715, -162, 1.4], [728, -172, 1.4],
+  ];
+  for (const [bx, bz, rot] of benchCoords) {
+    const bg = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 0.56), woodMat);
+    seat.position.y = 0.48; seat.castShadow = true;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.5, 0.1), woodMat);
+    back.position.set(0, 0.82, -0.24); back.rotation.x = -0.15; back.castShadow = true;
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.56), ironMat);
+    legL.position.set(-0.88, 0.24, 0);
+    const legR = legL.clone(); legR.position.x = 0.88;
+    bg.add(seat, back, legL, legR);
+    bg.position.set(bx, 0.08, bz); bg.rotation.y = rot;
+    scene.add(bg);
+  }
+
+  // Flower planters
+  const planterCoords = [
+    [-14, -14], [14, -14], [-14, 14], [14, 14],
+    [-34, -11], [34, -11], [-34, 11], [34, 11],
+    [-182, -24], [-196, -34], [696, -156], [732, -168],
+  ];
+  planterCoords.forEach(([px, pz], idx) => {
+    const pg = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.72, 1.4), ironMat);
+    box.position.y = 0.36; box.castShadow = true;
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.08, 1.22), soilMat);
+    soil.position.y = 0.7;
+    pg.add(box, soil);
+    const bMat = new THREE.MeshStandardMaterial({ color: bloomCols[idx % bloomCols.length], roughness: 0.85 });
+    for (let k = 0; k < 5; k++) {
+      const f = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24 + (k % 2) * 0.06, 0), bMat);
+      f.position.set((k % 3 - 1) * 0.32, 0.92, (Math.floor(k / 3) - 0.5) * 0.32);
+      pg.add(f);
+    }
+    pg.position.set(px, 0.08, pz);
+    scene.add(pg);
+  });
+
+  // Glossy parked cars along Main St & Wallace Ave curbs
+  const parkedCols = [0x8b2e2a, 0xd8dce0, 0x264860, 0x3b4d42, 0x5c5e62, 0x9c8256, 0x2b3036];
+  const parkedSpots = [
+    [-26, -7.2, Math.PI / 2], [-42, -7.2, Math.PI / 2], [28, 7.2, -Math.PI / 2], [46, 7.2, -Math.PI / 2],
+    [-7.2, -32, 0], [-7.2, -48, 0], [7.2, 28, Math.PI], [7.2, 44, Math.PI],
+  ];
+  const glassM = new THREE.MeshStandardMaterial({ color: 0x19252d, roughness: 0.08, metalness: 0.85 });
+  const tireM = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.9 });
+  const alloyM = new THREE.MeshStandardMaterial({ color: 0xd0d8de, metalness: 0.88, roughness: 0.18 });
+  parkedSpots.forEach(([px, pz, rot], i) => {
+    const cg = new THREE.Group();
+    const paint = new THREE.MeshStandardMaterial({ color: parkedCols[i % parkedCols.length], metalness: 0.68, roughness: 0.22 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 4.1), paint);
+    body.position.y = 0.72; body.castShadow = true;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.62, 2.1), glassM);
+    cabin.position.set(0, 1.38, 0.12); cabin.castShadow = true;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.11, 1.95), paint);
+    roof.position.set(0, 1.72, 0.12);
+    cg.add(makeSh(2.2), body, cabin, roof);
+    for (const [wx, wz] of [[-0.95, -1.25], [0.95, -1.25], [-0.95, 1.25], [0.95, 1.25]]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 14), tireM);
+      w.rotation.z = Math.PI / 2; w.position.set(wx, 0.36, wz);
+      const h = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.26, 8), alloyM);
+      h.rotation.z = Math.PI / 2; h.position.set(wx, 0.36, wz);
+      cg.add(w, h);
+    }
+    cg.position.set(px, 0.08, pz); cg.rotation.y = rot;
+    scene.add(cg);
+  });
+
+  // REAL, ACCURATE Listowel signage automatically generated for EVERY named OSM business, bank, church, school & civic building!
+  const pickBrandColors = (name, cat) => {
+    const n = name.toLowerCase();
+    if (n.includes('cibc')) return ['#a81c2e', '#ffffff'];
+    if (n.includes('bmo')) return ['#0075be', '#ffffff'];
+    if (n.includes('rbc')) return ['#0051a5', '#ffd200'];
+    if (n.includes('td')) return ['#008a00', '#ffffff'];
+    if (n.includes('scotia')) return ['#ec111a', '#ffffff'];
+    if (n.includes('shoppers')) return ['#c8102e', '#ffffff'];
+    if (n.includes('dollarama')) return ['#007a33', '#ffd200'];
+    if (n.includes('walmart')) return ['#0071ce', '#ffc220'];
+    if (n.includes('zehrs')) return ['#c8102e', '#ffffff'];
+    if (n.includes('canadian tire')) return ['#c8102e', '#ffffff'];
+    if (n.includes('tim hortons')) return ['#8b1e24', '#f5ebd6'];
+    if (n.includes('mcdonald')) return ['#b81c1c', '#ffcc00'];
+    if (n.includes('kfc')) return ['#a3080c', '#ffffff'];
+    if (n.includes('subway')) return ['#008c15', '#ffd200'];
+    if (n.includes('municipal')) return ['#1c3a30', '#d9edcd'];
+    if (n.includes('library')) return ['#1e352d', '#f3ead2'];
+    if (n.includes('hospital')) return ['#1e4d6b', '#ffffff'];
+    if (n.includes('ldss') || (cat || '').includes('school')) return ['#2a3b52', '#f2e8d4'];
+    if ((cat || '').includes('worship') || n.includes('church')) return ['#2f3236', '#ede4d2'];
+    if ((cat || '').includes('restaurant') || (cat || '').includes('cafe') || (cat || '').includes('fast_food')) return ['#3c251c', '#f5e4c2'];
+    return ['#1e332b', '#e8f0e2'];
+  };
+
+  const placedSignKeys = new Set();
+  const addRealSign = (label, sx, sy, sz, cat = '') => {
+    const k = label.toLowerCase();
+    if (!label || placedSignKeys.has(k)) return;
+    placedSignKeys.add(k);
+    const [bg, fg] = pickBrandColors(label, cat);
+    const tex = makeSignTexture(label.toUpperCase().slice(0, 22), bg, fg);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide });
+    const gy = getTerrainHeight(sx, sz);
+    // Sit cleanly above actual NRCan 1m LiDAR ridge height so signs never clip into roofs
+    let roofTop = sy;
+    for (const b of osmData.buildings) {
+      const cx = b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length;
+      const cz = b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length;
+      if (Math.hypot(sx - cx, sz - cz) < 22) {
+        roofTop = Math.max(roofTop, (b.hr || b.h || 7) + 1.6);
+      }
+    }
+    const width = Math.max(5.8, Math.min(13.0, label.length * 0.44));
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(width, 1.5), mat);
+    sm.position.set(sx, gy + roofTop, sz);
+    sm.rotation.y = -GRID_RAD;
+    scene.add(sm);
+    const smBack = sm.clone();
+    smBack.rotation.y = -GRID_RAD + Math.PI;
+    scene.add(smBack);
+  };
+
+  // Hero & manually-verified landmark signs first
+  addRealSign('CARNEGIE LIBRARY', -198.0, 11.4, -54.0, 'library');
+  addRealSign('CHRIST CHURCH', -145.0, 11.8, -102.0, 'place_of_worship');
+  addRealSign('CAPITOL TWIN', 28.0, 13.6, -92.0, 'theatre');
+  addRealSign('MUNICIPAL OFFICE', 164.1, 11.4, -221.6, 'townhall');
+  // Every single named OSM business, bank, church, school & shop across ALL of Listowel!
+  for (const p of (osmData.places || [])) {
+    addRealSign(p.name, p.x, 9.2, p.z, p.amenity);
+  }
+}
+
+function makeLeafClusterTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 512, 512);
+  // Subtle dark twigs radiating from center-bottom
+  ctx.strokeStyle = 'rgba(65, 48, 34, 0.9)';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 7; i++) {
+    const ang = -Math.PI * 0.85 + (i / 6) * Math.PI * 0.7;
+    ctx.beginPath();
+    ctx.moveTo(256, 420);
+    ctx.lineTo(256 + Math.cos(ang) * 190, 320 + Math.sin(ang) * 170);
+    ctx.stroke();
+  }
+  // Hundreds of individual crisp overlapping leaves for dappled canopy silhouette
+  for (let i = 0; i < 420; i++) {
+    const r = Math.pow(Math.random(), 0.58) * 215;
+    const a = Math.random() * Math.PI * 2;
+    const lx = 256 + Math.cos(a) * r;
+    const ly = 256 + Math.sin(a) * r * 0.92;
+    const lw = 14 + Math.random() * 16;
+    const lh = 9 + Math.random() * 11;
+    const shade = 165 + Math.floor(Math.random() * 88);
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(Math.random() * Math.PI);
+    ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, lw, lh, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makePineBoughTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(56, 42, 30, 0.95)';
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(256, 495); ctx.lineTo(256, 40); ctx.stroke();
+  // Layered conifer needle fans narrowing upward
+  for (let row = 0; row < 12; row++) {
+    const y = 70 + row * 34;
+    const spread = 38 + row * 19;
+    for (let k = 0; k < 28; k++) {
+      const fx = 256 + (Math.random() - 0.5) * spread * 2;
+      const fy = y + (Math.random() - 0.5) * 26;
+      const shade = 140 + Math.floor(Math.random() * 110);
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate((fx < 256 ? -0.4 : 0.4) + (Math.random() - 0.5) * 0.4);
+      ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22 + Math.random() * 14, 6 + Math.random() * 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeBarkTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#534132';
+  ctx.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 180; i++) {
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.22)';
+    ctx.fillRect(Math.random() * 128, Math.random() * 256, 3 + Math.random() * 4, 18 + Math.random() * 34);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeMicroGrainBump() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 8000; i++) {
+    const v = 90 + Math.floor(Math.random() * 90);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(95, 76);
+  return tex;
+}
+
+/* ---------------- Organic Multi-Tier Trees (Alpha-Cutout Leafy Cards!) ---------------- */
+function buildTreesAndProps() {
+  const barkTex = makeBarkTexture();
+  const trunkMat = new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.12, roughness: 0.96 });
+  const leafTex = makeLeafClusterTexture();
+  const pineTex = makePineBoughTexture();
+  foliageMats = SEASON_META.Summer.foliage.map(c => new THREE.MeshStandardMaterial({
+    map: leafTex,
+    color: c,
+    alphaTest: 0.42,
+    side: THREE.DoubleSide,
+    roughness: 0.88,
+  }));
+  const pineMat = new THREE.MeshStandardMaterial({
+    map: pineTex,
+    color: 0x3b6637,
+    alphaTest: 0.42,
+    side: THREE.DoubleSide,
+    roughness: 0.9,
+  });
+  foliageMats.push(pineMat);
+
+  const rng = mulberry32(80952);
+  const coords = [];
+  const canPlaceTree = (x, z) => {
+    if (isNearRoad(x, z)) return false;
+    if (isInWater(x, z)) return false;
+    if (isInsideAnyBuilding(x, z)) return false;
+    return true;
+  };
+  for (let i = 0; i < 240; i++) {
+    const x = 580 + rng() * 290, z = -290 + rng() * 260;
+    if (Math.hypot(x - 742, z + 182) < 28) continue;
+    if (!canPlaceTree(x, z)) continue;
+    coords.push([x, z, 0.95 + rng() * 0.72]);
+    if (coords.length >= 165) break;
+  }
+  let attempts = 0;
+  while (coords.length < 560 && attempts < 2200) {
+    attempts++;
+    const x = -1750 + rng() * 3500, z = -1550 + rng() * 3100;
+    if (Math.abs(x) < 38 && Math.abs(z) < 38) continue;
+    if (!canPlaceTree(x, z)) continue;
+    coords.push([x, z, 0.85 + rng() * 0.72]);
+  }
+  for (const [x, z] of [[-170, -25], [-168, -44], [-212, -26], [-218, -50], [-14, -22], [18, 22]]) {
+    if (canPlaceTree(x, z)) coords.push([x, z, 1.05]);
+  }
+
+  for (let i = 0; i < coords.length; i++) {
+    const [x, z, s] = coords[i];
+    const g = new THREE.Group();
+    if (i % 4 === 0) {
+      // Crossed alpha-cutout conifer pine cards
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * s, 0.34 * s, 3.2 * s, 6), trunkMat);
+      trunk.position.y = 1.6 * s; trunk.castShadow = true;
+      g.add(trunk);
+      const pw = 6.2 * s, ph = 9.8 * s;
+      for (const ry of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), pineMat);
+        card.position.y = ph * 0.48 + 0.6 * s;
+        card.rotation.y = ry;
+        card.castShadow = true;
+        g.add(card);
+      }
+    } else {
+      // Bark trunk + crossed/layered leafy maple/oak branch cluster cards!
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.38 * s, 4.4 * s, 7), trunkMat);
+      trunk.position.y = 2.2 * s; trunk.castShadow = true;
+      g.add(trunk);
+      const mat = foliageMats[i % 4];
+      const cw = 6.8 * s, ch = 6.4 * s;
+      for (const [ry, oy, tilt] of [
+        [0, 5.6, 0.08], [Math.PI / 3, 5.9, -0.06], [(2 * Math.PI) / 3, 5.4, 0.07], [Math.PI / 6, 6.8, 0.35],
+      ]) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch), mat);
+        card.position.y = oy * s;
+        card.rotation.set(tilt, ry, 0);
+        card.castShadow = true;
+        g.add(card);
+      }
+    }
+    g.position.set(x, getTerrainHeight(x, z) - 0.12, z);
+    treeGroups.push(g);
+    scene.add(g);
+  }
+}
+
+/* ---------------- Upgraded Characters & Vehicles ---------------- */
+function buildCharactersAndVehicles() {
+  const shadowTex = makeContactShadowTexture();
+  const makeShadow = (rad) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(rad * 2, rad * 2), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.03;
+    return m;
+  };
+
+  // Player Walker (smooth rounded capsule/cylinder limbs + backpack!)
+  playerGroup = new THREE.Group();
+  const coatMat = new THREE.MeshStandardMaterial({ color: 0x22405a, roughness: 0.68 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1b2128, roughness: 0.8 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6be9a, roughness: 0.65 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.85 });
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x6f553b, roughness: 0.86 });
+
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.44, 6, 12), coatMat);
+  torso.position.y = 1.24; torso.scale.set(1.05, 1, 0.72); torso.castShadow = true;
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.18), packMat);
+  pack.position.set(0, 1.28, 0.24);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), skinMat);
+  head.position.y = 1.88; head.castShadow = true;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+  hair.position.set(0, 1.91, 0.02);
+  const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.52, 4, 8), pantsMat);
+  legL.position.set(-0.14, 0.44, 0); legL.castShadow = true;
+  const legR = legL.clone(); legR.position.x = 0.14;
+  const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.44, 4, 8), coatMat);
+  armL.position.set(-0.36, 1.18, 0);
+  const armR = armL.clone(); armR.position.x = 0.36;
+  playerGroup.add(makeShadow(0.75), torso, pack, head, hair, legL, legR, armL, armR);
+  playerParts = { legL, legR, armL, armR };
+  scene.add(playerGroup);
+
+  // Golden Retriever Dog companion
+  dogGroup = new THREE.Group();
+  const furMat = new THREE.MeshStandardMaterial({ color: 0xc9944e, roughness: 0.85 });
+  const earMat = new THREE.MeshStandardMaterial({ color: 0xb07c3c, roughness: 0.88 });
+  const dBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.46, 5, 10), furMat);
+  dBody.rotation.x = Math.PI / 2; dBody.position.y = 0.44; dBody.castShadow = true;
+  const dHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), furMat);
+  dHead.position.set(0, 0.62, -0.36);
+  const dSnout = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.16), furMat);
+  dSnout.position.set(0, 0.58, -0.5);
+  const earL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.1), earMat);
+  earL.position.set(-0.15, 0.58, -0.34);
+  const earR = earL.clone(); earR.position.x = 0.15;
+  const dTail = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.28, 3, 6), furMat);
+  dTail.position.set(0, 0.58, 0.44); dTail.rotation.x = 0.7;
+  const dLegs = [];
+  for (const [lx, lz] of [[-0.11, -0.24], [0.11, -0.24], [-0.11, 0.24], [0.11, 0.24]]) {
+    const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.22, 3, 6), furMat);
+    l.position.set(lx, 0.18, lz); dogGroup.add(l); dLegs.push(l);
+  }
+  dogGroup.add(makeShadow(0.55), dBody, dHead, dSnout, earL, earR, dTail);
+  dogParts = { tail: dTail, legs: dLegs };
+  scene.add(dogGroup);
+
+  // Bicycle
+  bikeGroup = new THREE.Group();
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b7d65, metalness: 0.5, roughness: 0.35 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 0.85 });
+  const wheelF = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 8, 22), wheelMat);
+  wheelF.rotation.y = Math.PI / 2; wheelF.position.set(0, 0.45, -0.68);
+  const wheelR = wheelF.clone(); wheelR.position.z = 0.68;
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 8), frameMat);
+  bar.rotation.x = Math.PI / 2; bar.position.set(0, 0.9, 0);
+  const steer = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 8), frameMat);
+  steer.rotation.z = Math.PI / 2; steer.position.set(0, 1.15, -0.58);
+  bikeGroup.add(makeShadow(0.95), wheelF, wheelR, bar, steer);
+  bikeGroup.visible = false;
+  scene.add(bikeGroup);
+
+  // Sleek Touring Car with alloy wheel hubs & metallic paint
+  carGroup = new THREE.Group();
+  const carPaint = new THREE.MeshStandardMaterial({ color: 0x264c5c, metalness: 0.65, roughness: 0.25 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1a2832, roughness: 0.08, metalness: 0.78 });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.9 });
+  const alloyMat = new THREE.MeshStandardMaterial({ color: 0xcad2d8, metalness: 0.85, roughness: 0.2 });
+  const headLightMat = new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffe49e, emissiveIntensity: 0.45 });
+  const tailLightMat = new THREE.MeshStandardMaterial({ color: 0xd93832, emissive: 0xaa221e, emissiveIntensity: 0.6 });
+  headlightMats.push(headLightMat);
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.78, 4.45), carPaint);
+  chassis.position.y = 0.76; chassis.castShadow = true;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.66, 2.3), glassMat);
+  cabin.position.set(0, 1.44, 0.16); cabin.castShadow = true;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 2.1), carPaint);
+  roof.position.set(0, 1.8, 0.16);
+  const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.1), headLightMat);
+  hlL.position.set(-0.68, 0.82, -2.23);
+  const hlR = hlL.clone(); hlR.position.x = 0.68;
+  const tlL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.1), tailLightMat);
+  tlL.position.set(-0.68, 0.86, 2.23);
+  const tlR = tlL.clone(); tlR.position.x = 0.68;
+  carGroup.add(makeShadow(2.4), chassis, cabin, roof, hlL, hlR, tlL, tlR);
+  for (const [wx, wz] of [[-1.02, -1.35], [1.02, -1.35], [-1.02, 1.35], [1.02, 1.35]]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 16), tireMat);
+    w.rotation.z = Math.PI / 2; w.position.set(wx, 0.38, wz);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10), alloyMat);
+    hub.rotation.z = Math.PI / 2; hub.position.set(wx, 0.38, wz);
+    carGroup.add(w, hub);
+  }
+  carGroup.visible = false;
+  scene.add(carGroup);
+}
+
+/* ---------------- Ambient Life ---------------- */
+function buildAmbientLife() {
+  const npcColors = [0xc25444, 0x3b6e8c, 0x5c804e, 0xd4a448, 0x70567d];
+  const routes = [
+    { x1: -110, z1: -12, x2: 110, z2: -12, speed: 1.8 },
+    { x1: -10, z1: -140, x2: -10, z2: 110, speed: 1.6 },
+    { x1: -195, z1: -28, x2: -135, z2: -72, speed: 1.5 },
+    { x1: 680, z1: -140, x2: 760, z2: -175, speed: 1.7 },
+  ];
+  for (let i = 0; i < 12; i++) {
+    const rt = routes[i % routes.length];
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.65, 4, 8), new THREE.MeshStandardMaterial({ color: npcColors[i % npcColors.length] }));
+    b.position.y = 0.85; b.castShadow = true;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0xe6be9a }));
+    h.position.y = 1.62; g.add(b, h);
+    scene.add(g);
+    npcList.push({ g, rt, t: (i * 0.23) % 1, dir: i % 2 === 0 ? 1 : -1 });
+  }
+
+  const trafficColors = [0x9e3f3b, 0xd6d3c9, 0x45637a, 0x4a574f, 0x7c7b78];
+  const carRoutes = [
+    { x1: -420, z1: -2.8, x2: 420, z2: -2.8, speed: 11 },
+    { x1: 420, z1: 2.8, x2: -420, z2: 2.8, speed: 10 },
+    { x1: -2.8, z1: -380, x2: -2.8, z2: 380, speed: 9.5 },
+  ];
+  for (let i = 0; i < 8; i++) {
+    const rt = carRoutes[i % carRoutes.length];
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.78, 4.1), new THREE.MeshStandardMaterial({ color: trafficColors[i % trafficColors.length], metalness: 0.55, roughness: 0.3 }));
+    body.position.y = 0.72; body.castShadow = true;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.62, 2.0), new THREE.MeshStandardMaterial({ color: 0x202d35, metalness: 0.7, roughness: 0.15 }));
+    top.position.set(0, 1.38, 0.15); g.add(body, top);
+    g.rotation.y = Math.atan2(rt.x2 - rt.x1, rt.z2 - rt.z1) + Math.PI;
+    scene.add(g);
+    trafficList.push({ g, rt, t: (i * 0.17) % 1 });
+  }
+
+  const birdMat = new THREE.MeshBasicMaterial({ color: 0x242c2a, side: THREE.DoubleSide });
+  for (let i = 0; i < 14; i++) {
+    const g = new THREE.Group();
+    const wL = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), birdMat);
+    wL.position.x = -0.55; wL.rotation.x = Math.PI / 2;
+    const wR = wL.clone(); wR.position.x = 0.55;
+    g.add(wL, wR); scene.add(g);
+    birdList.push({ g, wL, wR, ang: (i / 14) * Math.PI * 2, rad: 95 + (i % 5) * 48, cx: i % 2 === 0 ? 700 : 0, cz: i % 2 === 0 ? -155 : 0, h: 48 + (i % 4) * 14, sp: 0.16 + (i % 3) * 0.05 });
+  }
+}
+
+/* ---------------- Helpers ---------------- */
+function mulberry32(a) {
+  return function () {
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function isNearOccupied(x, z, r, arr) {
+  for (const o of arr) if (Math.hypot(x - o.x, z - o.z) < r + o.r * 0.65) return true;
+  return false;
+}
+function isInsideAnyPark(x, z) {
+  for (const p of osmData.parks) {
+    let inside = false;
+    const pts = p.pts;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], zi = pts[i][1], xj = pts[j][0], zj = pts[j][1];
+      if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi + 0.0001) + xi)) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
+function pointToSegDist(px, pz, x1, z1, x2, z2) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const lenSq = dx * dx + dz * dz;
+  if (lenSq < 1e-6) return Math.hypot(px - x1, pz - z1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (pz - z1) * dz) / lenSq));
+  return Math.hypot(px - (x1 + t * dx), pz - (z1 + t * dz));
+}
+
+function pointInPoly2D(x, z, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], zi = pts[i][1], xj = pts[j][0], zj = pts[j][1];
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi + 0.0001) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function isNearRoad(x, z) {
+  for (const r of osmData.roads) {
+    const clear = (r.t === 'primary' ? 12.5 : r.t === 'secondary' ? 10.5 : r.t === 'tertiary' ? 8.5 : r.t === 'residential' || r.t === 'unclassified' ? 7.2 : 4.5);
+    const pts = r.pts;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (pointToSegDist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) < clear) return true;
+    }
+  }
+  return false;
+}
+
+function isInWater(x, z) {
+  for (const w of osmData.waterways) {
+    const clear = w.t === 'river' ? 14.5 : 7.5;
+    const pts = w.pts;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (pointToSegDist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) < clear) return true;
+    }
+  }
+  for (const wp of (osmData.waterPolys || [])) {
+    if (pointInPoly2D(x, z, wp.pts)) return true;
+  }
+  return false;
+}
+
+function isInsideAnyBuilding(x, z) {
+  for (const b of osmData.buildings) {
+    if (pointInPoly2D(x, z, b.pts)) return true;
+  }
+  return false;
+}
+
+function isNearRiver(x, z, dist) {
+  for (const w of osmData.waterways) {
+    const pts = w.pts;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (pointToSegDist(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]) < dist) return true;
+    }
+  }
+  return false;
+}
+
+/* ---------------- Season & Weather ---------------- */
+function applySeasonAndWeather() {
+  const s = SEASON_META[state.season];
+  const w = WEATHER_META[state.weather];
+
+  aerialMat.color.setHex(s.aerialTint);
+  if (coreOrthoMat) coreOrthoMat.color.setHex(s.aerialTint);
+  outerGroundMat.color.setHex(s.groundOuter);
+  snowOverlayMat.opacity = state.season === 'Winter' ? 0.68 : 0.0;
+  waterMat.color.setHex(s.water);
+  foliageMats.forEach((m, i) => m.color.setHex(s.foliage[i % s.foliage.length]));
+
+  snowRoofMats.forEach(m => m.color.setHex(s.roofSnow ? 0xeef4f8 : 0xffffff));
+
+  skyMat.uniforms.topColor.value.setHex(w.top);
+  skyMat.uniforms.midColor.value.setHex(w.mid);
+  skyMat.uniforms.botColor.value.setHex(w.bot);
+  skyMat.uniforms.sunDir.value.set(...w.sunPos).normalize();
+  skyMat.uniforms.sunColor.value.setHex(w.sun);
+  updateEnvironmentReflection();
+
+  // Wet-road & puddle sheen during Rain
+  roadMat.roughness = w.precip === 'rain' ? 0.28 : 0.88;
+  roadMat.metalness = w.precip === 'rain' ? 0.35 : 0.0;
+  scene.fog.color.setHex(w.fog);
+  scene.fog.near = w.fogDist[0];
+  scene.fog.far = w.fogDist[1];
+  sunLight.color.setHex(w.sun);
+  sunLight.intensity = w.sunInt;
+  hemiLight.color.setHex(w.hemiSky);
+  hemiLight.groundColor.setHex(w.hemiGround);
+  hemiLight.intensity = w.hemiInt;
+
+  lampGlowMats.forEach(m => m.emissiveIntensity = 0.25 + w.lamps * 1.5);
+  wallMatsWithEmissive.forEach(m => m.emissiveIntensity = w.winGlow);
+  headlightMats.forEach(m => m.emissiveIntensity = 0.35 + w.lamps * 1.8);
+
+  const weatherLbl = state.season === 'Winter' && state.weather === 'Rain' ? 'Snowfall' : state.weather;
+  document.getElementById('season-label').textContent = state.season;
+  document.getElementById('weather-label').textContent = weatherLbl;
+
+  precipDrops = [];
+  if (w.precip === 'rain') {
+    const isSnow = state.season === 'Winter';
+    for (let i = 0; i < (isSnow ? 150 : 190); i++) {
+      precipDrops.push({
+        x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+        sp: isSnow ? 1.2 + Math.random() * 1.6 : 12 + Math.random() * 8,
+        len: isSnow ? 2.5 + Math.random() * 3 : 16 + Math.random() * 14, snow: isSnow,
+      });
+    }
+  }
+}
+
+/* ---------------- Mode, Teleport, Audio, Maps ---------------- */
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    const active = b.dataset.mode === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  const isStreet = mode === 'street';
+  document.getElementById('sv-world').classList.toggle('hidden', !isStreet);
+  document.getElementById('weather-overlay').classList.toggle('hidden', isStreet);
+  playerGroup.visible = mode === 'walk' || mode === 'cycle';
+  bikeGroup.visible = mode === 'cycle';
+  carGroup.visible = mode === 'drive';
+  dogGroup.visible = state.dogEnabled && mode === 'walk';
+  document.getElementById('radio-card').classList.toggle('hidden', mode !== 'drive');
+
+  const hint = document.getElementById('hint-text');
+  if (mode === 'walk') { state.camDist = 9.5; state.pitch = 0.22; hint.innerHTML = '<strong>Mode · Walk</strong> &nbsp;WASD / ↑ move · Drag to look · Shift run · Space jump · V camera'; }
+  else if (mode === 'cycle') { state.camDist = 11.5; state.pitch = 0.24; hint.innerHTML = '<strong>Mode · Cycle</strong> &nbsp;WASD / ↑ pedal · Drag to steer · Shift sprint · V camera'; }
+  else if (mode === 'drive') { state.camDist = 14.5; state.pitch = 0.22; hint.innerHTML = '<strong>Mode · Drive</strong> &nbsp;W drive · S reverse · A/D steer · Shift turbo · V camera'; }
+  else if (mode === 'street') {
+    hint.innerHTML = '<strong>Mode · Street View</strong> &nbsp;Click road arrows to walk · Drag to look 360° · Places to jump';
+    activateFullStreetView();
+  } else { state.flyAlt = Math.max(state.flyAlt, 96); hint.innerHTML = '<strong>Mode · Fly</strong> &nbsp;WASD fly · R / Q up · F / E down · Drag to look around'; }
+  updateLocationCard();
+}
+
+function latLngToLocal(lat, lng) {
+  const x = (lng - (-80.9529)) * (111320.0 * Math.cos(43.7316 * Math.PI / 180));
+  const z = -(lat - 43.7316) * 111320.0;
+  return { x, z };
+}
+
+function loadGoogleMapsJS(apiKey) {
+  if (window.google?.maps?.importLibrary && gmapsLoadedKey === apiKey) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&libraries=streetView`;
+    s.onload = () => { gmapsLoadedKey = apiKey; resolve(); };
+    s.onerror = () => reject(new Error('Could not load Google Maps JavaScript API'));
+    document.head.appendChild(s);
+  });
+}
+
+async function activateFullStreetView() {
+  const setup = document.getElementById('sv-world-setup');
+  const keyInput = document.getElementById('sv-world-key');
+  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || '';
+  if (!keyInput.value && savedKey) keyInput.value = savedKey;
+  if (!savedKey) {
+    setup.classList.remove('hidden');
+    return;
+  }
+  setup.classList.add('hidden');
+  const { lat, lng } = localToLatLng(state.pos.x, state.pos.z);
+  const heading = Math.round(((-state.yaw * 180 / Math.PI) % 360 + 360) % 360);
+
+  try {
+    await loadGoogleMapsJS(savedKey);
+    const { StreetViewPanorama } = await google.maps.importLibrary('streetView');
+    if (!svPanorama) {
+      svPanorama = new StreetViewPanorama(document.getElementById('sv-pano'), {
+        position: { lat, lng },
+        pov: { heading, pitch: 4 },
+        zoom: 1,
+        addressControl: false,
+        fullscreenControl: false,
+        motionTracking: false,
+        linksControl: true,
+        panControl: false,
+        zoomControl: true,
+        enableCloseButton: false,
+      });
+      // Live sync: walking in Google Street View updates our 3D position, Mini-Map, Compass & Location card!
+      svPanorama.addListener('position_changed', () => {
+        if (svSyncing) return;
+        const p = svPanorama.getPosition();
+        if (!p) return;
+        const loc = latLngToLocal(p.lat(), p.lng());
+        state.pos.x = loc.x;
+        state.pos.z = loc.z;
+        drawMiniMap();
+        updateLocationCard();
+      });
+      svPanorama.addListener('pov_changed', () => {
+        const pov = svPanorama.getPov();
+        if (!pov) return;
+        const deg = Math.round(((pov.heading || 0) % 360 + 360) % 360);
+        state.yaw = -deg * Math.PI / 180;
+        document.getElementById('compass-deg').textContent = `${deg}°`;
+        document.getElementById('compass-needle').style.transform = `rotate(${-deg}deg)`;
+        drawMiniMap();
+      });
+    } else {
+      svSyncing = true;
+      svPanorama.setPosition({ lat, lng });
+      svPanorama.setPov({ heading, pitch: 4 });
+      setTimeout(() => { svSyncing = false; }, 120);
+    }
+  } catch (err) {
+    setup.classList.remove('hidden');
+    console.error('Street View load error:', err);
+  }
+}
+
+function teleportTo(idOrX, maybeZ, maybeMode) {
+  if (typeof idOrX === 'string') {
+    const lm = LANDMARKS.find(l => l.id === idOrX);
+    if (!lm) return;
+    state.pos.set(lm.x, 0, lm.z + 18);
+    state.yaw = lm.yaw ?? 0;
+  } else {
+    state.pos.set(idOrX, 0, maybeZ);
+  }
+  state.verticalVel = 0; state.speedKmh = 0;
+  if (maybeMode) setMode(maybeMode);
+  else if (state.mode === 'street') activateFullStreetView();
+  updateLocationCard(); drawMiniMap();
+}
+
+function nearestLandmark() {
+  let best = LANDMARKS[0], bestD = Infinity;
+  for (const lm of LANDMARKS) {
+    const d = Math.hypot(state.pos.x - lm.x, state.pos.z - lm.z);
+    if (d < bestD) { bestD = d; best = lm; }
+  }
+  return best;
+}
+
+function updateLocationCard() {
+  const lm = nearestLandmark();
+  document.getElementById('loc-kicker').textContent = lm.cat;
+  document.getElementById('loc-title').textContent = lm.name;
+  document.getElementById('loc-desc').textContent = lm.desc;
+  const jumps = document.getElementById('loc-jumps');
+  jumps.innerHTML = '';
+  for (const jid of (lm.jumps || []).slice(0, 3)) {
+    const target = LANDMARKS.find(l => l.id === jid);
+    if (!target) continue;
+    const btn = document.createElement('button');
+    btn.className = 'jump-chip'; btn.type = 'button';
+    btn.textContent = `→ ${target.name.split(' (')[0]}`;
+    btn.addEventListener('click', () => teleportTo(target.id));
+    jumps.appendChild(btn);
+  }
+}
+
+function toggleAudio() {
+  state.audioEnabled = !state.audioEnabled;
+  document.getElementById('audio-icon-off').classList.toggle('hidden', state.audioEnabled);
+  document.getElementById('audio-icon-on').classList.toggle('hidden', !state.audioEnabled);
+  if (state.audioEnabled) {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioGain = audioCtx.createGain();
+      audioGain.gain.value = 0.08; audioGain.connect(audioCtx.destination);
+      playWarmChord();
+      setInterval(() => { if (state.audioEnabled) playWarmChord(); }, 4200);
+    }
+    audioCtx.resume(); audioGain.gain.value = 0.08;
+  } else if (audioGain) audioGain.gain.value = 0;
+}
+
+function playWarmChord() {
+  if (!audioCtx || !audioGain) return;
+  const chords = [[261.6, 329.6, 392.0], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6], [196.0, 246.9, 293.7]];
+  const now = audioCtx.currentTime;
+  for (const f of chords[Math.floor(Math.random() * chords.length)]) {
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = f;
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.18, now + 0.9); g.gain.linearRampToValueAtTime(0, now + 4.0);
+    osc.connect(g); g.connect(audioGain); osc.start(now); osc.stop(now + 4.1);
+  }
+}
+
+function drawMapCanvas(ctx, w, h, centerX, centerZ, metersSpan, showPins) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = state.season === 'Winter' ? '#dce5ea' : '#cfd9c6';
+  ctx.fillRect(0, 0, w, h);
+  const scale = Math.min(w, h) / metersSpan;
+  const sx = x => w / 2 + (x - centerX) * scale;
+  const sy = z => h / 2 + (z - centerZ) * scale;
+  ctx.fillStyle = state.season === 'Winter' ? '#c2d1db' : '#a8c89a';
+  for (const p of osmData.parks) { ctx.beginPath(); p.pts.forEach(([x, z], i) => i === 0 ? ctx.moveTo(sx(x), sy(z)) : ctx.lineTo(sx(x), sy(z))); ctx.closePath(); ctx.fill(); }
+  ctx.strokeStyle = state.season === 'Winter' ? '#7d9db0' : '#5aa0b8';
+  ctx.lineWidth = Math.max(2, 12 * scale); ctx.lineCap = ctx.lineJoin = 'round';
+  for (const rv of osmData.waterways) { ctx.beginPath(); rv.pts.forEach(([x, z], i) => i === 0 ? ctx.moveTo(sx(x), sy(z)) : ctx.lineTo(sx(x), sy(z))); ctx.stroke(); }
+  for (const r of osmData.roads) {
+    ctx.strokeStyle = r.t === 'primary' || r.t === 'secondary' ? '#fffdf5' : '#e6e4d8';
+    ctx.lineWidth = Math.max(1, (r.t === 'primary' ? 9 : r.t === 'secondary' ? 7 : 4.5) * scale);
+    ctx.beginPath(); r.pts.forEach(([x, z], i) => i === 0 ? ctx.moveTo(sx(x), sy(z)) : ctx.lineTo(sx(x), sy(z))); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(70, 82, 74, 0.55)';
+  for (const b of osmData.buildings) { ctx.beginPath(); b.pts.forEach(([x, z], i) => i === 0 ? ctx.moveTo(sx(x), sy(z)) : ctx.lineTo(sx(x), sy(z))); ctx.closePath(); ctx.fill(); }
+  // Real OSM Street Names rendered cleanly along roads (both mini-map and full map!)
+  ctx.save();
+  ctx.font = showPins ? '700 10.5px Inter, sans-serif' : '700 9.5px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const drawnStreetNames = new Set();
+  for (const r of osmData.roads) {
+    const name = r.n;
+    if (!name || drawnStreetNames.has(name)) continue;
+    if (!['primary', 'secondary', 'tertiary', 'residential'].includes(r.t)) continue;
+    if (r.pts.length < 2) continue;
+    // Find longest segment of this road inside current view
+    let bestLen = 0, bestP1 = null, bestP2 = null;
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const p1 = r.pts[i], p2 = r.pts[i + 1];
+      const mx = sx((p1[0] + p2[0]) / 2), my = sy((p1[1] + p2[1]) / 2);
+      if (mx < 16 || mx > w - 16 || my < 14 || my > h - 14) continue;
+      const segLen = Math.hypot(sx(p2[0]) - sx(p1[0]), sy(p2[1]) - sy(p1[1]));
+      if (segLen > bestLen) { bestLen = segLen; bestP1 = p1; bestP2 = p2; }
+    }
+    if (!bestP1 || bestLen < (showPins ? 46 : 36)) continue;
+    const x1 = sx(bestP1[0]), y1 = sy(bestP1[1]);
+    const x2 = sx(bestP2[0]), y2 = sy(bestP2[1]);
+    let ang = Math.atan2(y2 - y1, x2 - x1);
+    if (ang > Math.PI / 2) ang -= Math.PI;
+    if (ang < -Math.PI / 2) ang += Math.PI;
+    const label = name
+      .replace(' Street ', ' St ')
+      .replace(' Avenue ', ' Ave ')
+      .replace(' Drive', ' Dr')
+      .replace(' Lane', ' Ln')
+      .replace(' East', ' E')
+      .replace(' West', ' W')
+      .replace(' North', ' N')
+      .replace(' South', ' S');
+    ctx.save();
+    ctx.translate((x1 + x2) / 2, (y1 + y2) / 2);
+    ctx.rotate(ang);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = state.season === 'Winter' ? 'rgba(236,243,248,0.92)' : 'rgba(255,253,245,0.92)';
+    ctx.strokeText(label, 0, 0);
+    ctx.fillStyle = '#18332a';
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+    drawnStreetNames.add(name);
+  }
+  ctx.restore();
+
+  if (showPins) {
+    for (const lm of LANDMARKS) {
+      const px = sx(lm.x), py = sy(lm.z);
+      ctx.fillStyle = '#18332a'; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d9edcd'; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '600 11px Inter, sans-serif'; ctx.fillStyle = '#12241d'; ctx.fillText(lm.name.split(' (')[0], px + 8, py + 4);
+    }
+  }
+  ctx.save(); ctx.translate(sx(state.pos.x), sy(state.pos.z)); ctx.rotate(-state.yaw);
+  ctx.fillStyle = '#17382e'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(6.5, 6); ctx.lineTo(0, 3); ctx.lineTo(-6.5, 6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#d9edcd'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawMiniMap() {
+  const span = state.mode === 'fly' ? 920 : state.mode === 'drive' ? 380 : 210;
+  drawMapCanvas(miniCtx, 210, 148, state.pos.x, state.pos.z, span, false);
+  document.getElementById('minimap-scale').textContent = `${Math.round((span / 4) / 10) * 10 || 20} m`;
+}
+
+function drawBigMap() { drawMapCanvas(bigCtx, 900, 580, 0, 0, 3200, true); }
+
+function wireUI() {
+  const enter = (mode) => {
+    state.entered = true;
+    document.getElementById('start-screen').classList.add('fade-out');
+    document.getElementById('hud').classList.remove('hidden');
+    setMode(mode);
+  };
+  document.getElementById('btn-enter').addEventListener('click', () => enter('walk'));
+  document.getElementById('btn-enter-fly').addEventListener('click', () => enter('fly'));
+  document.getElementById('btn-home').addEventListener('click', () => {
+    state.entered = false;
+    document.getElementById('start-screen').classList.remove('fade-out');
+    document.getElementById('hud').classList.add('hidden');
+  });
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.getElementById('btn-camera').addEventListener('click', () => {
+    state.firstPerson = !state.firstPerson;
+    document.getElementById('cam-label').textContent = state.firstPerson ? '1st person' : 'Camera';
+  });
+  document.getElementById('btn-dog').addEventListener('click', () => {
+    state.dogEnabled = !state.dogEnabled;
+    dogGroup.visible = state.dogEnabled && state.mode === 'walk';
+    document.getElementById('btn-dog').classList.toggle('active-soft', state.dogEnabled);
+  });
+  document.getElementById('btn-audio').addEventListener('click', toggleAudio);
+  document.getElementById('btn-radio-toggle').addEventListener('click', () => {
+    state.radioIdx = (state.radioIdx + 1) % RADIO_TRACKS.length;
+    document.getElementById('radio-track').textContent = RADIO_TRACKS[state.radioIdx];
+    if (!state.audioEnabled) toggleAudio();
+  });
+  const setHudHidden = h => {
+    state.hudHidden = h;
+    document.getElementById('hud').classList.toggle('hidden', h);
+    document.getElementById('btn-show-hud').classList.toggle('hidden', !h);
+  };
+  document.getElementById('btn-hide-hud').addEventListener('click', () => setHudHidden(true));
+  document.getElementById('btn-show-hud').addEventListener('click', () => setHudHidden(false));
+  document.getElementById('btn-loc-collapse').addEventListener('click', () => document.getElementById('loc-body').classList.toggle('hidden'));
+  document.getElementById('compass').addEventListener('click', () => { state.yaw = 0; });
+  document.getElementById('btn-touch-move').addEventListener('click', () => document.getElementById('dpad').classList.toggle('hidden'));
+  document.querySelectorAll('#dpad button').forEach(b => {
+    const dir = b.dataset.dir;
+    b.addEventListener('pointerdown', () => state.touchDirs.add(dir));
+    b.addEventListener('pointerup', () => state.touchDirs.delete(dir));
+    b.addEventListener('pointerleave', () => state.touchDirs.delete(dir));
+  });
+  document.getElementById('btn-places').addEventListener('click', () => { closePopovers(); renderPlaces(); document.getElementById('places-drawer').classList.toggle('hidden'); });
+  const openBig = () => { closePopovers(); drawBigMap(); document.getElementById('map-modal').classList.remove('hidden'); };
+  document.getElementById('btn-map').addEventListener('click', openBig);
+  document.getElementById('btn-expand-map').addEventListener('click', openBig);
+  document.getElementById('btn-routes').addEventListener('click', () => { closePopovers(); renderRoutes(); document.getElementById('routes-modal').classList.remove('hidden'); });
+  document.getElementById('btn-streetview').addEventListener('click', () => setMode('street'));
+  document.getElementById('btn-loc-sv').addEventListener('click', () => setMode('street'));
+  document.getElementById('btn-sv-world-load').addEventListener('click', () => {
+    const key = document.getElementById('sv-world-key').value.trim();
+    if (key) localStorage.setItem('GOOGLE_MAPS_API_KEY', key);
+    activateFullStreetView();
+  });
+  document.getElementById('btn-sv-save').addEventListener('click', () => {
+    const key = document.getElementById('sv-api-key').value.trim();
+    if (key) localStorage.setItem('GOOGLE_MAPS_API_KEY', key);
+    else localStorage.removeItem('GOOGLE_MAPS_API_KEY');
+    openStreetViewModal();
+  });
+  document.getElementById('btn-about').addEventListener('click', () => { closePopovers(); document.getElementById('about-modal').classList.remove('hidden'); });
+  document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.add('hidden')));
+  document.getElementById('bigmap').addEventListener('click', e => {
+    const r = e.target.getBoundingClientRect();
+    const scale = Math.min(900, 580) / 3200;
+    teleportTo(((e.clientX - r.left) * (900 / r.width) - 450) / scale, ((e.clientY - r.top) * (580 / r.height) - 290) / scale);
+    document.getElementById('map-modal').classList.add('hidden');
+  });
+  document.getElementById('place-search').addEventListener('input', renderPlaces);
+  document.getElementById('btn-season').addEventListener('click', e => {
+    e.stopPropagation();
+    togglePopover('season-menu', SEASONS, state.season, v => { state.season = v; applySeasonAndWeather(); drawMiniMap(); });
+  });
+  document.getElementById('btn-weather').addEventListener('click', e => {
+    e.stopPropagation();
+    togglePopover('weather-menu', WEATHERS, state.weather, v => { state.weather = v; applySeasonAndWeather(); });
+  });
+  document.addEventListener('click', closePopovers);
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (document.activeElement?.tagName === 'INPUT') return;
+    state.keys.add(k);
+    if (k === 'v') { state.firstPerson = !state.firstPerson; document.getElementById('cam-label').textContent = state.firstPerson ? '1st person' : 'Camera'; }
+    if (k === 'h' && state.entered) setHudHidden(!state.hudHidden);
+    if (k === 'p' && state.entered) { renderPlaces(); document.getElementById('places-drawer').classList.toggle('hidden'); }
+    if (k === 'm' && state.entered) openBig();
+    if (k === ' ' && state.mode === 'walk' && state.grounded) { state.verticalVel = 7.4; state.grounded = false; }
+  });
+  window.addEventListener('keyup', e => state.keys.delete(e.key.toLowerCase()));
+  const vp = document.getElementById('viewport');
+  let dragging = false, lx = 0, ly = 0;
+  vp.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointermove', e => {
+    if (!dragging || !state.entered) return;
+    state.yaw -= (e.clientX - lx) * 0.0055;
+    state.pitch = Math.max(-0.22, Math.min(1.15, state.pitch + (e.clientY - ly) * 0.0045));
+    lx = e.clientX; ly = e.clientY;
+  });
+  vp.addEventListener('wheel', e => { if (state.entered) state.camDist = Math.max(4, Math.min(48, state.camDist + e.deltaY * 0.02)); }, { passive: true });
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    const pc = document.getElementById('weather-overlay');
+    pc.width = window.innerWidth; pc.height = window.innerHeight;
+  });
+}
+
+function localToLatLng(x, z) {
+  const lat = 43.7316 - z / 111320.0;
+  const lng = -80.9529 + x / (111320.0 * Math.cos(43.7316 * Math.PI / 180));
+  return { lat, lng };
+}
+
+function openStreetViewModal() {
+  closePopovers();
+  const { lat, lng } = localToLatLng(state.pos.x, state.pos.z);
+  const heading = Math.round(((-state.yaw * 180 / Math.PI) % 360 + 360) % 360);
+  const lm = nearestLandmark();
+  document.getElementById('sv-modal-title').textContent = lm.name;
+  document.getElementById('sv-coords').textContent = `GOOGLE STREET VIEW · ${lat.toFixed(5)}, ${lng.toFixed(5)} · HDG ${heading}°`;
+  document.getElementById('sv-external-link').href =
+    `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${heading}`;
+
+  const keyInput = document.getElementById('sv-api-key');
+  const savedKey = localStorage.getItem('GOOGLE_MAPS_API_KEY') || '';
+  if (!keyInput.value && savedKey) keyInput.value = savedKey;
+
+  const iframe = document.getElementById('sv-iframe');
+  const placeholder = document.getElementById('sv-placeholder');
+  if (savedKey) {
+    // Official Google Maps Embed API (streetview mode) — key supplied by user via localStorage
+    const embedUrl =
+      `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(savedKey)}` +
+      `&location=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${heading}&pitch=0&fov=85`;
+    iframe.src = embedUrl;
+    iframe.classList.remove('hidden');
+    placeholder.classList.add('hidden');
+  } else {
+    iframe.src = 'about:blank';
+    iframe.classList.add('hidden');
+    placeholder.classList.remove('hidden');
+  }
+  document.getElementById('streetview-modal').classList.remove('hidden');
+}
+
+function closePopovers() {
+  document.getElementById('season-menu').classList.add('hidden');
+  document.getElementById('weather-menu').classList.add('hidden');
+}
+function togglePopover(id, items, current, onPick) {
+  const el = document.getElementById(id), willOpen = el.classList.contains('hidden');
+  closePopovers(); if (!willOpen) return;
+  el.innerHTML = '';
+  for (const item of items) {
+    const btn = document.createElement('button');
+    btn.className = 'pop-item' + (item === current ? ' active' : ''); btn.type = 'button';
+    btn.textContent = state.season === 'Winter' && item === 'Rain' ? 'Snowfall' : item;
+    btn.addEventListener('click', e => { e.stopPropagation(); onPick(item); el.classList.add('hidden'); });
+    el.appendChild(btn);
+  }
+  el.classList.remove('hidden');
+}
+function renderPlaces() {
+  const cats = ['All', 'Downtown', 'Heritage', 'Parks', 'Civic', 'Dining', 'Nature'];
+  const fRow = document.getElementById('place-filters'); fRow.innerHTML = '';
+  for (const c of cats) {
+    const btn = document.createElement('button');
+    btn.className = 'filter-chip' + (state.activePlaceFilter === c ? ' active' : ''); btn.type = 'button'; btn.textContent = c;
+    btn.addEventListener('click', () => { state.activePlaceFilter = c; renderPlaces(); });
+    fRow.appendChild(btn);
+  }
+  const q = document.getElementById('place-search').value.trim().toLowerCase();
+  const list = document.getElementById('places-list'); list.innerHTML = '';
+  for (const lm of LANDMARKS) {
+    if (state.activePlaceFilter !== 'All' && lm.cat !== state.activePlaceFilter) continue;
+    if (q && !(lm.name + ' ' + lm.cat + ' ' + lm.desc).toLowerCase().includes(q)) continue;
+    const item = document.createElement('button'); item.className = 'place-item'; item.type = 'button';
+    item.innerHTML = `<div class="place-cat">${lm.cat}</div><div class="place-name">${lm.name}</div><div class="place-note">${lm.desc}</div>`;
+    item.addEventListener('click', () => { teleportTo(lm.id); document.getElementById('places-drawer').classList.add('hidden'); });
+    list.appendChild(item);
+  }
+}
+function renderRoutes() {
+  const list = document.getElementById('routes-list'); list.innerHTML = '';
+  for (const rt of ROUTES) {
+    const item = document.createElement('button'); item.className = 'place-item'; item.type = 'button';
+    item.innerHTML = `<div class="place-cat">${rt.mode.toUpperCase()} · ${rt.dist} · ${rt.time}</div><div class="place-name">${rt.name}</div><div class="place-note">${rt.desc}</div>`;
+    item.addEventListener('click', () => { teleportTo(rt.start, undefined, rt.mode); document.getElementById('routes-modal').classList.add('hidden'); });
+    list.appendChild(item);
+  }
+}
+
+/* ---------------- Main Loop ---------------- */
+let prevTime = performance.now(), lastMiniUpdate = 0;
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - prevTime) / 1000);
+  prevTime = now;
+
+  // Animate river shimmer & procedural FBM sky clouds
+  if (waterTex) waterTex.offset.y -= dt * 0.14;
+  if (skyMat && skyMat.uniforms.time) skyMat.uniforms.time.value = now * 0.001;
+
+  // Keep dynamic shadow frustum centered on player for razor-sharp shadows everywhere!
+  const wm = WEATHER_META[state.weather];
+  sunLight.target.position.set(state.pos.x, 0, state.pos.z);
+  sunLight.position.set(state.pos.x + wm.sunPos[0] * 0.65, wm.sunPos[1], state.pos.z + wm.sunPos[2] * 0.65);
+
+  if (!state.entered) {
+    const a = now * 0.0001;
+    camera.position.set(Math.cos(a) * 260 - 20, 128, Math.sin(a) * 260 - 20);
+    camera.lookAt(-20, 6, -40);
+    updateAmbientLife(now, dt);
+    renderer.render(scene, camera);
+    return;
+  }
+
+  if (state.mode === 'street') {
+    return;
+  }
+
+  const fwd = (state.keys.has('w') || state.keys.has('arrowup') || state.touchDirs.has('up') ? 1 : 0)
+            - (state.keys.has('s') || state.keys.has('arrowdown') || state.touchDirs.has('down') ? 1 : 0);
+  const strafe = (state.keys.has('d') || state.touchDirs.has('right') ? 1 : 0)
+               - (state.keys.has('a') || state.touchDirs.has('left') ? 1 : 0);
+  const turn = (state.keys.has('arrowleft') ? 1 : 0) - (state.keys.has('arrowright') ? 1 : 0);
+  const sprint = state.keys.has('shift');
+  if (turn) state.yaw += turn * 1.9 * dt;
+
+  const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
+  const moveSpeed = state.mode === 'walk' ? (sprint ? 14 : 7.5) : state.mode === 'cycle' ? (sprint ? 26 : 16) : state.mode === 'drive' ? (sprint ? 48 : 30) : (sprint ? 145 : 78);
+
+  let vx = 0, vz = 0;
+  if (state.mode === 'drive' && fwd !== 0) {
+    if (strafe !== 0) state.yaw -= strafe * Math.sign(fwd) * 1.55 * dt;
+    vx = -Math.sin(state.yaw) * fwd * moveSpeed;
+    vz = -Math.cos(state.yaw) * fwd * moveSpeed;
+  } else {
+    vx = (-sinY * fwd + cosY * strafe) * moveSpeed;
+    vz = (-cosY * fwd - sinY * strafe) * moveSpeed;
+  }
+  state.pos.x = Math.max(-1880, Math.min(1880, state.pos.x + vx * dt));
+  state.pos.z = Math.max(-1720, Math.min(1720, state.pos.z + vz * dt));
+  state.speedKmh = Math.round(Math.hypot(vx, vz) * 3.6);
+
+  if (state.mode === 'walk') {
+    state.verticalVel -= 20 * dt; state.pos.y += state.verticalVel * dt;
+    if (state.pos.y <= 0) { state.pos.y = 0; state.verticalVel = 0; state.grounded = true; }
+  } else if (state.mode === 'fly') {
+    const up = (state.keys.has('r') || state.keys.has('q') ? 1 : 0) - (state.keys.has('f') || state.keys.has('e') ? 1 : 0);
+    state.flyAlt = Math.max(18, Math.min(340, state.flyAlt + up * 55 * dt));
+    state.pos.y = 0;
+  } else state.pos.y = 0;
+
+  const groundY = getTerrainHeight(state.pos.x, state.pos.z);
+  const moving = Math.hypot(vx, vz) > 0.3;
+  playerGroup.position.set(state.pos.x, groundY + state.pos.y + (state.mode === 'cycle' ? 0.55 : 0), state.pos.z);
+  playerGroup.rotation.y = state.yaw;
+  bikeGroup.position.set(state.pos.x, groundY + 0.08, state.pos.z); bikeGroup.rotation.y = state.yaw;
+  carGroup.position.set(state.pos.x, groundY + 0.08, state.pos.z); carGroup.rotation.y = state.yaw;
+
+  if (moving && state.mode === 'walk') {
+    const swing = Math.sin(now * 0.012) * 0.55;
+    playerParts.legL.rotation.x = swing; playerParts.legR.rotation.x = -swing;
+    playerParts.armL.rotation.x = -swing * 0.8; playerParts.armR.rotation.x = swing * 0.8;
+  } else {
+    playerParts.legL.rotation.x = playerParts.legR.rotation.x = playerParts.armL.rotation.x = playerParts.armR.rotation.x = 0;
+  }
+
+  if (dogGroup.visible) {
+    const tx = state.pos.x + cosY * 1.9 + sinY * 1.4, tz = state.pos.z - sinY * 1.9 + cosY * 1.4;
+    dogGroup.position.x += (tx - dogGroup.position.x) * Math.min(1, dt * 4.5);
+    dogGroup.position.z += (tz - dogGroup.position.z) * Math.min(1, dt * 4.5);
+    dogGroup.position.y = getTerrainHeight(dogGroup.position.x, dogGroup.position.z);
+    dogGroup.rotation.y = state.yaw;
+    dogParts.tail.rotation.y = Math.sin(now * 0.014) * 0.55;
+    const dSwing = moving ? Math.sin(now * 0.018) * 0.45 : 0;
+    dogParts.legs.forEach((l, i) => l.rotation.x = i % 2 === 0 ? dSwing : -dSwing);
+  }
+
+  if (state.mode === 'fly') {
+    camera.position.set(state.pos.x + sinY * 2, groundY + state.flyAlt, state.pos.z + cosY * 2);
+    camera.lookAt(state.pos.x - sinY * 145, groundY + state.flyAlt - Math.sin(Math.max(0.2, state.pitch)) * 115, state.pos.z - cosY * 145);
+  } else if (state.firstPerson) {
+    const eyeH = state.mode === 'drive' ? 1.55 : state.mode === 'cycle' ? 2.1 : 1.88;
+    camera.position.set(state.pos.x, groundY + state.pos.y + eyeH, state.pos.z);
+    camera.lookAt(state.pos.x - sinY * 24, groundY + state.pos.y + eyeH - Math.sin(state.pitch - 0.15) * 14, state.pos.z - cosY * 24);
+  } else {
+    camera.position.set(
+      state.pos.x + sinY * state.camDist * Math.cos(state.pitch),
+      groundY + state.pos.y + 2.4 + state.camDist * Math.sin(Math.max(0.08, state.pitch)),
+      state.pos.z + cosY * state.camDist * Math.cos(state.pitch)
+    );
+    camera.lookAt(state.pos.x, groundY + state.pos.y + 1.6, state.pos.z);
+  }
+
+  updateAmbientLife(now, dt);
+  drawWeatherOverlay();
+
+  const deg = Math.round(((-state.yaw * 180 / Math.PI) % 360 + 360) % 360);
+  const realElev = (demData ? demData.refElev : 377) + groundY + (state.mode === 'fly' ? state.flyAlt : state.pos.y);
+  document.getElementById('compass-deg').textContent = `${deg}°`;
+  document.getElementById('compass-needle').style.transform = `rotate(${-deg}deg)`;
+  document.getElementById('tel-speed').textContent = `${state.speedKmh} km/h`;
+  document.getElementById('tel-mode').textContent = state.mode === 'fly' ? `${Math.round(state.flyAlt)} m AGL` : state.mode[0].toUpperCase() + state.mode.slice(1);
+  document.getElementById('tel-amsl').textContent = `${Math.round(realElev)} m AMSL`;
+
+  if (now - lastMiniUpdate > 140) { drawMiniMap(); updateLocationCard(); lastMiniUpdate = now; }
+  frameCount++;
+  if (now - lastFpsTime > 1000) { document.getElementById('fps-badge').textContent = `${frameCount} fps`; frameCount = 0; lastFpsTime = now; }
+
+  renderer.render(scene, camera);
+}
+
+function updateAmbientLife(now, dt) {
+  for (const n of npcList) {
+    n.t += dt * (n.rt.speed / 120) * n.dir;
+    if (n.t > 1) { n.t = 1; n.dir = -1; } if (n.t < 0) { n.t = 0; n.dir = 1; }
+    const nx = n.rt.x1 + (n.rt.x2 - n.rt.x1) * n.t, nz = n.rt.z1 + (n.rt.z2 - n.rt.z1) * n.t;
+    n.g.position.set(nx, getTerrainHeight(nx, nz) + 0.08, nz);
+  }
+  for (const c of trafficList) {
+    c.t = (c.t + dt * (c.rt.speed / 720)) % 1;
+    const tx = c.rt.x1 + (c.rt.x2 - c.rt.x1) * c.t, tz = c.rt.z1 + (c.rt.z2 - c.rt.z1) * c.t;
+    c.g.position.set(tx, getTerrainHeight(tx, tz) + 0.14, tz);
+  }
+  for (const b of birdList) {
+    b.ang += dt * b.sp;
+    b.g.position.set(b.cx + Math.cos(b.ang) * b.rad, b.h + Math.sin(now * 0.002 + b.ang) * 2.5, b.cz + Math.sin(b.ang) * b.rad);
+    b.g.rotation.y = -b.ang;
+    const flap = Math.sin(now * 0.011 + b.ang * 3) * 0.45;
+    b.wL.rotation.z = flap; b.wR.rotation.z = -flap;
+  }
+}
+
+function drawWeatherOverlay() {
+  const w = window.innerWidth, h = window.innerHeight;
+  precipCtx.clearRect(0, 0, w, h);
+  for (const d of precipDrops) {
+    d.y += d.sp; d.x += d.snow ? Math.sin(d.y * 0.02) * 0.8 : -2.2;
+    if (d.y > h) { d.y = -15; d.x = Math.random() * w; }
+    if (d.x < 0) d.x = w;
+    if (d.snow) {
+      precipCtx.fillStyle = 'rgba(255,255,255,0.85)';
+      precipCtx.beginPath(); precipCtx.arc(d.x, d.y, d.len * 0.55, 0, Math.PI * 2); precipCtx.fill();
+    } else {
+      precipCtx.strokeStyle = 'rgba(205,225,240,0.44)'; precipCtx.lineWidth = 1.25;
+      precipCtx.beginPath(); precipCtx.moveTo(d.x, d.y); precipCtx.lineTo(d.x - 3, d.y + d.len); precipCtx.stroke();
+    }
+  }
+}
+
+init().catch(err => {
+  console.error('Listowel World failed to initialize:', err);
+  setLoadProgress(100, `Error: ${err.message}`, 'Failed');
+});

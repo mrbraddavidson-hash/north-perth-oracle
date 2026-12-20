@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#162823" />
+  <title>Listowel, Ontario · Town explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-viewport 3D WebGL scene -->
+  <canvas id="viewport" aria-label="Interactive 3D map of Listowel, Ontario"></canvas>
+
+  <!-- Full-screen Google Street View layer (when in Street View mode) -->
+  <div id="sv-world" class="sv-world hidden" aria-label="Interactive Google Street View of Listowel">
+    <div id="sv-pano" class="sv-pano"></div>
+    <div id="sv-world-setup" class="sv-world-setup hidden">
+      <div class="sv-setup-card glass-panel">
+        <span class="drawer-kicker">LIVE 360° STREET VIEW MODE</span>
+        <h3>Walk real Listowel in Street View</h3>
+        <p>Paste your free <strong>Maps Demo Key</strong> (or Google Cloud key with <strong>Maps JavaScript API</strong> enabled) below to walk around Main Street, Wallace Ave, Carnegie Library, and more with live synced mini-map &amp; compass.</p>
+        <div class="sv-key-row">
+          <input id="sv-world-key" class="search-input" type="password" placeholder="Paste Maps Demo Key (stored only in your browser)" autocomplete="off" />
+          <button id="btn-sv-world-load" class="mini-pill sv-save-btn" type="button">Start walking</button>
+        </div>
+        <p class="modal-foot-note">Need a key? <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Get a Maps Demo Key</a> · Subject to the <a href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Google Maps Platform ToS</a>.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rain / snow screen overlay -->
+  <canvas id="weather-overlay" aria-hidden="true"></canvas>
+
+  <!-- Start / Loading Overlay -->
+  <div id="start-screen" class="start-screen">
+    <div class="start-content">
+      <div class="crest-row">
+        <svg class="crest-svg crest-lg" viewBox="0 0 64 76" aria-hidden="true">
+          <path d="M4 4h56v34c0 20-16 30-28 34C20 68 4 58 4 38V4z" fill="#1d3b32" stroke="#d9edcd" stroke-width="2.5"/>
+          <path d="M32 4v68C20 68 4 58 4 38V4h28z" fill="#274f42"/>
+          <path d="M12 46c7-6 13-6 20 0s13 6 20 0" fill="none" stroke="#8fd3e8" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M12 54c7-5 13-5 20 0s13 5 20 0" fill="none" stroke="#62b6d1" stroke-width="3" stroke-linecap="round"/>
+          <path d="M32 14l4.5 9.5L46 25l-7 6.8 1.6 9.7L32 36.8l-8.6 4.7 1.6-9.7-7-6.8 9.5-1.5L32 14z" fill="#d9edcd"/>
+          <circle cx="17" cy="22" r="4" fill="#c95b48"/>
+          <rect x="44" y="18" width="8" height="10" rx="1" fill="#e6be7a"/>
+        </svg>
+        <div class="start-titles">
+          <span class="eyebrow">NORTH PERTH · PERTH COUNTY, ONTARIO</span>
+          <h1 class="hero-title">Listowel</h1>
+        </div>
+      </div>
+      <p class="hero-desc">
+        Explore Listowel as if you were there. Stroll down historic Main Street, visit the 1907 Carnegie Library, follow the Middle Maitland River into Memorial Park, or fly above North Perth.
+      </p>
+      <div class="start-meta">
+        <span>Built from real OpenStreetMap footprints &amp; roads</span>
+        <span class="dot">·</span>
+        <span>4 seasons · 5 weather moods</span>
+      </div>
+      <div class="start-actions">
+        <button id="btn-enter" class="btn-cta" type="button">
+          <span>Walk from Main Street</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M4 10h12M11 5l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-enter-fly" class="btn-ghost-lg" type="button">Aerial tour</button>
+      </div>
+      <div class="load-wrap" id="load-wrap">
+        <div class="load-labels">
+          <span id="load-stage">Reading the map…</span>
+          <span id="load-step">Stage 1 of 4</span>
+        </div>
+        <div class="load-track"><div class="load-fill" id="load-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Glassmorphic HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Bar -->
+    <header class="topbar" role="banner">
+      <div class="brand-group">
+        <button id="btn-home" class="brand-btn" type="button" title="Return to title screen">
+          <svg class="crest-svg crest-sm" viewBox="0 0 64 76" aria-hidden="true">
+            <path d="M4 4h56v34c0 20-16 30-28 34C20 68 4 58 4 38V4z" fill="#1d3b32" stroke="#d9edcd" stroke-width="3"/>
+            <path d="M12 46c7-6 13-6 20 0s13 6 20 0" fill="none" stroke="#8fd3e8" stroke-width="4" stroke-linecap="round"/>
+            <path d="M32 14l4.5 9.5L46 25l-7 6.8 1.6 9.7L32 36.8l-8.6 4.7 1.6-9.7-7-6.8 9.5-1.5L32 14z" fill="#d9edcd"/>
+          </svg>
+          <div class="brand-text">
+            <span class="brand-name">Listowel</span>
+            <span class="brand-sub">Visitor guide</span>
+          </div>
+        </button>
+      </div>
+
+      <nav class="top-nav" aria-label="Explorer tools">
+        <button class="icon-btn" id="btn-places" type="button" title="Discover places (P)" aria-label="Discover places">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+          <span class="nav-label">Places</span>
+        </button>
+        <button class="icon-btn" id="btn-map" type="button" title="Town map (M)" aria-label="Town map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/><path d="M9 4v13M15 6.5v13"/></svg>
+          <span class="nav-label">Map</span>
+        </button>
+        <button class="icon-btn" id="btn-routes" type="button" title="Walks &amp; routes" aria-label="Routes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H13a3 3 0 003-3V9a3 3 0 00-3-3h-2"/></svg>
+          <span class="nav-label">Routes</span>
+        </button>
+        <button class="icon-btn" id="btn-streetview" type="button" title="Open Google Street View here" aria-label="Google Street View">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5.5" r="2.5"/><path d="M8 14a4 4 0 018 0v4H8v-4z"/><path d="M4.5 19.5c2.2 1.2 4.8 1.8 7.5 1.8s5.3-.6 7.5-1.8"/></svg>
+          <span class="nav-label">Street View</span>
+        </button>
+        <button class="icon-btn" id="btn-about" type="button" title="About Listowel World" aria-label="About">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 016.5 3H12v17H6.5A2.5 2.5 0 004 22V5.5zM20 5.5A2.5 2.5 0 0017.5 3H12v17h5.5a2.5 2.5 0 012.5 2V5.5z"/></svg>
+          <span class="nav-label">About</span>
+        </button>
+      </nav>
+
+      <div class="top-right">
+        <button class="icon-btn pill-toggle" id="btn-season" type="button" title="Change season">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <span id="season-label">Summer</span>
+        </button>
+        <button class="icon-btn pill-toggle" id="btn-weather" type="button" title="Change weather &amp; light">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <span id="weather-label">Sunny</span>
+        </button>
+        <button class="icon-btn" id="btn-audio" type="button" title="Ambient sound" aria-label="Toggle sound">
+          <svg id="audio-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+          <svg id="audio-icon-on" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-hide-hud" type="button" title="Hide interface (H)" aria-label="Hide interface">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Car Radio widget (shown in Drive mode) -->
+    <div id="radio-card" class="glass-panel radio-card hidden">
+      <div class="radio-dot"></div>
+      <div class="radio-info">
+        <span class="radio-kicker">Car Radio · Listowel FM</span>
+        <span id="radio-track" class="radio-track">Perth County Morning</span>
+      </div>
+      <button id="btn-radio-toggle" class="mini-pill" type="button">On</button>
+    </div>
+
+    <!-- Right edge: Compass + Mini-map -->
+    <div class="right-rail">
+      <div class="glass-panel compass" id="compass" title="Click to face North">
+        <span class="compass-n">N</span>
+        <svg id="compass-needle" viewBox="0 0 40 40" width="38" height="38">
+          <polygon points="20,4 25,20 20,17 15,20" fill="#ef8a68"/>
+          <polygon points="20,36 25,20 20,23 15,20" fill="#d9edcd" opacity="0.7"/>
+          <circle cx="20" cy="20" r="2.2" fill="#f3f8f0"/>
+        </svg>
+        <span id="compass-deg" class="compass-deg">0°</span>
+      </div>
+
+      <button id="btn-touch-move" class="glass-panel move-pill" type="button" title="Show on-screen arrows">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><path d="M12 3l3 3H9l3-3zM12 21l3-3H9l3 3zM3 12l3-3v6l-3-3zM21 12l-3-3v6l3-3z"/></svg>
+        <span>Move</span>
+      </button>
+
+      <div class="glass-panel minimap-card" id="minimap-card">
+        <canvas id="mini" width="210" height="148"></canvas>
+        <div class="minimap-scale" id="minimap-scale">50 m</div>
+        <button id="btn-expand-map" class="minimap-footer" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z"/></svg>
+          <span>Map</span>
+          <span class="expand-ico">↗</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Location & Telemetry Card -->
+    <section class="glass-panel location-card" id="location-card" aria-label="Current location">
+      <div class="loc-header">
+        <div>
+          <div class="loc-kicker" id="loc-kicker">Downtown Core</div>
+          <h2 class="loc-title" id="loc-title">Main St &amp; Wallace Ave</h2>
+        </div>
+        <button id="btn-loc-collapse" class="collapse-btn" type="button" aria-label="Collapse card">⌄</button>
+      </div>
+      <div class="loc-body" id="loc-body">
+        <p class="loc-desc" id="loc-desc">The historic crossroads of Listowel, lined with late-19th-century Wallace-brick storefronts, banks, and cafés.</p>
+        <div class="loc-jumps" id="loc-jumps"></div>
+        <button id="btn-loc-sv" class="sv-inline-btn" type="button">
+          <span>Open Street View here</span>
+          <span>↗</span>
+        </button>
+        <div class="telemetry">
+          <span id="tel-amsl">382 m AMSL</span>
+          <span class="sep">|</span>
+          <strong id="tel-speed">0 km/h</strong>
+          <span class="sep">|</span>
+          <span id="tel-mode">Walk</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- On-screen directional pad (toggled) -->
+    <div id="dpad" class="dpad hidden" aria-label="Movement controls">
+      <button data-dir="up" type="button">▲</button>
+      <div class="dpad-mid">
+        <button data-dir="left" type="button">◀</button>
+        <button data-dir="down" type="button">▼</button>
+        <button data-dir="right" type="button">▶</button>
+      </div>
+    </div>
+
+    <!-- Bottom Center Mode Dock -->
+    <div class="dock-wrap">
+      <div class="dock-row">
+        <button id="btn-camera" class="glass-pill side-pill" type="button" title="Toggle 1st / 3rd person camera (V)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16"><path d="M4 8h3l2-2h6l2 2h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.5" r="3.2"/></svg>
+          <span id="cam-label">Camera</span>
+        </button>
+
+        <div class="mode-bar" role="tablist" aria-label="Travel mode">
+          <button class="mode-btn active" data-mode="walk" type="button" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="13" cy="5" r="2"/><path d="M9 21l2.5-6 3 2.5V21M10 10.5l2.5-1.5 3.5 2.5M10 10.5L8 14.5M12.5 9L11.5 15"/></svg>
+            <span>Walk</span>
+          </button>
+          <button class="mode-btn" data-mode="cycle" type="button" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="6.5" cy="16.5" r="3.5"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="M6.5 16.5L10.5 9h4l3 7.5M10.5 9l1.5 7.5h5.5M14.5 9l1-2.5H18"/></svg>
+            <span>Cycle</span>
+          </button>
+          <button class="mode-btn" data-mode="drive" type="button" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 13l2-5h12l2 5v5h-2v-2H6v2H4v-5z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>
+            <span>Drive</span>
+          </button>
+          <button class="mode-btn" data-mode="fly" type="button" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 5l-9 7-3 7-2-5-5-2 19-7z"/></svg>
+            <span>Fly</span>
+          </button>
+          <button class="mode-btn" data-mode="street" type="button" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="5.5" r="2.3"/><path d="M8.5 13.5a3.5 3.5 0 017 0V17h-7v-3.5z"/><path d="M5 19.5c2 1 4.4 1.6 7 1.6s5-.6 7-1.6"/></svg>
+            <span>Street</span>
+          </button>
+        </div>
+
+        <button id="btn-dog" class="glass-pill side-pill active-soft" type="button" title="Toggle dog companion">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><circle cx="6.5" cy="9.5" r="1.8"/><circle cx="10.2" cy="6.5" r="1.8"/><circle cx="13.8" cy="6.5" r="1.8"/><circle cx="17.5" cy="9.5" r="1.8"/><path d="M12 11c-3.1 0-5.2 2.4-5.2 4.8 0 1.6 1.2 2.7 2.8 2.7.9 0 1.6-.4 2.4-.4s1.5.4 2.4.4c1.6 0 2.8-1.1 2.8-2.7C17.2 13.4 15.1 11 12 11z"/></svg>
+          <span>Dog</span>
+        </button>
+      </div>
+
+      <div class="hint-pill" id="hint-pill">
+        <span class="hint-badge">?</span>
+        <span id="hint-text"><strong>Mode · Walk</strong> &nbsp;WASD / ↑ move · Drag to look · Shift run · Space jump · V camera</span>
+      </div>
+    </div>
+
+    <!-- Bottom attribution strip -->
+    <div class="attrib-bar">
+      <span>© OpenStreetMap (255 buildings · 588 roads) · Ontario LIO (14.4 km²) · NRCan 1m LiDAR (251/255 roofs)</span>
+      <span id="fps-badge"></span>
+    </div>
+  </div>
+
+  <!-- Restore HUD pill when hidden -->
+  <button id="btn-show-hud" class="glass-pill restore-hud hidden" type="button">Show interface (H)</button>
+
+  <!-- Right-hand Discover Places Drawer -->
+  <aside id="places-drawer" class="drawer hidden" aria-label="Discover places">
+    <div class="drawer-head">
+      <div>
+        <span class="drawer-kicker">LISTOWEL DIRECTORY</span>
+        <h3>Discover places</h3>
+      </div>
+      <button class="close-btn" data-close="places-drawer" type="button" aria-label="Close">✕</button>
+    </div>
+    <input id="place-search" class="search-input" type="search" placeholder="Search landmarks, parks, churches..." />
+    <div class="filter-row" id="place-filters"></div>
+    <div class="places-list" id="places-list"></div>
+  </aside>
+
+  <!-- Interactive Town Map Modal -->
+  <div id="map-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="drawer-head">
+        <div>
+          <span class="drawer-kicker">INTERACTIVE MAP</span>
+          <h3 id="map-modal-title">Listowel, Ontario</h3>
+        </div>
+        <button class="close-btn" data-close="map-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="bigmap-wrap">
+        <canvas id="bigmap" width="900" height="580"></canvas>
+      </div>
+      <p class="modal-foot-note">Click any landmark pin or anywhere on the map to teleport there instantly.</p>
+    </div>
+  </div>
+
+  <!-- Routes Modal -->
+  <div id="routes-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="routes-modal-title">
+    <div class="modal-card">
+      <div class="drawer-head">
+        <div>
+          <span class="drawer-kicker">TRAILS &amp; WALKS</span>
+          <h3 id="routes-modal-title">Explore Listowel routes</h3>
+        </div>
+        <button class="close-btn" data-close="routes-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="routes-list" id="routes-list"></div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div id="about-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+    <div class="modal-card">
+      <div class="drawer-head">
+        <div>
+          <span class="drawer-kicker">ABOUT THIS WORLD</span>
+          <h3 id="about-modal-title">Listowel · Town explorer</h3>
+        </div>
+        <button class="close-btn" data-close="about-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="about-body">
+        <p><strong>Listowel, Ontario</strong> is a vibrant community in the Municipality of North Perth, Perth County, grounded along the winding Middle Maitland River.</p>
+        <p>This interactive 3D town explorer is built from <strong>real OpenStreetMap data</strong> — 114 building footprints, 183 roads, the Middle Maitland River, Listowel Memorial Park, Listowel Fairgrounds, and 19 named local buildings — combined with bespoke 3D heritage landmarks and Ontario street-corridor houses.</p>
+        <ul class="about-list">
+          <li><strong>Walk / Cycle / Drive / Fly</strong> — explore on foot with your golden retriever, bike the Rotary Walkway, cruise Main Street, or soar overhead.</li>
+          <li><strong>Live Seasons</strong> — toggle Spring blossoms, Summer sun, Autumn maple foliage, and Winter snow cover across the entire town.</li>
+          <li><strong>Time &amp; Weather</strong> — Sunny, Golden hour, Overcast, Rain / Snowfall, and Morning mist.</li>
+          <li><strong>Real landmarks</strong> — 1907 Carnegie Library, Christ Church Anglican, Capitol Twin Theatre, Memorial Park Amphitheatre, Knox Presbyterian, Trinity United, North Perth Municipal Office, and more.</li>
+        </ul>
+        <p class="modal-foot-note">Map data © OpenStreetMap contributors. Inspired by Kudowa-Zdrój · City explorer.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Street View Modal (Maps Embed API) -->
+  <div id="streetview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sv-modal-title">
+    <div class="modal-card modal-wide">
+      <div class="drawer-head">
+        <div>
+          <span class="drawer-kicker" id="sv-coords">GOOGLE STREET VIEW · 43.7316, -80.9529</span>
+          <h3 id="sv-modal-title">Main St &amp; Wallace Ave</h3>
+        </div>
+        <button class="close-btn" data-close="streetview-modal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="sv-key-row">
+        <input id="sv-api-key" class="search-input" type="password" placeholder="Paste Google Maps Embed API key (or free Maps Demo Key) to embed Street View live" autocomplete="off" />
+        <button id="btn-sv-save" class="mini-pill sv-save-btn" type="button">Load</button>
+        <a id="sv-external-link" class="mini-pill sv-ext-link" href="https://www.google.com/maps/" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+      </div>
+      <div class="sv-frame-wrap" id="sv-frame-wrap">
+        <div class="sv-placeholder" id="sv-placeholder">
+          <h4>Embed live Google Street View</h4>
+          <p>Paste a Google Maps Platform key (with <strong>Maps Embed API</strong> enabled) above to view interactive 360° Street View right inside Listowel Explorer, or use <strong>Open in Google Maps ↗</strong> immediately with no key.</p>
+          <p class="modal-foot-note">Need a free prototyping key? <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Get a Maps Demo Key</a> (stored only in your browser).</p>
+        </div>
+        <iframe id="sv-iframe" class="sv-iframe hidden" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" title="Google Street View panorama"></iframe>
+      </div>
+      <p class="modal-foot-note">Street View imagery is provided via the official Google Maps Embed API and is subject to the <a href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Google Maps Platform Terms of Service</a>.</p>
+    </div>
+  </div>
+
+  <!-- Season / Weather Popover Menus -->
+  <div id="season-menu" class="popover hidden"></div>
+  <div id="weather-menu" class="popover hidden"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

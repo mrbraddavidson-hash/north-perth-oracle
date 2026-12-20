@@ -46,8 +46,8 @@ interface HeaderHUDProps {
   onToggleRightPanel?: (tab?: RightPanelTab) => void;
   rightPanelTab?: RightPanelTab;
   onCollapseAllPanels?: () => void;
-  viewDimension?: '2d' | '3d';
-  onToggleViewDimension?: (dim: '2d' | '3d') => void;
+  viewDimension?: '2d' | '3d' | 'town';
+  onToggleViewDimension?: (dim: '2d' | '3d' | 'town') => void;
   screen?: 'today' | 'map'; // the summary page or the map
   onShowToday?: () => void;
   aurora?: AuroraData | null;
@@ -244,6 +244,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
               [
                 ['2d', 'Map', 'Flat map'],
                 ['3d', '3D', '3D globe and terrain'],
+                ['town', 'Town', 'Walkable 3D Listowel (LiDAR + Blender + LIO orthophotos)'],
               ] as const
             ).map(([dim, label, title]) => (
               <button

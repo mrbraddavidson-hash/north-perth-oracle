@@ -74,7 +74,7 @@ const MAP_BUTTON =
 export function App() {
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
-  const [viewDimension, setViewDimension] = useState<'2d' | '3d'>(SHARED_VIEW?.view ?? '3d');
+  const [viewDimension, setViewDimension] = useState<'2d' | '3d' | 'town'>(SHARED_VIEW?.view ?? '3d');
   // The site opens on the plain summary page; a shared map link, or last time on the map, opens the map
   const [screen, setScreen] = useState<'today' | 'map'>(() => {
     if (SHARED_VIEW) return 'map';
@@ -459,7 +459,19 @@ export function App() {
 
         {/* Central Tactical Viewport (3D God's Eye or 2D Map) */}
         <main className="flex-1 relative h-full w-full overflow-hidden">
-          {viewDimension === '3d' ? (
+          {viewDimension === 'town' ? (
+            <iframe
+              key="listowel-town-3d"
+              src={`/listowel-world/index.html?embedded=1${
+                weather
+                  ? `&temp=${encodeURIComponent(String(weather.temperatureC))}&cond=${encodeURIComponent(weather.conditionLabel)}`
+                  : ''
+              }`}
+              title="Listowel 3D Town Explorer"
+              className="w-full h-full border-0 bg-[#0d1a16]"
+              allow="fullscreen"
+            />
+          ) : viewDimension === '3d' ? (
             <GodsEye3DView
               layers={layers}
               flights={flights}
@@ -510,7 +522,8 @@ export function App() {
             </div>
           )}
 
-          {/* Map buttons: one row (top-left on larger screens, along the bottom on phones) */}
+          {/* Map buttons: one row (hidden in Town 3D mode which has its own full HUD) */}
+          {viewDimension !== 'town' && (
           <div className="absolute bottom-3 sm:bottom-auto sm:top-3 left-3 right-3 z-30 flex items-center gap-2 pointer-events-none">
             <div data-map-overlay className="flex items-center gap-1.5 pointer-events-auto">
               {!isLeftPanelOpen && (
@@ -543,6 +556,7 @@ export function App() {
             </div>
 
           </div>
+          )}
         </main>
 
         {/* DESKTOP Right Intel Panel (Collapsible for Full Map Clarity) */}

@@ -1,0 +1,11 @@
+{
+  "image": "listowel-core-ortho.jpg",
+  "widthPx": 4096,
+  "heightPx": 2048,
+  "minX": -280.0,
+  "maxX": 860.0,
+  "minZ": -310.0,
+  "maxZ": 130.0,
+  "cmPerPx": 27.8,
+  "source": "Ontario LIO Provincial Orthophotography (core)"
+}

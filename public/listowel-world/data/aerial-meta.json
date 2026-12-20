@@ -1,0 +1,11 @@
+{
+  "image": "listowel-aerial.jpg",
+  "widthPx": 4096,
+  "heightPx": 4096,
+  "minX": -1978.78,
+  "maxX": 2002.91,
+  "minZ": -1825.65,
+  "maxZ": 1792.25,
+  "cmPerPx": 97.2,
+  "source": "Ontario LIO Provincial Orthophotography (Full Town)"
+}
