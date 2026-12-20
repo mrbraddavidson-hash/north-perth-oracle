@@ -26,6 +26,11 @@ import {
   ChevronDown,
   ChevronUp,
   Building2,
+  Tractor,
+  Gavel,
+  Briefcase,
+  Landmark,
+  TreePine,
 } from 'lucide-react';
 import {
   fetchHydroOutages,
@@ -48,6 +53,7 @@ import {
   fetchLocalSports,
   fetchFuelBenchmarks,
   fetchOntarioRetailFuel,
+  fetchNorthPerthPortal,
   getElmaLandfillStatus,
   getNextGarbagePickup,
   NORTH_PERTH_GARBAGE_ZONES,
@@ -1588,6 +1594,427 @@ export const UnifiedCropNewsCard: React.FC = () => {
             >
               <div className="text-sm font-semibold leading-snug">{p.title}</div>
               <div className="text-xs mt-0.5" style={{ color: 'var(--np-muted)' }}>{shortDate(p.date)}</div>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+// ============================================================================
+// 8. LIVE NORTH PERTH TOWN & FARM OPPORTUNITIES (northperth.ca scraper + rural links)
+// ============================================================================
+type OpportunityTab = 'farm' | 'roads' | 'jobs' | 'rural';
+
+const RURAL_PROGRAM_LINKS = [
+  {
+    title: 'Tile Drainage Loans',
+    desc: 'Municipal financing program for Ontario agricultural tile drainage.',
+    url: 'https://www.northperth.ca/home-property-roads/water-and-drainage/tile-drainage-loans/',
+    tag: 'Farm Finance',
+  },
+  {
+    title: 'Livestock & Wildlife Damage',
+    desc: 'Ontario Wildlife Damage Compensation Program & deadstock info.',
+    url: 'https://www.northperth.ca/home-property-roads/animal-services/livestock/',
+    tag: 'Livestock',
+  },
+  {
+    title: 'Winter Maintenance & Plowing Maps',
+    desc: 'Snowplow routes, priority road clearing & winter parking rules.',
+    url: 'https://www.northperth.ca/home-property-roads/roads-and-bridges/winter-maintenance/',
+    tag: 'Winter Roads',
+  },
+  {
+    title: 'North Perth Tree Sale',
+    desc: 'Annual municipal discounted trees & windbreak planting orders.',
+    url: 'https://www.northperth.ca/home-property-roads/garbage-and-recycling/tree-sale/',
+    tag: 'Seasonal',
+  },
+  {
+    title: 'Curbside Leaf Pickup',
+    desc: 'Fall curbside leaf collection dates & yard waste guidelines.',
+    url: 'https://www.northperth.ca/home-property-roads/garbage-and-recycling/curbside-leaf-pickup/',
+    tag: 'Curbside',
+  },
+  {
+    title: 'Curbside Treasure Hunt Days',
+    desc: 'Community curb-side giveaway weekends across North Perth.',
+    url: 'https://www.northperth.ca/home-property-roads/curbside-treasure-hunt-days/',
+    tag: 'Community',
+  },
+];
+
+export const TownOpportunitiesCard: React.FC = () => {
+  const { data, failed } = usePolled(fetchNorthPerthPortal, 60 * 60 * 1000);
+  const [tab, setTab] = useState<OpportunityTab>('farm');
+
+  const leaseCount = data?.farmLeases.items.length ?? 0;
+  const projectCount = data?.construction.items.length ?? 0;
+  const taxCount = data?.taxSales.items.length ?? 0;
+
+  return (
+    <section className="np-card p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center border"
+            style={{
+              backgroundColor: 'var(--np-accent-soft)',
+              borderColor: 'var(--np-accent-border)',
+              color: 'var(--np-accent-ink)',
+            }}
+          >
+            <Landmark className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-base font-extrabold leading-tight">North Perth Town &amp; Farm Opportunities</h3>
+            <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+              Live from northperth.ca · Farm leases, surplus auctions, road projects &amp; rural programs
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {leaseCount > 0 && <StatusPill tone="good">{leaseCount} Farm Lease{leaseCount === 1 ? '' : 's'}</StatusPill>}
+          {projectCount > 0 && <StatusPill tone="warn">{projectCount} Road Notice{projectCount === 1 ? '' : 's'}</StatusPill>}
+        </div>
+      </div>
+
+      {/* Category Switcher */}
+      <div className="flex flex-wrap gap-1.5">
+        {(
+          [
+            ['farm', 'Farm & Sales', Tractor],
+            ['roads', 'Roads & Council', Construction],
+            ['jobs', 'Jobs & Newsletter', Briefcase],
+            ['rural', 'Rural Programs', TreePine],
+          ] as [OpportunityTab, string, React.ComponentType<{ className?: string }>][]
+        ).map(([id, label, Icon]) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer"
+              style={
+                active
+                  ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
+                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+              }
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: FARM LAND LEASES, SURPLUS EQUIPMENT & TAX SALES */}
+      {tab === 'farm' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {/* Municipal Farm Land Leases */}
+          <div className="np-well p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <Tractor className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+                Municipal Farm Land Leases
+              </span>
+              <a
+                href={data?.farmLeases.pageUrl ?? 'https://www.northperth.ca/municipal-government/bids-and-tenders/farm-lease/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                style={{ color: 'var(--np-accent)' }}
+              >
+                Page <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            {!data ? (
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                {failed ? 'Could not load live farm lease listings.' : 'Checking northperth.ca for active farm leases…'}
+              </p>
+            ) : data.farmLeases.items.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                No active municipal farm land lease PDFs posted right now.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {data.farmLeases.items.map((item, i) => (
+                  <a
+                    key={i}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all hover:-translate-y-0.5"
+                    style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-bold leading-snug">{item.title}</div>
+                      <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>Official Lease Tender PDF</div>
+                    </div>
+                    <StatusPill tone="good">PDF ↗</StatusPill>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Surplus Equipment & Property Tax Sales */}
+          <div className="space-y-3">
+            <a
+              href={
+                data?.equipmentSales.auctionUrl ??
+                'https://www.govdeals.ca/index.cfm?fa=Main.AdvSearchResultsNew&searchPg=Classic&agency=8395'
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block np-well p-4 transition-all hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                  <Gavel className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
+                  Surplus Town Equipment Auctions
+                </span>
+                <StatusPill tone="warn">GovDeals ↗</StatusPill>
+              </div>
+              <p className="text-xs mt-1.5 leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                Live North Perth surplus trucks, plows, shop tools &amp; municipal gear listed on GovDeals (Agency #8395).
+              </p>
+            </a>
+
+            <div className="np-well p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                  <FileText className="w-4 h-4" style={{ color: 'var(--np-sky-ink)' }} />
+                  Property Tax Sales
+                </span>
+                <StatusPill tone={taxCount > 0 ? 'warn' : 'neutral'}>
+                  {taxCount > 0 ? `${taxCount} Active` : 'None Posted'}
+                </StatusPill>
+              </div>
+              {data && data.taxSales.items.length > 0 ? (
+                <div className="space-y-1.5">
+                  {data.taxSales.items.map((item, i) => (
+                    <a
+                      key={i}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 text-xs font-semibold hover:underline"
+                      style={{ color: 'var(--np-accent)' }}
+                    >
+                      <span className="truncate">{item.title}</span>
+                      <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                  No active tax sale tenders posted right now.{' '}
+                  <a
+                    href={data?.taxSales.pageUrl ?? 'https://www.northperth.ca/municipal-government/budget-and-finance/tax-sales/'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold hover:underline"
+                    style={{ color: 'var(--np-accent)' }}
+                  >
+                    View Tax Sales page →
+                  </a>
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: ACTIVE ROAD CONSTRUCTION & COUNCIL */}
+      {tab === 'roads' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="np-well p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <Construction className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
+                Active Road &amp; Bridge Projects
+              </span>
+              <a
+                href={data?.construction.pageUrl ?? 'https://www.northperth.ca/home-property-roads/roads-and-bridges/road-closures-and-construction-projects/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                style={{ color: 'var(--np-accent)' }}
+              >
+                All Projects <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            {!data ? (
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                {failed ? 'Construction notices unavailable right now.' : 'Loading active construction projects…'}
+              </p>
+            ) : data.construction.items.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>No active project PDFs posted.</p>
+            ) : (
+              <div className="space-y-2">
+                {data.construction.items.slice(0, 5).map((item, i) => (
+                  <a
+                    key={i}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all hover:-translate-y-0.5"
+                    style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                  >
+                    <span className="text-xs sm:text-sm font-semibold leading-snug">{item.title}</span>
+                    <StatusPill tone={item.kind === 'pdf' ? 'warn' : 'sky'}>
+                      {item.kind === 'pdf' ? 'PDF' : 'Project'}
+                    </StatusPill>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="np-well p-4 space-y-3 flex flex-col justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-sm font-bold">
+                <Landmark className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+                Council &amp; Committee Meetings
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                Check upcoming North Perth Council agendas, bylaw minutes, zoning hearings, or watch live council meetings on YouTube.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <a
+                href={data?.council.calendarUrl ?? 'https://www.northperth.ca/municipal-government/mayor-and-council/council-and-committee-calendar/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all hover:-translate-y-0.5"
+                style={{
+                  backgroundColor: 'var(--np-accent)',
+                  borderColor: 'var(--np-accent)',
+                  color: '#ffffff',
+                }}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                Agendas &amp; Calendar
+              </a>
+              <a
+                href={data?.council.youtubeUrl ?? 'https://www.youtube.com/channel/UC78K8yYnoGQ7owDuMURzXlw'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all hover:-translate-y-0.5"
+                style={{
+                  backgroundColor: 'var(--np-surface)',
+                  borderColor: 'var(--np-border)',
+                  color: 'var(--np-ink)',
+                }}
+              >
+                <Radio className="w-3.5 h-3.5" style={{ color: 'var(--np-danger-ink)' }} />
+                Watch on YouTube
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: TOWN JOBS & AUTO-DETECTED LATEST NEWSLETTERS */}
+      {tab === 'jobs' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="np-well p-4 space-y-3 flex flex-col justify-between">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                  <Briefcase className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+                  Municipality of North Perth Jobs
+                </span>
+                <StatusPill tone="good">ADP Live</StatusPill>
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                Public works operators, equipment &amp; plow drivers, arenas, aquatics, firefighting, and municipal office openings.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={
+                  data?.careers.portalUrl ??
+                  'https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=0939b7ee-dace-4f4a-8077-8b915b316ffc&ccId=19000101_000001&lang=en_CA'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all hover:-translate-y-0.5"
+                style={{ backgroundColor: 'var(--np-accent)', color: '#ffffff' }}
+              >
+                View Open Town Jobs <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={data?.careers.pageUrl ?? 'https://www.northperth.ca/municipal-government/careers-and-volunteering/career-opportunities/'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold"
+                style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
+              >
+                Careers Info
+              </a>
+            </div>
+          </div>
+
+          <div className="np-well p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold">
+                <Newspaper className="w-4 h-4" style={{ color: 'var(--np-sky-ink)' }} />
+                Latest Community Newsletters
+              </span>
+              <StatusPill tone="sky">Auto-Updated</StatusPill>
+            </div>
+            {!data ? (
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>Checking latest newsletter PDFs…</p>
+            ) : data.newsletters.items.length === 0 ? (
+              <p className="text-xs" style={{ color: 'var(--np-muted)' }}>No newsletter PDFs found.</p>
+            ) : (
+              <div className="space-y-2">
+                {data.newsletters.items.map((item, i) => (
+                  <a
+                    key={i}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all hover:-translate-y-0.5"
+                    style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                  >
+                    <span className="text-xs sm:text-sm font-semibold leading-snug">{item.title}</span>
+                    <StatusPill tone={i === 0 ? 'good' : 'neutral'}>{i === 0 ? 'Newest' : 'PDF'}</StatusPill>
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: RURAL & FARM QUICK-LINKS (TIER 3) */}
+      {tab === 'rural' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {RURAL_PROGRAM_LINKS.map((item) => (
+            <a
+              key={item.url}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group np-well p-3.5 space-y-1.5 transition-all hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold group-hover:underline" style={{ color: 'var(--np-ink)' }}>
+                  {item.title}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                {item.desc}
+              </p>
+              <div className="pt-0.5">
+                <StatusPill tone="good">{item.tag}</StatusPill>
+              </div>
             </a>
           ))}
         </div>

@@ -109,6 +109,35 @@ export async function fetchLocalSports(): Promise<LocalSportsResponse | null> {
   }
 }
 
+export interface PortalLink {
+  title: string;
+  url: string;
+  kind: 'pdf' | 'page';
+}
+
+export interface NorthPerthPortalData {
+  source: string;
+  farmLeases: { pageUrl: string; items: PortalLink[] };
+  equipmentSales: { pageUrl: string; auctionUrl: string };
+  taxSales: { pageUrl: string; items: PortalLink[] };
+  careers: { pageUrl: string; portalUrl: string; pdfs: PortalLink[] };
+  construction: { pageUrl: string; items: PortalLink[] };
+  newsletters: { pageUrl: string; items: PortalLink[] };
+  council: { calendarUrl: string; youtubeUrl: string };
+  checkedAt?: string;
+}
+
+export async function fetchNorthPerthPortal(): Promise<NorthPerthPortalData | null> {
+  try {
+    const res = await fetch('/api/northperth-portal');
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && data.farmLeases && data.construction ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export type NorthPerthGarbageZoneId = 'listowel-n' | 'listowel-s' | 'elma' | 'wallace';
 
 export interface GarbageZone {

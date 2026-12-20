@@ -23,6 +23,7 @@ export type BlockId =
   | 'sports'
   | 'skating'
   | 'newsletter'
+  | 'opportunities'
   | 'community'
   | 'radar-map'
   | 'fuel'
@@ -51,6 +52,7 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'skating', title: 'Public Skating Schedule', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'newsletter', title: 'Events, Drop-In & Seniors (Jan/Feb)', defaultTab: 'local', defaultSpan: 'full' },
+  { id: 'opportunities', title: 'Town & Farm Opportunities (Live)', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'garbage', title: 'Garbage & Recycling', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'landfill', title: 'Elma Landfill', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'river', title: 'Maitland River Levels', defaultTab: 'local', defaultSpan: 'half' },
