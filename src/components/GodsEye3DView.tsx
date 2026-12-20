@@ -12,7 +12,7 @@ import {
   ActiveLayers,
   OpticMode,
 } from '../services/types';
-import { NORTH_PERTH_COORDS, NORTH_PERTH_TOWNS } from '../services/api';
+import { NORTH_PERTH_COORDS } from '../services/api';
 import { NORTH_PERTH_AGRI_HUBS } from '../services/agri';
 import { cameraPopupHtml, attachLiveCamera, escapeHtml } from '../services/cameras';
 import { SquallTrajectory, LISTOWEL_HELIPAD_COORDS } from '../services/squall';
@@ -1055,36 +1055,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
     const currentMarkers = markersRef.current;
     const activeIds = new Set<string>();
 
-    // 1. Towns & Sectors (North Perth)
-    if (layers.towns) {
-      NORTH_PERTH_TOWNS.forEach((town) => {
-        const id = `town-${town.id}`;
-        activeIds.add(id);
-
-        if (!currentMarkers[id]) {
-          const el = document.createElement('div');
-          el.className = 'cursor-pointer select-none';
-          el.innerHTML = `
-            <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-950/80 border ${
-              town.isHQ ? 'border-cyan-400 text-cyan-300 shadow-[0_0_10px_#00f2fe]' : 'border-slate-700 text-slate-300'
-            } font-mono text-[9px] font-bold backdrop-blur-md">
-              <span class="w-1.5 h-1.5 rounded-full ${town.isHQ ? 'bg-cyan-400 animate-ping' : 'bg-slate-400'}"></span>
-              <span>${town.name}</span>
-            </div>
-          `;
-          el.onclick = () => {
-            map.flyTo({ center: [town.coords[1], town.coords[0]], zoom: 13, pitch: 65, duration: 1200 });
-          };
-
-          const marker = new maplibregl.Marker({ element: el })
-            .setLngLat([town.coords[1], town.coords[0]])
-            .addTo(map);
-          currentMarkers[id] = marker;
-        }
-      });
-    }
-
-    // 1b. North Perth Agricultural Hubs in 3D (Elevators, Auctions, Mills)
+    // 1. North Perth Agricultural Hubs in 3D (Elevators, Auctions, Mills)
     if (layers.agriHubs) {
       NORTH_PERTH_AGRI_HUBS.forEach((hub) => {
         const id = `agri-${hub.id}`;
