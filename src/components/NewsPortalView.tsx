@@ -113,19 +113,18 @@ export const NewsPortalView: React.FC = () => {
         summary: i.summary || i.description || '',
       })
     );
-    if (Array.isArray(crop?.items)) {
-      crop.items.forEach((i: any, idx: number) =>
-        out.push({
-          id: `crop-${idx}-${i.link}`,
-          category: 'crop',
-          source: i.source || 'Ag News',
-          title: i.title || 'Untitled',
-          link: i.link || '#',
-          date: i.date || i.pubDate || null,
-          summary: i.summary || i.description || '',
-        })
-      );
-    }
+    const cropList = Array.isArray(crop?.posts) ? crop.posts : Array.isArray(crop?.items) ? crop.items : [];
+    cropList.forEach((i: any, idx: number) =>
+      out.push({
+        id: `crop-${idx}-${i.link}`,
+        category: 'crop',
+        source: i.source || 'Ag News',
+        title: i.title || 'Untitled',
+        link: i.link || '#',
+        date: i.date || i.pubDate || null,
+        summary: i.summary || i.description || '',
+      })
+    );
     const mvcaList = Array.isArray(mvca?.items) ? mvca.items : mvca?.notice ? [mvca.notice] : [];
     mvcaList.forEach((i: any, idx: number) => {
       if (!i?.title && !i?.headline && !i?.summary) return;
@@ -181,7 +180,7 @@ export const NewsPortalView: React.FC = () => {
               </div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">News Portal</h2>
               <p className="text-sm text-slate-400">
-                Live local headlines from the Listowel Banner, Municipality of North Perth, Perth County, Cyclones sports, farm markets &amp; MVCA.
+                Live headlines from Listowel Banner, Blackburn News, Wellington Advertiser, CBC KW, North Perth, Perth County, Cyclones sports, Farmtario, Field Crop News &amp; MVCA.
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
