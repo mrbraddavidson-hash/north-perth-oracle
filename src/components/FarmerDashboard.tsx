@@ -134,7 +134,7 @@ const SIMPLE_RADAR_LAYERS: ActiveLayers = {
   squall: false,
   flights: false,
   military: false,
-  river: true,
+  river: false,
   weather: true,
   maritime: false,
   helipad: false,

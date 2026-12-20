@@ -49,7 +49,7 @@ const DEFAULT_LAYERS: ActiveLayers = {
   squall: true,
   flights: true,
   military: false,
-  river: true,
+  river: false,
   weather: true,
   maritime: false,
   helipad: true,
