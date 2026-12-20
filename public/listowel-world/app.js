@@ -734,7 +734,71 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
       addRibbon(r.pts, 8.2, 0.19, roadMat, false);
     } else if (r.t === 'residential' || r.t === 'unclassified') {
       addRibbon(r.pts, 6.6, 0.16, roadMat, false);
+    } else if (r.t === 'service') {
+      // Parking-lot aisles, driveways & municipal lots across ALL of Listowel!
+      addRibbon(r.pts, 5.2, 0.13, roadMat, false);
     }
+  }
+
+  // Painted parking-lot pads with stall stripes around real major Listowel lots (plus any OSM parkingLots polygons!)
+  const makeLotStallTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#44484d';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3200; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.09)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(244, 240, 224, 0.65)';
+    ctx.lineWidth = 3;
+    for (let x = 24; x < 256; x += 28) {
+      ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(x, 86); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 170); ctx.lineTo(x, 244); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const lotMat = new THREE.MeshStandardMaterial({
+    map: makeLotStallTex(), roughness: 0.9, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
+  for (const lot of (osmData.parkingLots || [])) {
+    if (lot.pts.length < 3) continue;
+    const sh = new THREE.Shape();
+    lot.pts.forEach(([x, z], i) => i === 0 ? sh.moveTo(x, -z) : sh.lineTo(x, -z));
+    const lg = new THREE.ShapeGeometry(sh);
+    lg.rotateX(-Math.PI / 2);
+    const lPos = lg.attributes.position;
+    for (let i = 0; i < lPos.count; i++) {
+      lPos.setY(i, getTerrainHeight(lPos.getX(i), lPos.getZ(i)) + 0.11);
+    }
+    lPos.needsUpdate = true;
+    const lm = new THREE.Mesh(lg, lotMat);
+    lm.receiveShadow = true;
+    scene.add(lm);
+  }
+  // Note: the official Ontario LIO 28 cm/px & 4096x4096 orthophotos also show every real parking lot
+  // stall directly beneath our paved service aisles — adding subtle stall strips at key town lots!
+  const GRID_RAD_LOT = 29.4 * Math.PI / 180;
+  const lotPads = [
+    [130, -142, 42, 26],   // Shoppers Drug Mart lot
+    [138, -198, 48, 22],   // North Perth Municipal Office lot
+    [-168, -68, 24, 18],   // Carnegie Library lot
+    [682, -135, 36, 20],   // Listowel Memorial Park lot
+  ];
+  for (const [lx, lz, lw, ld] of lotPads) {
+    const pg = new THREE.PlaneGeometry(lw, ld);
+    pg.rotateX(-Math.PI / 2);
+    const pm = new THREE.Mesh(pg, lotMat);
+    pm.position.set(lx, getTerrainHeight(lx, lz) + 0.11, lz);
+    pm.rotation.y = -GRID_RAD_LOT;
+    pm.receiveShadow = true;
+    scene.add(pm);
   }
 
   // PBR Brick & Storefront facade materials (with warm lit windows!)
