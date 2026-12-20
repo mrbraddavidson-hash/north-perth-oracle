@@ -402,77 +402,29 @@ function buildSkyAndClouds() {
 }
 
 function makeSignTexture(label, bgHex = '#1c3a30', textHex = '#f5eed8') {
+  const text = (label || '').trim();
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 128;
+  c.width = 1024; c.height = 160;
   const ctx = c.getContext('2d');
-  const lo = (label || '').toLowerCase();
 
   ctx.fillStyle = bgHex;
-  ctx.fillRect(0, 0, 512, 128);
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(5, 5, 502, 118);
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
 
-  // Draw authentic geometric brand emblem badge on the left (zero external CORS/broken hotlinks!)
-  let hasLogo = true;
-  const cx = 66, cy = 64;
-  ctx.save();
-  if (lo.includes('walmart')) {
-    ctx.strokeStyle = '#ffc220'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14);
-      ctx.lineTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34); ctx.stroke();
-    }
-  } else if (lo.includes('mcdonald')) {
-    ctx.strokeStyle = '#ffcc00'; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.moveTo(36, 94); ctx.quadraticCurveTo(49, 26, 66, 74); ctx.quadraticCurveTo(83, 26, 96, 94); ctx.stroke();
-  } else if (lo.includes('canadian tire')) {
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(66, 26); ctx.lineTo(100, 88); ctx.lineTo(32, 88); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#c8102e'; ctx.beginPath(); ctx.moveTo(66, 36); ctx.lineTo(90, 82); ctx.lineTo(42, 82); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#00843d'; ctx.fillRect(36, 86, 60, 12);
-  } else if (lo.includes('rbc')) {
-    ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.moveTo(40, 26); ctx.lineTo(92, 26); ctx.lineTo(92, 74); ctx.quadraticCurveTo(66, 102, 40, 74); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#0051a5'; ctx.font = 'bold 28px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('RBC', cx, cy - 2);
-  } else if (lo.includes('bmo')) {
-    ctx.fillStyle = '#ed1c24'; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(44, 82); ctx.lineTo(44, 48); ctx.lineTo(66, 70); ctx.lineTo(88, 48); ctx.lineTo(88, 82); ctx.stroke();
-  } else if (lo.includes('cibc')) {
-    ctx.strokeStyle = '#ffd200'; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(86, 34); ctx.lineTo(46, 64); ctx.lineTo(86, 94); ctx.stroke();
-  } else if (lo.includes('td')) {
-    ctx.fillStyle = '#00b624'; ctx.fillRect(32, 30, 68, 68);
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TD', cx, cy + 2);
-  } else if (lo.includes('scotia')) {
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ec111a'; ctx.font = 'bold 46px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('S', cx, cy + 2);
-  } else if (lo.includes('kfc')) {
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(32, 26, 68, 76);
-    ctx.fillStyle = '#a3080c'; ctx.fillRect(32, 26, 16, 76); ctx.fillRect(84, 26, 16, 76);
-  } else if (lo.includes('shoppers') || lo.includes('dairy queen')) {
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(cx, cy, 38, 26, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = bgHex; ctx.font = 'bold 28px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lo.includes('dairy') ? 'DQ' : 'SDM', cx, cy + 2);
-  } else if (lo.includes('dollarama')) {
-    ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#007a33'; ctx.font = 'bold 42px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', cx, cy + 2);
-  } else if (lo.includes('tim hortons')) {
-    ctx.fillStyle = '#f5ebd6'; ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8b1e24'; ctx.font = 'italic bold 28px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TH', cx, cy + 2);
-  } else if (lo.includes('subway')) {
-    ctx.fillStyle = '#ffd200'; ctx.font = 'bold 40px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('S→', cx, cy + 2);
-  } else {
-    hasLogo = false;
-  }
-  ctx.restore();
-
-  ctx.fillStyle = textHex;
-  const maxLen = label.length;
-  const fontSize = maxLen > 16 ? 34 : maxLen > 11 ? 42 : 50;
-  ctx.font = `bold ${fontSize}px Inter, Georgia, sans-serif`;
+  // Pure clean text auto-fitted with generous padding — zero logos, zero clipping!
+  const maxTextW = c.width - 96;
+  let fontSize = 86;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, hasLogo ? 300 : 256, 66);
+  while (fontSize > 28) {
+    ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+    if (ctx.measureText(text).width <= maxTextW) break;
+    fontSize -= 2;
+  }
+  ctx.fillStyle = textHex;
+  ctx.fillText(text, c.width / 2, c.height / 2 + 2);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1475,7 +1427,7 @@ function buildStreetDetails() {
     if (!label || placedSignKeys.has(k)) return;
     placedSignKeys.add(k);
     const [bg, fg] = pickBrandColors(label, cat);
-    const tex = makeSignTexture(label.toUpperCase().slice(0, 22), bg, fg);
+    const tex = makeSignTexture(label.toUpperCase(), bg, fg);
     const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide });
     const gy = getTerrainHeight(sx, sz);
     // Sit cleanly above actual NRCan 1m LiDAR ridge height so signs never clip into roofs
