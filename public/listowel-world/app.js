@@ -135,10 +135,18 @@ function makeBrickFacade(baseHex, mortarHex, rows = 3, cols = 4, isShopfront = f
   ctx.globalAlpha = 1;
 
   // Cornice band near top
-  ctx.fillStyle = 'rgba(235,228,212,0.75)';
-  ctx.fillRect(0, 0, 512, 16);
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.fillRect(0, 16, 512, 5);
+  ctx.fillStyle = 'rgba(235,228,212,0.82)';
+  ctx.fillRect(0, 0, 512, 18);
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillRect(0, 18, 512, 7);
+
+  // Subtle vertical Ambient Occlusion gradient (darker near street/ground, brighter under sky!)
+  const aoGrad = ctx.createLinearGradient(0, 0, 0, 512);
+  aoGrad.addColorStop(0.0, 'rgba(255,255,255,0.06)');
+  aoGrad.addColorStop(0.65, 'rgba(0,0,0,0.0)');
+  aoGrad.addColorStop(1.0, 'rgba(0,0,0,0.34)');
+  ctx.fillStyle = aoGrad;
+  ctx.fillRect(0, 0, 512, 512);
 
   const startRow = isShopfront ? 0 : 0;
   const winRows = isShopfront ? rows - 1 : rows;
@@ -712,15 +720,37 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
     return mat;
   });
 
-  const roofDarkMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#3d4246'), roughness: 0.88 });
-  const roofBrownMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#5c463b'), roughness: 0.88 });
-  const roofSlateMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#45525c'), roughness: 0.82 });
+  // Industrial/warehouse textured wall material (no giant stretched house windows!)
+  const makeIndustrialMat = (hex) => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = hex; ctx.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x += 16) {
+      ctx.fillStyle = 'rgba(0,0,0,0.07)'; ctx.fillRect(x, 0, 3, 256);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(x + 3, 0, 2, 256);
+    }
+    const ao = ctx.createLinearGradient(0, 0, 0, 256);
+    ao.addColorStop(0, 'rgba(255,255,255,0.05)');
+    ao.addColorStop(1, 'rgba(0,0,0,0.30)');
+    ctx.fillStyle = ao; ctx.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 });
+  };
+  const indMats = [makeIndustrialMat('#b7b5ad'), makeIndustrialMat('#c9c4b6'), makeIndustrialMat('#9da3a8')];
+
+  const roofDarkMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#43484c'), roughness: 0.88 });
+  const roofBrownMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#634d41'), roughness: 0.88 });
+  const roofSlateMat = new THREE.MeshStandardMaterial({ map: makeShingleTexture('#4b5761'), roughness: 0.82 });
+  const roofFlatMat = new THREE.MeshStandardMaterial({ color: 0x8f9294, roughness: 0.92 });
   const roofMats = [roofDarkMat, roofBrownMat, roofSlateMat];
-  snowRoofMats.push(roofDarkMat, roofBrownMat, roofSlateMat);
+  snowRoofMats.push(roofDarkMat, roofBrownMat, roofSlateMat, roofFlatMat);
 
   const occupied = [];
 
-  // Extrude real OSM building footprints with clean walls & roof caps
+  // Extrude real OSM building footprints with matched materials, deep LiDAR skirts & accurate roofs!
   osmData.buildings.forEach((b, idx) => {
     const cx = b.pts.reduce((s, p) => s + p[0], 0) / b.pts.length;
     const cz = b.pts.reduce((s, p) => s + p[1], 0) / b.pts.length;
@@ -732,21 +762,24 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
     const shape = new THREE.Shape();
     b.pts.forEach(([x, z], i) => i === 0 ? shape.moveTo(x - cx, -(z - cz)) : shape.lineTo(x - cx, -(z - cz)));
 
-    const h = Math.max(4.4, b.h || 6.4);
-    const geom = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+    const h = Math.max(4.0, b.h || 6.4);
+    const skirt = 2.8; // deep foundation skirt so nothing floats on NRCan 1m LiDAR slopes
+    const geom = new THREE.ExtrudeGeometry(shape, { depth: h + skirt, bevelEnabled: false });
     geom.rotateX(-Math.PI / 2);
-    // Normalize world-meter ExtrudeGeometry UVs so brick & window tiles match natural building scale
+    // Normalize world-meter ExtrudeGeometry UVs cleanly
     const uvAttr = geom.attributes.uv;
     for (let i = 0; i < uvAttr.count; i++) {
-      uvAttr.setXY(i, uvAttr.getX(i) / 14, uvAttr.getY(i) / 11);
+      uvAttr.setXY(i, uvAttr.getX(i) / 11.5, uvAttr.getY(i) / 9.5);
     }
     uvAttr.needsUpdate = true;
 
-    const wMat = wallMats[idx % wallMats.length];
-    const rMat = roofMats[idx % roofMats.length];
+    const isBigBox = /walmart|zehrs|canadian tire|spinrite|ideal supply|leis feed|bustard|kia|meulensteen|caressant|steve kerr/.test(name)
+      || b.t === 'industrial' || b.t === 'warehouse';
+    const wMat = isBigBox ? indMats[idx % indMats.length] : wallMats[idx % wallMats.length];
+    const rMat = isBigBox || b.rs === 'flat' ? roofFlatMat : roofMats[idx % roofMats.length];
     const gY = getTerrainHeight(cx, cz);
     const mesh = new THREE.Mesh(geom, [rMat, wMat]);
-    mesh.position.set(cx, gY - 0.6, cz);
+    mesh.position.set(cx, gY - skirt, cz);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -754,13 +787,14 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
     const capGeom = new THREE.ShapeGeometry(shape);
     capGeom.rotateX(-Math.PI / 2);
     const cap = new THREE.Mesh(capGeom, rMat);
-    cap.position.set(cx, gY - 0.6 + h + 0.04, cz);
+    cap.position.set(cx, gY + h + 0.04, cz);
     cap.receiveShadow = true;
     scene.add(cap);
 
-    // Real NRCan 1m Airborne LiDAR laser-measured pitched roof cap when (ridge - eave >= 1.25m)!
-    if (b.rs === 'pitched' && b.hr && b.hr > h + 0.6) {
-      const rise = Math.min(8.5, b.hr - h);
+    // Real NRCan 1m LiDAR pitched gable roof ONLY on simple 4-5 corner rectangular buildings
+    // (Prevents giant floating rectangular slabs overhanging L-shaped / complex footprints!)
+    if (!isBigBox && b.rs === 'pitched' && b.pts.length <= 5 && b.hr && b.hr > h + 0.9) {
+      const rise = Math.min(6.2, b.hr - h);
       let bestLen = 0, bestAng = 0;
       for (let i = 0; i < b.pts.length; i++) {
         const [x1, z1] = b.pts[i], [x2, z2] = b.pts[(i + 1) % b.pts.length];
@@ -770,18 +804,18 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
       const ca = Math.cos(-bestAng), sa = Math.sin(-bestAng);
       const us = b.pts.map(([x, z]) => (x - cx) * ca - (z - cz) * sa);
       const vs = b.pts.map(([x, z]) => (x - cx) * sa + (z - cz) * ca);
-      const rw = Math.max(4, (Math.max(...us) - Math.min(...us)) * 0.94);
-      const rd = Math.max(4, (Math.max(...vs) - Math.min(...vs)) * 0.94);
+      const rw = Math.max(4, (Math.max(...us) - Math.min(...us)) * 0.98);
+      const rd = Math.max(4, (Math.max(...vs) - Math.min(...vs)) * 0.98);
       const gable = new THREE.Shape();
-      gable.moveTo(-rd * 0.52, 0);
+      gable.moveTo(-rd * 0.5, 0);
       gable.lineTo(0, rise);
-      gable.lineTo(rd * 0.52, 0);
+      gable.lineTo(rd * 0.5, 0);
       gable.closePath();
       const gGeom = new THREE.ExtrudeGeometry(gable, { depth: rw, bevelEnabled: false });
       gGeom.translate(0, 0, -rw * 0.5);
       gGeom.rotateY(Math.PI / 2);
-      const pRoof = new THREE.Mesh(gGeom, rMat);
-      pRoof.position.set(cx, gY - 0.6 + h, cz);
+      const pRoof = new THREE.Mesh(gGeom, roofMats[idx % roofMats.length]);
+      pRoof.position.set(cx, gY + h, cz);
       pRoof.rotation.y = -bestAng;
       pRoof.castShadow = true;
       pRoof.receiveShadow = true;
