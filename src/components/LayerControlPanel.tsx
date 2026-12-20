@@ -197,24 +197,59 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
   ];
 
   return (
-    <aside className="w-72 sm:w-80 flex-shrink-0 flex flex-col bg-slate-950/95 border-r border-cyan-500/20 backdrop-blur-md overflow-hidden z-20 shadow-2xl">
+    <aside
+      className="w-72 sm:w-80 flex-shrink-0 flex flex-col border-r overflow-hidden z-20 shadow-lg font-sans"
+      style={{
+        backgroundColor: 'var(--np-surface)',
+        borderColor: 'var(--np-border)',
+        color: 'var(--np-ink)',
+      }}
+    >
       {/* Panel Title */}
-      <div className="flex items-center justify-between p-2.5 sm:p-3 border-b border-cyan-500/20 bg-slate-900/60">
+      <div
+        className="flex items-center justify-between px-3.5 py-3 border-b"
+        style={{
+          backgroundColor: 'var(--np-surface-2)',
+          borderColor: 'var(--np-border)',
+        }}
+      >
         <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-cyan-400" />
-          <h2 className="font-tactical text-xs tracking-wider font-semibold text-slate-200">
-            LAYERS
-          </h2>
+          <div
+            className="flex items-center justify-center w-7 h-7 rounded-lg"
+            style={{ backgroundColor: 'var(--np-accent-soft)', color: 'var(--np-accent)' }}
+          >
+            <Layers className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold leading-tight" style={{ color: 'var(--np-ink)' }}>
+              Map Layers
+            </h2>
+            <p className="text-[11px] leading-tight" style={{ color: 'var(--np-muted)' }}>
+              Toggle live overlays
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-[9px] font-mono text-cyan-400 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/30">
+          <span
+            className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+            style={{
+              backgroundColor: 'var(--np-accent-soft)',
+              borderColor: 'var(--np-accent-border)',
+              color: 'var(--np-accent-ink)',
+            }}
+          >
             ORACLE
           </span>
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition-colors"
-              title="Hide Layers (Full Map View)"
+              className="p-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-80"
+              style={{
+                backgroundColor: 'var(--np-surface)',
+                borderColor: 'var(--np-border)',
+                color: 'var(--np-muted)',
+              }}
+              title="Hide Layers"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -227,74 +262,115 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
         {layerItems.map((item) => {
           const isActive = layers[item.key];
           return (
-            <div
+            <button
               key={item.key}
+              type="button"
               onClick={() => onToggleLayer(item.key)}
-              className={`group flex items-center justify-between p-2.5 rounded cursor-pointer border transition-all ${
+              className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl cursor-pointer border transition-all hover:opacity-95"
+              style={
                 isActive
-                  ? 'bg-slate-900/90 border-cyan-500/40 shadow-[0_0_12px_rgba(0,242,254,0.1)]'
-                  : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700 opacity-60 hover:opacity-100'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--np-accent-soft)',
+                      borderColor: 'var(--np-accent-border)',
+                    }
+                  : {
+                      backgroundColor: 'var(--np-surface-2)',
+                      borderColor: 'var(--np-border)',
+                    }
+              }
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className={`flex items-center justify-center w-7 h-7 rounded border transition-colors ${
+                  className="flex items-center justify-center w-8 h-8 rounded-lg border flex-shrink-0 transition-colors"
+                  style={
                     isActive
-                      ? `bg-slate-950 border-cyan-400 ${item.color}`
-                      : 'bg-slate-900 border-slate-700 text-slate-500'
-                  }`}
+                      ? {
+                          backgroundColor: 'var(--np-surface)',
+                          borderColor: 'var(--np-accent-border)',
+                          color: 'var(--np-accent)',
+                        }
+                      : {
+                          backgroundColor: 'var(--np-surface)',
+                          borderColor: 'var(--np-border)',
+                          color: 'var(--np-muted)',
+                        }
+                  }
                 >
                   {item.icon}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`text-xs font-semibold font-mono tracking-wide ${
-                        isActive ? 'text-slate-100' : 'text-slate-400'
-                      }`}
-                    >
-                      {item.label}
-                    </span>
+                <div className="min-w-0">
+                  <div
+                    className="text-xs font-bold leading-snug truncate"
+                    style={{ color: isActive ? 'var(--np-ink)' : 'var(--np-muted)' }}
+                  >
+                    {item.label}
                   </div>
-                  <p className="text-[10px] font-mono text-slate-500">{item.sublabel}</p>
+                  <p className="text-[11px] leading-tight truncate" style={{ color: 'var(--np-muted)' }}>
+                    {item.sublabel}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 flex-shrink-0">
                 {item.badge && (
                   <span
-                    className={`text-[9px] font-mono px-1.5 py-0.5 rounded border ${
+                    className="text-[10px] font-bold px-1.5 py-0.5 rounded-md border"
+                    style={
                       isActive
-                        ? 'bg-cyan-950/80 text-cyan-300 border-cyan-500/30'
-                        : 'bg-slate-900 text-slate-500 border-slate-800'
-                    }`}
+                        ? {
+                            backgroundColor: 'var(--np-surface)',
+                            borderColor: 'var(--np-accent-border)',
+                            color: 'var(--np-accent-ink)',
+                          }
+                        : {
+                            backgroundColor: 'var(--np-surface)',
+                            borderColor: 'var(--np-border)',
+                            color: 'var(--np-muted)',
+                          }
+                    }
                   >
                     {item.badge}
                   </span>
                 )}
                 <div
-                  className={`w-4 h-4 rounded-sm border flex items-center justify-center transition-colors ${
+                  className="w-5 h-5 rounded-md border flex items-center justify-center transition-colors"
+                  style={
                     isActive
-                      ? 'bg-cyan-400 border-cyan-300 text-slate-950'
-                      : 'border-slate-700 bg-slate-900'
-                  }`}
+                      ? {
+                          backgroundColor: 'var(--np-accent)',
+                          borderColor: 'var(--np-accent)',
+                          color: '#ffffff',
+                        }
+                      : {
+                          backgroundColor: 'var(--np-surface)',
+                          borderColor: 'var(--np-border)',
+                        }
+                  }
                 >
-                  {isActive && <Check className="w-3 h-3 stroke-[3]" />}
+                  {isActive && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
 
         {/* Doppler Radar Opacity Controls */}
         {layers.radar && (
-          <div className="mt-3 p-2.5 rounded bg-slate-900/60 border border-cyan-500/20 text-xs font-mono space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span className="flex items-center gap-1 text-cyan-300">
-                <Sliders className="w-3 h-3 text-cyan-400" />
+          <div
+            className="mt-3 p-3 rounded-xl border text-xs space-y-2"
+            style={{
+              backgroundColor: 'var(--np-surface-2)',
+              borderColor: 'var(--np-border)',
+            }}
+          >
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--np-ink)' }}>
+                <Sliders className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
                 Radar Layer Opacity
               </span>
-              <span className="text-cyan-400 font-bold">{Math.round(radarOpacity * 100)}%</span>
+              <span className="font-bold" style={{ color: 'var(--np-accent)' }}>
+                {Math.round(radarOpacity * 100)}%
+              </span>
             </div>
             <input
               type="range"
@@ -303,15 +379,24 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
               step="0.05"
               value={radarOpacity}
               onChange={(e) => onChangeRadarOpacity(parseFloat(e.target.value))}
-              className="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg appearance-none"
+              className="w-full cursor-pointer h-1.5 rounded-lg"
+              style={{ accentColor: 'var(--np-accent)' }}
             />
           </div>
         )}
 
-        {/* View filter (moved here from the header) */}
+        {/* View filter */}
         {onChangeOpticMode && (
-          <div className="mt-3 p-2.5 rounded bg-slate-900/60 border border-cyan-500/20 text-xs font-mono space-y-1.5">
-            <div className="text-[11px] text-cyan-300">View Filter</div>
+          <div
+            className="mt-3 p-3 rounded-xl border text-xs space-y-2"
+            style={{
+              backgroundColor: 'var(--np-surface-2)',
+              borderColor: 'var(--np-border)',
+            }}
+          >
+            <div className="text-[11px] font-semibold" style={{ color: 'var(--np-ink)' }}>
+              View Filter
+            </div>
             <div className="grid grid-cols-4 gap-1">
               {(
                 [
@@ -326,11 +411,20 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
                   type="button"
                   onClick={() => onChangeOpticMode(mode)}
                   title={title}
-                  className={`py-1 rounded border text-[10px] font-bold cursor-pointer transition-colors ${
+                  className="py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors"
+                  style={
                     opticMode === mode
-                      ? 'bg-cyan-500 text-black border-cyan-400'
-                      : 'bg-black/40 text-slate-400 border-slate-800 hover:text-white'
-                  }`}
+                      ? {
+                          backgroundColor: 'var(--np-accent)',
+                          borderColor: 'var(--np-accent)',
+                          color: '#ffffff',
+                        }
+                      : {
+                          backgroundColor: 'var(--np-surface)',
+                          borderColor: 'var(--np-border)',
+                          color: 'var(--np-muted)',
+                        }
+                  }
                 >
                   {label}
                 </button>
@@ -341,11 +435,18 @@ export const LayerControlPanel: React.FC<LayerControlPanelProps> = ({
       </div>
 
       {/* Footer Info */}
-      <div className="p-3 border-t border-cyan-500/20 bg-slate-900/60 font-mono text-[10px] text-slate-400 flex items-center justify-between">
-        <span>BOUNDING: PERTH CTY</span>
-        <span className="text-emerald-400 flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          STREAMS SYNCED
+      <div
+        className="px-3.5 py-2.5 border-t text-[11px] font-medium flex items-center justify-between"
+        style={{
+          backgroundColor: 'var(--np-surface-2)',
+          borderColor: 'var(--np-border)',
+          color: 'var(--np-muted)',
+        }}
+      >
+        <span>Perth County</span>
+        <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--np-accent)' }}>
+          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--np-accent)' }} />
+          Live Synced
         </span>
       </div>
     </aside>
