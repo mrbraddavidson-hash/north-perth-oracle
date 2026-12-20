@@ -128,7 +128,7 @@ const shortDate = (iso: string) =>
   });
 
 // ============================================================================
-// 1. HOME LOCAL STATUS BAR (integrated into Today screen)
+// 1. HOME LOCAL STATUS TILES (fancy tactile status bar under Weather Hero)
 // ============================================================================
 export const HomeStatusChips: React.FC<{
   onJumpToLocal: () => void;
@@ -144,82 +144,179 @@ export const HomeStatusChips: React.FC<{
   const busAlertCount = buses?.alerts.filter((a) => a.nearListowel).length ?? 0;
   const hasBan = burn?.status === 'BAN';
 
-  const chipCls =
-    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-85';
+  const todayIso = todayTorontoIso();
+  const todaySkate = PUBLIC_SKATING_SCHEDULE_2026_27.find((r) => r.date === todayIso);
+  const hasFreeSkateToday = Boolean(
+    todaySkate &&
+      ((todaySkate.listowel && todaySkate.listowel !== 'NO_SKATING') ||
+        (todaySkate.wallace && todaySkate.wallace !== 'NO_SKATING') ||
+        (todaySkate.monkton && todaySkate.monkton !== 'NO_SKATING'))
+  );
+
+  type TileTone = 'good' | 'warn' | 'danger' | 'sky' | 'neutral';
+
+  const toneStyles: Record<
+    TileTone,
+    { bg: string; border: string; iconBg: string; iconColor: string; valueColor: string; dot: string; pulse?: boolean }
+  > = {
+    good: {
+      bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-accent-soft) 100%)',
+      border: 'var(--np-accent-border)',
+      iconBg: 'var(--np-accent-soft)',
+      iconColor: 'var(--np-accent)',
+      valueColor: 'var(--np-accent-ink)',
+      dot: '#16a34a',
+    },
+    warn: {
+      bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-amber-soft) 100%)',
+      border: 'var(--np-amber-border)',
+      iconBg: 'var(--np-amber-soft)',
+      iconColor: 'var(--np-amber-ink)',
+      valueColor: 'var(--np-amber-ink)',
+      dot: '#d97706',
+      pulse: true,
+    },
+    danger: {
+      bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-danger-soft) 100%)',
+      border: 'var(--np-danger-border)',
+      iconBg: 'var(--np-danger-soft)',
+      iconColor: 'var(--np-danger-ink)',
+      valueColor: 'var(--np-danger-ink)',
+      dot: '#dc2626',
+      pulse: true,
+    },
+    sky: {
+      bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-sky-soft) 100%)',
+      border: 'var(--np-sky-border)',
+      iconBg: 'var(--np-sky-soft)',
+      iconColor: 'var(--np-sky-ink)',
+      valueColor: 'var(--np-sky-ink)',
+      dot: '#0284c7',
+      pulse: hasFreeSkateToday,
+    },
+    neutral: {
+      bg: 'var(--np-surface-2)',
+      border: 'var(--np-border)',
+      iconBg: 'var(--np-surface)',
+      iconColor: 'var(--np-muted)',
+      valueColor: 'var(--np-ink)',
+      dot: '#78716c',
+    },
+  };
+
+  const tiles: {
+    key: string;
+    label: string;
+    value: string;
+    tone: TileTone;
+    icon: React.ComponentType<{ className?: string }>;
+    onClick: () => void;
+  }[] = [
+    {
+      key: 'power',
+      label: 'Hydro One',
+      value: !outages ? 'Checking…' : outageCount === 0 ? 'Power OK' : `${outageCount} Outage${outageCount > 1 ? 's' : ''}`,
+      tone: !outages ? 'neutral' : outageCount > 0 ? 'warn' : 'good',
+      icon: Zap,
+      onClick: onJumpToLocal,
+    },
+    {
+      key: 'buses',
+      label: 'School Buses',
+      value: !buses ? 'Checking…' : busAlertCount === 0 ? 'On Time' : `${busAlertCount} Alert${busAlertCount > 1 ? 's' : ''}`,
+      tone: !buses ? 'neutral' : busAlertCount > 0 ? 'danger' : 'good',
+      icon: Bus,
+      onClick: onJumpToLocal,
+    },
+    {
+      key: 'burn',
+      label: 'Fire Ban',
+      value: !burn ? 'Checking…' : hasBan ? 'Ban Active' : 'No Ban',
+      tone: !burn ? 'neutral' : hasBan ? 'danger' : 'good',
+      icon: Flame,
+      onClick: onJumpToLocal,
+    },
+    {
+      key: 'landfill',
+      label: 'Elma Landfill',
+      value: elma.open ? 'Open Now' : 'Closed',
+      tone: elma.open ? 'good' : 'neutral',
+      icon: Trash2,
+      onClick: onJumpToLocal,
+    },
+    {
+      key: 'roads',
+      label: 'Roads (511)',
+      value: 'Closures',
+      tone: 'warn',
+      icon: Construction,
+      onClick: onOpenRoadsModal,
+    },
+    ...(onJumpToSkating
+      ? [
+          {
+            key: 'skating',
+            label: 'Public Skating',
+            value: hasFreeSkateToday ? 'FREE Today' : 'Schedule',
+            tone: 'sky' as TileTone,
+            icon: Calendar,
+            onClick: onJumpToSkating,
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <button
-        onClick={onJumpToLocal}
-        className={chipCls}
-        style={
-          outageCount > 0
-            ? { backgroundColor: 'var(--np-amber-soft)', borderColor: 'var(--np-amber-border)', color: 'var(--np-amber-ink)' }
-            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
-        }
-      >
-        <Zap className="w-3.5 h-3.5" style={{ color: outageCount > 0 ? 'var(--np-amber-ink)' : 'var(--np-accent)' }} />
-        <span>{!outages ? 'Power…' : outageCount === 0 ? 'Power OK' : `${outageCount} Outage${outageCount > 1 ? 's' : ''}`}</span>
-      </button>
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      {tiles.map(({ key, label, value, tone, icon: Icon, onClick }) => {
+        const s = toneStyles[tone];
+        return (
+          <button
+            key={key}
+            onClick={onClick}
+            className="group relative flex items-center gap-2.5 p-2.5 rounded-xl border text-left cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0"
+            style={{ background: s.bg, borderColor: s.border }}
+          >
+            <div
+              className="relative flex items-center justify-center w-9 h-9 rounded-lg flex-shrink-0 border"
+              style={{
+                backgroundColor: s.iconBg,
+                borderColor: s.border,
+                color: s.iconColor,
+              }}
+            >
+              <Icon className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
+              <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                {s.pulse && (
+                  <span
+                    className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                    style={{ backgroundColor: s.dot }}
+                  />
+                )}
+                <span
+                  className="relative inline-flex rounded-full h-2.5 w-2.5 ring-2 ring-white dark:ring-slate-900"
+                  style={{ backgroundColor: s.dot }}
+                />
+              </span>
+            </div>
 
-      <button
-        onClick={onJumpToLocal}
-        className={chipCls}
-        style={
-          busAlertCount > 0
-            ? { backgroundColor: 'var(--np-danger-soft)', borderColor: 'var(--np-danger-border)', color: 'var(--np-danger-ink)' }
-            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
-        }
-      >
-        <Bus className="w-3.5 h-3.5" style={{ color: busAlertCount > 0 ? 'var(--np-danger-ink)' : 'var(--np-accent)' }} />
-        <span>{!buses ? 'Buses…' : busAlertCount === 0 ? 'Buses Normal' : `${busAlertCount} Bus Alert${busAlertCount > 1 ? 's' : ''}`}</span>
-      </button>
-
-      <button
-        onClick={onJumpToLocal}
-        className={chipCls}
-        style={
-          hasBan
-            ? { backgroundColor: 'var(--np-danger-soft)', borderColor: 'var(--np-danger-border)', color: 'var(--np-danger-ink)' }
-            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
-        }
-      >
-        <Flame className="w-3.5 h-3.5" style={{ color: hasBan ? 'var(--np-danger-ink)' : 'var(--np-accent)' }} />
-        <span>{!burn ? 'Fire Ban…' : hasBan ? 'Fire Ban Active' : 'No Fire Ban'}</span>
-      </button>
-
-      <button
-        onClick={onJumpToLocal}
-        className={chipCls}
-        style={
-          elma.open
-            ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
-            : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
-        }
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-        <span>Elma Landfill: {elma.label}</span>
-      </button>
-
-      <button
-        onClick={onOpenRoadsModal}
-        className={chipCls}
-        style={{ backgroundColor: 'var(--np-amber-soft)', borderColor: 'var(--np-amber-border)', color: 'var(--np-amber-ink)' }}
-      >
-        <Construction className="w-3.5 h-3.5" />
-        <span>Road Closures</span>
-      </button>
-
-      {onJumpToSkating && (
-        <button
-          onClick={onJumpToSkating}
-          className={chipCls}
-          style={{ backgroundColor: 'var(--np-sky-soft)', borderColor: 'var(--np-sky-border)', color: 'var(--np-sky-ink)' }}
-        >
-          <Calendar className="w-3.5 h-3.5" />
-          <span>Public Skating</span>
-        </button>
-      )}
+            <div className="min-w-0 flex-1">
+              <div
+                className="text-[10px] font-bold uppercase tracking-wider truncate"
+                style={{ color: 'var(--np-muted)' }}
+              >
+                {label}
+              </div>
+              <div
+                className="text-xs sm:text-sm font-extrabold truncate leading-tight"
+                style={{ color: s.valueColor }}
+              >
+                {value}
+              </div>
+            </div>
+          </button>
+        );
+      })}
     </div>
   );
 };
