@@ -222,11 +222,11 @@ export const RightIntelPanel: React.FC<RightIntelPanelProps> = ({
   return (
     <aside className="w-80 sm:w-96 flex-shrink-0 flex flex-col bg-slate-950/95 border-l border-emerald-500/25 backdrop-blur-md overflow-hidden z-20 shadow-2xl">
       {/* Header with Title and Close Button */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-emerald-500/20 bg-slate-950">
-        <div className="flex items-center gap-2">
-          <Sprout className="w-4 h-4 text-emerald-400" />
-          <span className="font-tactical text-xs font-bold text-emerald-400 tracking-wider">
-            AGRI-OPERATIONS // PERTH COUNTY
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-emerald-500/20 bg-slate-950">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Sprout className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+          <span className="font-tactical text-[10px] font-bold text-emerald-300 tracking-wide truncate">
+            Today · Local · Radar · Prices · News · Maps
           </span>
         </div>
         {onClose && (
