@@ -31,6 +31,7 @@ import {
   Columns2,
   Maximize2,
   Check,
+  Newspaper,
 } from 'lucide-react';
 import {
   ActiveLayers,
@@ -183,6 +184,10 @@ function plainSprayHeadline(status: string): { title: string; tone: 'good' | 'wa
   }
 }
 
+const NewsPortalView = lazy(() =>
+  import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
+);
+
 const TABS: { id: FarmerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'today', label: 'Today', icon: CloudSun },
   { id: 'local', label: 'Local', icon: MapPin },
@@ -201,6 +206,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   onOpenRoadsModal,
 }) => {
   const [tab, setTab] = useState<FarmerTab>('today');
+  const [showNews, setShowNews] = useState<boolean>(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
@@ -874,11 +880,14 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
         >
           {TABS.map(({ id, label, icon: Icon }) => {
-            const active = tab === id;
+            const active = !showNews && tab === id;
             return (
               <button
                 key={id}
-                onClick={() => setTab(id)}
+                onClick={() => {
+                  setShowNews(false);
+                  setTab(id);
+                }}
                 className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
                 style={
                   active
@@ -891,6 +900,21 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               </button>
             );
           })}
+          <button
+            onClick={() => {
+              setEditMode(false);
+              setShowNews(true);
+            }}
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
+            style={
+              showNews
+                ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
+                : { color: 'var(--np-muted)' }
+            }
+          >
+            <Newspaper className="w-4 h-4" />
+            <span>News</span>
+          </button>
         </nav>
 
         {/* Right Utility Actions */}
@@ -955,12 +979,16 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
             layout.tabs[t].includes('skating')
           ) ?? 'local';
+          setShowNews(false);
           setTab(targetTab);
           setTimeout(() => {
             document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 80);
         }}
-        onJumpToPrices={() => setTab('prices')}
+        onJumpToPrices={() => {
+          setShowNews(false);
+          setTab('prices');
+        }}
       />
 
       {/* Customize Banner when Arrange Mode is active */}
@@ -992,7 +1020,19 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
       )}
 
       {/* Main Content */}
-      {isFullBleedRadar ? (
+      {showNews ? (
+        <div className="flex-1 min-h-0 overflow-hidden pb-16 md:pb-0">
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
+                Loading North Perth news…
+              </div>
+            }
+          >
+            <NewsPortalView />
+          </Suspense>
+        </div>
+      ) : isFullBleedRadar ? (
         <div className="flex-1 relative flex flex-col overflow-hidden pb-16 md:pb-0">
           <RadarHeroBar weather={weather} onOpenAdvancedMap={onOpenAdvancedMap} />
           <div className="flex-1 relative">
@@ -1248,7 +1288,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       {/* Mobile Bottom Tab Bar (< md) */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t"
         style={{
           backgroundColor: 'var(--np-surface)',
           borderColor: 'var(--np-border)',
@@ -1256,11 +1296,14 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         }}
       >
         {TABS.map(({ id, label, icon: Icon }) => {
-          const active = tab === id;
+          const active = !showNews && tab === id;
           return (
             <button
               key={id}
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setShowNews(false);
+                setTab(id);
+              }}
               className="flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold cursor-pointer transition-colors"
               style={{ color: active ? 'var(--np-accent)' : 'var(--np-muted)' }}
             >
@@ -1269,6 +1312,17 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             </button>
           );
         })}
+        <button
+          onClick={() => {
+            setEditMode(false);
+            setShowNews(true);
+          }}
+          className="flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold cursor-pointer transition-colors"
+          style={{ color: showNews ? 'var(--np-accent)' : 'var(--np-muted)' }}
+        >
+          <Newspaper className="w-5 h-5" />
+          <span>News</span>
+        </button>
       </nav>
     </div>
   );
