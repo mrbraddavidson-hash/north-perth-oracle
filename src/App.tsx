@@ -709,6 +709,25 @@ export function App() {
         mapsSlot={mapsWorkspace}
         initialView={SHARED_VIEW ? 'maps' : 'dashboard'}
         onMapsActiveChange={setIsMapsActive}
+        radarLayers={layers}
+        radarOpacity={radarOpacity}
+        radarLayersOpen={isLeftPanelOpen}
+        onToggleRadarLayers={() => setIsLeftPanelOpen((prev) => !prev)}
+        radarLayersPanel={
+          <LayerControlPanel
+            layers={layers}
+            onToggleLayer={handleToggleLayer}
+            radarOpacity={radarOpacity}
+            onChangeRadarOpacity={setRadarOpacity}
+            flightCount={flights.length}
+            vesselCount={vessels.length}
+            milFlightCount={milFlights.length}
+            camCount={cameras.length}
+            opticMode={opticMode}
+            onChangeOpticMode={setOpticMode}
+            onClose={() => setIsLeftPanelOpen(false)}
+          />
+        }
       />
       <Suspense fallback={null}>
         {isRoadsModalOpen && (

@@ -672,7 +672,10 @@ export const PricesTabHero: React.FC<{
 export const RadarHeroBar: React.FC<{
   weather: WeatherTelemetry | null;
   onOpenAdvancedMap: () => void;
-}> = ({ weather, onOpenAdvancedMap }) => (
+  onToggleLayers?: () => void;
+  layersOpen?: boolean;
+  activeLayersCount?: number;
+}> = ({ weather, onOpenAdvancedMap, onToggleLayers, layersOpen = false, activeLayersCount }) => (
   <div
     className="px-4 sm:px-6 py-3 text-white flex flex-wrap items-center justify-between gap-3 flex-shrink-0 shadow-sm"
     style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #1d5c3a 100%)' }}
@@ -696,11 +699,25 @@ export const RadarHeroBar: React.FC<{
       )}
     </div>
 
-    <button
-      onClick={onOpenAdvancedMap}
-      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold cursor-pointer transition-all hover:-translate-y-0.5"
-    >
-      <span>Open Full 3D Globe →</span>
-    </button>
+    <div className="flex items-center gap-2">
+      {onToggleLayers && (
+        <button
+          onClick={onToggleLayers}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
+            layersOpen
+              ? 'bg-cyan-400 border-cyan-300 text-slate-950'
+              : 'bg-white/15 hover:bg-white/25 border-white/25 text-white'
+          }`}
+        >
+          <span>Layers{typeof activeLayersCount === 'number' ? ` (${activeLayersCount})` : ''}</span>
+        </button>
+      )}
+      <button
+        onClick={onOpenAdvancedMap}
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold cursor-pointer transition-all hover:-translate-y-0.5"
+      >
+        <span>Open Full 3D Globe →</span>
+      </button>
+    </div>
   </div>
 );

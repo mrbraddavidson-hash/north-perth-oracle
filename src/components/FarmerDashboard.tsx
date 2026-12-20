@@ -129,6 +129,12 @@ interface FarmerDashboardProps {
   initialView?: 'dashboard' | 'news' | 'maps';
   /** Notify parent when entering/leaving Maps so Town 3D live sync fires immediately. */
   onMapsActiveChange?: (active: boolean) => void;
+  /** Live shared layer state for the 2D Radar view. */
+  radarLayers?: ActiveLayers;
+  radarOpacity?: number;
+  radarLayersOpen?: boolean;
+  onToggleRadarLayers?: () => void;
+  radarLayersPanel?: React.ReactNode;
 }
 
 const SIMPLE_RADAR_LAYERS: ActiveLayers = {
@@ -212,7 +218,14 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   mapsSlot,
   initialView = 'dashboard',
   onMapsActiveChange,
+  radarLayers,
+  radarOpacity = 0.7,
+  radarLayersOpen = false,
+  onToggleRadarLayers,
+  radarLayersPanel,
 }) => {
+  const effectiveRadarLayers = radarLayers ?? SIMPLE_RADAR_LAYERS;
+  const activeRadarLayersCount = Object.values(effectiveRadarLayers).filter(Boolean).length;
   const [tab, setTab] = useState<FarmerTab>('today');
   const [extraView, setExtraView] = useState<'none' | 'news' | 'maps'>(
     initialView === 'maps' ? 'maps' : initialView === 'news' ? 'news' : 'none'
@@ -677,15 +690,32 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               <span className="font-semibold" style={{ color: 'var(--np-ink)' }}>
                 Live Exeter Weather Radar
               </span>
-              <button
-                onClick={onOpenAdvancedMap}
-                className="font-semibold cursor-pointer hover:underline"
-                style={{ color: 'var(--np-accent)' }}
-              >
-                Full 3D Map →
-              </button>
+              <div className="flex items-center gap-3">
+                {onToggleRadarLayers && (
+                  <button
+                    onClick={onToggleRadarLayers}
+                    className="font-semibold cursor-pointer hover:underline"
+                    style={{ color: 'var(--np-accent)' }}
+                  >
+                    {radarLayersOpen ? 'Hide Layers' : `Layers (${activeRadarLayersCount})`}
+                  </button>
+                )}
+                <button
+                  onClick={onOpenAdvancedMap}
+                  className="font-semibold cursor-pointer hover:underline"
+                  style={{ color: 'var(--np-accent)' }}
+                >
+                  Full 3D Map →
+                </button>
+              </div>
             </div>
-            <div className="relative h-[420px] sm:h-[500px] w-full">
+            <div className="relative flex h-[420px] sm:h-[500px] w-full overflow-hidden">
+              {radarLayersOpen && radarLayersPanel && (
+                <div className="hidden lg:flex flex-shrink-0 h-full overflow-y-auto">
+                  {radarLayersPanel}
+                </div>
+              )}
+              <div className="relative flex-1 h-full">
               <Suspense
                 fallback={
                   <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
@@ -694,16 +724,17 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                 }
               >
                 <MapView
-                  layers={SIMPLE_RADAR_LAYERS}
+                  layers={effectiveRadarLayers}
                   flights={[]}
                   riverGauges={riverGauges}
                   selectedFlight={null}
                   onSelectFlight={() => {}}
-                  radarOpacity={0.7}
+                  radarOpacity={radarOpacity}
                   cameras={cameras}
                   onSwitchTo3D={onOpenAdvancedMap}
                 />
               </Suspense>
+              </div>
             </div>
           </section>
         );
@@ -1071,26 +1102,50 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       ) : isFullBleedRadar ? (
         <div className="flex-1 relative flex flex-col overflow-hidden pb-16 md:pb-0">
-          <RadarHeroBar weather={weather} onOpenAdvancedMap={onOpenAdvancedMap} />
-          <div className="flex-1 relative">
-            <Suspense
-              fallback={
-                <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
-                  Loading live radar…
+          <RadarHeroBar
+            weather={weather}
+            onOpenAdvancedMap={onOpenAdvancedMap}
+            onToggleLayers={onToggleRadarLayers}
+            layersOpen={radarLayersOpen}
+            activeLayersCount={activeRadarLayersCount}
+          />
+          <div className="flex-1 relative flex overflow-hidden">
+            {radarLayersOpen && radarLayersPanel && (
+              <div className="hidden lg:flex flex-shrink-0 h-full overflow-y-auto z-20">
+                {radarLayersPanel}
+              </div>
+            )}
+            <div className="flex-1 relative h-full">
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
+                    Loading live radar…
+                  </div>
+                }
+              >
+                <MapView
+                  layers={effectiveRadarLayers}
+                  flights={[]}
+                  riverGauges={riverGauges}
+                  selectedFlight={null}
+                  onSelectFlight={() => {}}
+                  radarOpacity={radarOpacity}
+                  cameras={cameras}
+                  onSwitchTo3D={onOpenAdvancedMap}
+                />
+              </Suspense>
+            </div>
+            {/* Mobile bottom drawer for 2D Radar Layers */}
+            {radarLayersOpen && radarLayersPanel && onToggleRadarLayers && (
+              <div className="lg:hidden fixed inset-0 z-40 flex flex-col justify-end bg-black/60 backdrop-blur-xs">
+                <div className="absolute inset-0" onClick={onToggleRadarLayers} />
+                <div className="relative z-50 w-full max-h-[75dvh] flex flex-col bg-slate-950 border-t border-cyan-500/40 shadow-2xl rounded-t-xl overflow-hidden">
+                  <div className="flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-0">
+                    {radarLayersPanel}
+                  </div>
                 </div>
-              }
-            >
-              <MapView
-                layers={SIMPLE_RADAR_LAYERS}
-                flights={[]}
-                riverGauges={riverGauges}
-                selectedFlight={null}
-                onSelectFlight={() => {}}
-                radarOpacity={0.7}
-                cameras={cameras}
-                onSwitchTo3D={onOpenAdvancedMap}
-              />
-            </Suspense>
+              </div>
+            )}
           </div>
         </div>
       ) : (
