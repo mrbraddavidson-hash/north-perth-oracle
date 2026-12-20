@@ -1184,35 +1184,51 @@ function buildStreetDetails() {
     scene.add(pg);
   });
 
-  // Glossy parked cars along Main St & Wallace Ave curbs
+  // Glossy parked cars snapped directly to REAL Main St & Wallace Ave OSM road segments & curb angles!
   const parkedCols = [0x8b2e2a, 0xd8dce0, 0x264860, 0x3b4d42, 0x5c5e62, 0x9c8256, 0x2b3036];
-  const parkedSpots = [
-    [-26, -7.2, Math.PI / 2], [-42, -7.2, Math.PI / 2], [28, 7.2, -Math.PI / 2], [46, 7.2, -Math.PI / 2],
-    [-7.2, -32, 0], [-7.2, -48, 0], [7.2, 28, Math.PI], [7.2, 44, Math.PI],
-  ];
   const glassM = new THREE.MeshStandardMaterial({ color: 0x19252d, roughness: 0.08, metalness: 0.85 });
   const tireM = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.9 });
   const alloyM = new THREE.MeshStandardMaterial({ color: 0xd0d8de, metalness: 0.88, roughness: 0.18 });
-  parkedSpots.forEach(([px, pz, rot], i) => {
-    const cg = new THREE.Group();
-    const paint = new THREE.MeshStandardMaterial({ color: parkedCols[i % parkedCols.length], metalness: 0.68, roughness: 0.22 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 4.1), paint);
-    body.position.y = 0.72; body.castShadow = true;
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.62, 2.1), glassM);
-    cabin.position.set(0, 1.38, 0.12); cabin.castShadow = true;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.11, 1.95), paint);
-    roof.position.set(0, 1.72, 0.12);
-    cg.add(makeSh(2.2), body, cabin, roof);
-    for (const [wx, wz] of [[-0.95, -1.25], [0.95, -1.25], [-0.95, 1.25], [0.95, 1.25]]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 14), tireM);
-      w.rotation.z = Math.PI / 2; w.position.set(wx, 0.36, wz);
-      const h = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.26, 8), alloyM);
-      h.rotation.z = Math.PI / 2; h.position.set(wx, 0.36, wz);
-      cg.add(w, h);
+  const curbRoads = osmData.roads.filter(r => (r.t === 'primary' || r.t === 'secondary') && r.pts.length >= 2);
+  let pCount = 0;
+  for (const r of curbRoads) {
+    if (pCount >= 14) break;
+    for (let i = 0; i < r.pts.length - 1 && pCount < 14; i++) {
+      const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 28) continue;
+      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      if (Math.hypot(mx, mz) < 28 || Math.hypot(mx, mz) > 260) continue;
+      const ux = dx / len, uz = dz / len;
+      const nx = -uz, nz = ux;
+      const side = pCount % 2 === 0 ? 1 : -1;
+      const curbOff = r.t === 'primary' ? 3.9 : 3.2;
+      const px = mx + nx * curbOff * side, pz = mz + nz * curbOff * side;
+      const rot = Math.atan2(dx, dz) + (side > 0 ? 0 : Math.PI);
+
+      const cg = new THREE.Group();
+      const paint = new THREE.MeshStandardMaterial({ color: parkedCols[pCount % parkedCols.length], metalness: 0.68, roughness: 0.22 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.72, 4.0), paint);
+      body.position.y = 0.72; body.castShadow = true;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.62, 2.05), glassM);
+      cabin.position.set(0, 1.38, 0.12); cabin.castShadow = true;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.11, 1.9), paint);
+      roof.position.set(0, 1.72, 0.12);
+      cg.add(makeSh(2.1), body, cabin, roof);
+      for (const [wx, wz] of [[-0.92, -1.22], [0.92, -1.22], [-0.92, 1.22], [0.92, 1.22]]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 14), tireM);
+        w.rotation.z = Math.PI / 2; w.position.set(wx, 0.36, wz);
+        const h = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.26, 8), alloyM);
+        h.rotation.z = Math.PI / 2; h.position.set(wx, 0.36, wz);
+        cg.add(w, h);
+      }
+      cg.position.set(px, getTerrainHeight(px, pz) + 0.22, pz);
+      cg.rotation.y = rot;
+      scene.add(cg);
+      pCount++;
     }
-    cg.position.set(px, 0.08, pz); cg.rotation.y = rot;
-    scene.add(cg);
-  });
+  }
 
   // REAL, ACCURATE Listowel signage automatically generated for EVERY named OSM business, bank, church, school & civic building!
   const pickBrandColors = (name, cat) => {
@@ -1597,22 +1613,30 @@ function buildAmbientLife() {
     npcList.push({ g, rt, t: (i * 0.23) % 1, dir: i % 2 === 0 ? 1 : -1 });
   }
 
+  // Ambient traffic cars following REAL OSM road polylines (right-hand lane, exact tangent heading!)
   const trafficColors = [0x9e3f3b, 0xd6d3c9, 0x45637a, 0x4a574f, 0x7c7b78];
-  const carRoutes = [
-    { x1: -420, z1: -2.8, x2: 420, z2: -2.8, speed: 11 },
-    { x1: 420, z1: 2.8, x2: -420, z2: 2.8, speed: 10 },
-    { x1: -2.8, z1: -380, x2: -2.8, z2: 380, speed: 9.5 },
-  ];
-  for (let i = 0; i < 8; i++) {
-    const rt = carRoutes[i % carRoutes.length];
+  const drivePaths = osmData.roads
+    .filter(r => (r.t === 'primary' || r.t === 'secondary' || r.t === 'tertiary') && r.pts.length >= 2)
+    .map(r => {
+      const cum = [0];
+      for (let i = 0; i < r.pts.length - 1; i++) {
+        cum.push(cum[i] + Math.hypot(r.pts[i + 1][0] - r.pts[i][0], r.pts[i + 1][1] - r.pts[i][1]));
+      }
+      return { pts: r.pts, cum, total: cum[cum.length - 1], w: r.t === 'primary' ? 2.4 : 2.0 };
+    })
+    .filter(p => p.total >= 120)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 12);
+
+  for (let i = 0; i < Math.min(12, drivePaths.length); i++) {
+    const path = drivePaths[i % drivePaths.length];
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.78, 4.1), new THREE.MeshStandardMaterial({ color: trafficColors[i % trafficColors.length], metalness: 0.55, roughness: 0.3 }));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.76, 4.0), new THREE.MeshStandardMaterial({ color: trafficColors[i % trafficColors.length], metalness: 0.55, roughness: 0.3 }));
     body.position.y = 0.72; body.castShadow = true;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.62, 2.0), new THREE.MeshStandardMaterial({ color: 0x202d35, metalness: 0.7, roughness: 0.15 }));
-    top.position.set(0, 1.38, 0.15); g.add(body, top);
-    g.rotation.y = Math.atan2(rt.x2 - rt.x1, rt.z2 - rt.z1) + Math.PI;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 1.95), new THREE.MeshStandardMaterial({ color: 0x202d35, metalness: 0.7, roughness: 0.15 }));
+    top.position.set(0, 1.36, 0.15); g.add(body, top);
     scene.add(g);
-    trafficList.push({ g, rt, t: (i * 0.17) % 1 });
+    trafficList.push({ g, path, dist: (i * 47) % path.total, dir: i % 2 === 0 ? 1 : -1, speed: 9.5 + (i % 3) * 1.8 });
   }
 
   const birdMat = new THREE.MeshBasicMaterial({ color: 0x242c2a, side: THREE.DoubleSide });
@@ -2488,9 +2512,22 @@ function updateAmbientLife(now, dt) {
     n.g.position.set(nx, getTerrainHeight(nx, nz) + 0.08, nz);
   }
   for (const c of trafficList) {
-    c.t = (c.t + dt * (c.rt.speed / 720)) % 1;
-    const tx = c.rt.x1 + (c.rt.x2 - c.rt.x1) * c.t, tz = c.rt.z1 + (c.rt.z2 - c.rt.z1) * c.t;
-    c.g.position.set(tx, getTerrainHeight(tx, tz) + 0.14, tz);
+    c.dist += c.dir * c.speed * dt;
+    if (c.dist > c.path.total) { c.dist = c.path.total; c.dir = -1; }
+    if (c.dist < 0) { c.dist = 0; c.dir = 1; }
+    const { pts, cum, w } = c.path;
+    let seg = 0;
+    while (seg < pts.length - 2 && cum[seg + 1] < c.dist) seg++;
+    const segLen = Math.max(0.01, cum[seg + 1] - cum[seg]);
+    const t = Math.max(0, Math.min(1, (c.dist - cum[seg]) / segLen));
+    const [x1, z1] = pts[seg], [x2, z2] = pts[seg + 1];
+    const dx = x2 - x1, dz = z2 - z1;
+    const len = Math.max(0.01, Math.hypot(dx, dz));
+    const nx = (-dz / len) * c.dir, nz = (dx / len) * c.dir;
+    const tx = x1 + dx * t + nx * w;
+    const tz = z1 + dz * t + nz * w;
+    c.g.position.set(tx, getTerrainHeight(tx, tz) + 0.22, tz);
+    c.g.rotation.y = Math.atan2(dx * c.dir, dz * c.dir);
   }
   for (const b of birdList) {
     b.ang += dt * b.sp;
