@@ -253,7 +253,7 @@ export const HomeStatusChips: React.FC<{
     },
     {
       key: 'roads',
-      label: 'Roads (511)',
+      label: 'Roads',
       value: 'Closures',
       tone: 'warn',
       icon: Construction,
@@ -376,15 +376,6 @@ export const UnifiedOutagesCard: React.FC = () => {
           <StatusPill tone={!report ? 'neutral' : outages.length ? 'warn' : 'good'}>
             {!report ? (failed ? 'Unavailable' : 'Checking…') : outages.length === 0 ? 'All Clear' : `${outages.length} Active`}
           </StatusPill>
-          <a
-            href={HYDRO_ONE_OUTAGE_MAP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-medium inline-flex items-center gap-0.5 hover:underline"
-            style={{ color: 'var(--np-accent)' }}
-          >
-            Map <ExternalLink className="w-3 h-3" />
-          </a>
         </div>
       </div>
 
@@ -431,15 +422,6 @@ export const UnifiedSchoolBusCard: React.FC = () => {
           <StatusPill tone={!data ? 'neutral' : localAlerts.length ? 'danger' : 'good'}>
             {!data ? (failed ? 'Unavailable' : 'Checking…') : localAlerts.length === 0 ? 'Normal' : `${localAlerts.length} Local`}
           </StatusPill>
-          <a
-            href="https://hpsts.mybusplanner.ca/Alerts"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs font-medium inline-flex items-center gap-0.5 hover:underline"
-            style={{ color: 'var(--np-accent)' }}
-          >
-            HPSTS <ExternalLink className="w-3 h-3" />
-          </a>
         </div>
       </div>
 
@@ -494,29 +476,6 @@ export const UnifiedBurnBanCard: React.FC = () => {
           ? `Open-air fire ban in effect since ${shortDate(status.notice!.date)}. No burning, even with a permit.`
           : `${status.notice ? `Last ban lifted ${shortDate(status.notice.date)}. ` : ''}Rural burns still require a North Perth permit (24h notice).`}
       </p>
-
-      <div className="flex flex-wrap gap-3 text-xs font-semibold">
-        <a
-          href={NORTH_PERTH_BURN_PERMITS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 hover:underline"
-          style={{ color: 'var(--np-accent)' }}
-        >
-          Burn Permits <ExternalLink className="w-3 h-3" />
-        </a>
-        {status?.notice && (
-          <a
-            href={status.notice.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 hover:underline"
-            style={{ color: 'var(--np-accent)' }}
-          >
-            Official Notice <ExternalLink className="w-3 h-3" />
-          </a>
-        )}
-      </div>
     </section>
   );
 };
@@ -603,15 +562,6 @@ export const GarbageReminderCard: React.FC = () => {
           <Recycle className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
           <span>Garbage &amp; Recycling</span>
         </h3>
-        <a
-          href="https://www.northperth.ca/home-property-roads/garbage-and-recycling/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-          style={{ color: 'var(--np-accent)' }}
-        >
-          BRA Calendar <ExternalLink className="w-3 h-3" />
-        </a>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -668,16 +618,6 @@ export const LandfillCard: React.FC = () => {
           Tue–Fri 8:30 AM–1:00 PM (closed Tue after holiday Mon) • Sat 8:30 AM–2:00 PM. Wallace Landfill is permanently closed.
         </p>
       </div>
-
-      <a
-        href="https://www.northperth.ca/home-property-roads/garbage-and-recycling/landfill/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-        style={{ color: 'var(--np-accent)' }}
-      >
-        Fees &amp; Holiday Hours <ExternalLink className="w-3 h-3" />
-      </a>
     </section>
   );
 };
@@ -1017,15 +957,6 @@ export const PublicSkatingCard: React.FC = () => {
             12:00–1:20 PM • Cash only: $5/person, $16 family (2 guardians + up to 5 kids; under 3 free) • <strong>Free when sponsored</strong>
           </p>
         </div>
-        <a
-          href={SKATING_PROGRAM_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-          style={{ color: 'var(--np-accent)' }}
-        >
-          Live Rec Portal <ExternalLink className="w-3.5 h-3.5" />
-        </a>
       </div>
 
       {/* Arena Filter Pills */}
@@ -1159,15 +1090,6 @@ export const CommunityNewsletterCard: React.FC = () => {
             From the Municipality of North Perth Community Connection Newsletter
           </p>
         </div>
-        <a
-          href={NEWSLETTER_PDF_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-          style={{ color: 'var(--np-accent)' }}
-        >
-          Full PDF <ExternalLink className="w-3.5 h-3.5" />
-        </a>
       </div>
 
       {/* Section Pills */}
@@ -1419,15 +1341,6 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
           <Fuel className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
           <span>Ontario Pump Prices</span>
         </h3>
-        <a
-          href="https://www.gasbuddy.com/gasprices/ontario/listowel"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-          style={{ color: 'var(--np-accent)' }}
-        >
-          Listowel GasBuddy <ExternalLink className="w-3.5 h-3.5" />
-        </a>
       </div>
 
       {retail && retail.fuels.length > 0 ? (
@@ -1524,15 +1437,6 @@ export const BrusselsLivestockCard: React.FC = () => {
           <Beef className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
           <span>Brussels Livestock — Weekly Report</span>
         </h3>
-        <a
-          href="https://www.brusselslivestock.ca/market-report/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-          style={{ color: 'var(--np-accent)' }}
-        >
-          Full Prices <ExternalLink className="w-3.5 h-3.5" />
-        </a>
       </div>
 
       {!data ? (
@@ -1560,14 +1464,6 @@ export const BrusselsLivestockCard: React.FC = () => {
               );
             })}
           </ul>
-          <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
-            <a href="https://www.ontariobeef.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--np-accent)' }}>
-              Beef Farmers of Ontario <ExternalLink className="w-3 h-3" />
-            </a>
-            <a href="https://www.ontariopork.on.ca/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:underline" style={{ color: 'var(--np-accent)' }}>
-              Ontario Pork <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
         </div>
       )}
     </section>

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Construction, ExternalLink, X } from 'lucide-react';
+import { Construction, X } from 'lucide-react';
 import { NORTH_PERTH_COORDS } from '../services/api';
 
 // Municipal511 (Transnomis) official "Embed Current Map". Their terms don't allow reusing the data itself,
@@ -67,14 +67,6 @@ export const MunicipalRoadsModal: React.FC<MunicipalRoadsModalProps> = ({ isOpen
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <a
-              href={embedUrl(false)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:flex items-center gap-1 px-2 py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 hover:text-white text-[10px] font-bold no-underline"
-            >
-              FULL SITE <ExternalLink className="w-3 h-3" />
-            </a>
             <button
               type="button"
               onClick={onClose}
