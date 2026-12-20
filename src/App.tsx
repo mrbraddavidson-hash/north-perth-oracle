@@ -33,7 +33,7 @@ import {
   SeismicEvent,
 } from './services/hazards';
 import { fetchLiveMilitaryFlights, MilitaryFlight } from './services/godseye';
-import { Layers, Activity, Sprout, CloudSun, Construction } from 'lucide-react';
+import { Activity, CloudSun } from 'lucide-react';
 import { readSharedView } from './services/shareLink';
 import { GOOGLE_MAPS_KEY } from './services/google3dTiles';
 
@@ -410,7 +410,13 @@ export function App() {
         opticMode={opticMode}
         onChangeOpticMode={setOpticMode}
         isLeftPanelOpen={isLeftPanelOpen}
-        onToggleLeftPanel={() => setIsLeftPanelOpen((prev) => !prev)}
+        onToggleLeftPanel={() => {
+          if (window.innerWidth < 1024) {
+            setMobileDrawer((prev) => (prev === 'layers' ? 'none' : 'layers'));
+          } else {
+            setIsLeftPanelOpen((prev) => !prev);
+          }
+        }}
         isRightPanelOpen={isRightPanelOpen}
         onToggleRightPanel={(tab) => {
           // Below lg the desktop panel is hidden, so open the mobile intel drawer instead
@@ -552,49 +558,9 @@ export function App() {
             </div>
           )}
 
-          {/* Quick Floating Toggles (Desktop & Mobile) */}
-          <div className="absolute bottom-3 sm:bottom-auto sm:top-14 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-            {/* Left Buttons: Layers + Agri Modal Trigger */}
-            <div className="flex items-center gap-2 pointer-events-auto">
-              {!isLeftPanelOpen && (
-                <button
-                  onClick={() => {
-                    if (window.innerWidth < 1024) {
-                      setMobileDrawer('layers');
-                    } else {
-                      setIsLeftPanelOpen(true);
-                    }
-                  }}
-                  className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-cyan-500/50 text-cyan-300 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer"
-                  title="Open Map Layers Control"
-                >
-                  <Layers className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>LAYERS</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setIsAgriModalOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer"
-                title="Open Delta-T Spraying Window & Grain Bids"
-              >
-                <Sprout className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Delta-T / Agri</span>
-                <span className="sm:hidden">Agri</span>
-              </button>
-
-              <button
-                onClick={() => setIsRoadsModalOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-950/90 hover:bg-amber-900 border border-amber-500/50 text-amber-300 font-mono text-xs shadow-xl backdrop-blur-md active:scale-95 transition-all cursor-pointer"
-                title="Municipal road closures, load restrictions & cams (Municipal511)"
-              >
-                <Construction className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden sm:inline">Municipal Roads</span>
-                <span className="sm:hidden">Roads</span>
-              </button>
-            </div>
-
+          {/* Quick Floating Weather Trigger (map views only; LAYERS moved to header, others removed) */}
+          {(viewDimension === '2d' || viewDimension === '3d') && (
+          <div className="absolute bottom-3 sm:bottom-auto sm:top-14 right-3 z-20 flex items-center justify-end gap-2 pointer-events-none">
             {/* Right Buttons: Floating Weather & Sitrep Trigger */}
             <div className="pointer-events-auto">
               {/* Always shown below lg (desktop panel is hidden there); on desktop only when the panel is closed */}
@@ -617,6 +583,7 @@ export function App() {
                 </button>
             </div>
           </div>
+          )}
         </main>
 
         {/* DESKTOP Right Intel Panel (Collapsible for Full Map Clarity) */}

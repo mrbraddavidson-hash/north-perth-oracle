@@ -204,6 +204,23 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
 
       {/* Right Controls & Telemetry */}
       <div className="flex items-center gap-1.5 md:gap-3 font-mono text-xs flex-shrink-0">
+        {/* Layers Control Toggle (moved from floating overlay) */}
+        {onToggleLeftPanel && (viewDimension === '2d' || viewDimension === '3d') && (
+          <button
+            onClick={onToggleLeftPanel}
+            className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer transition-colors ${
+              isLeftPanelOpen
+                ? 'bg-cyan-500 border-cyan-400 text-black font-bold shadow-[0_0_8px_#00f2fe]'
+                : 'bg-slate-900/90 hover:bg-slate-800 border-cyan-500/40 text-cyan-300'
+            }`}
+            title="Toggle Map Layers Panel"
+          >
+            <Layers className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="hidden sm:inline">LAYERS</span>
+            <span className="text-[10px] opacity-80">{activeLayersCount}</span>
+          </button>
+        )}
+
         {/* Prominent Delta-T Spraying Window Badge */}
         {spray && (
           <button
