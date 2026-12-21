@@ -578,6 +578,7 @@ async function init() {
   buildBaseWorld(aerialTex, coreTex, coreMeta);
   buildHeroLandmarks();
   buildStreetDetails();
+  loadOsmExtras();
   buildTreesAndProps();
   buildCharactersAndVehicles();
   buildAmbientLife();
@@ -2028,6 +2029,222 @@ function loadMeshyVehicles() {
     undefined,
     (err) => console.warn('[Meshy] Could not load pedestrian-walk.glb:', err)
   );
+}
+
+/* ---------------- Full OpenStreetMap Extras (Parking, Sports Pitches, Landuse, Rail, Stop Signs, Hydrants, Trees) ---------------- */
+function loadOsmExtras() {
+  fetch('./data/osm-extras.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(extras => {
+      if (!extras) return;
+      const g = new THREE.Group();
+      scene.add(g);
+
+      const polyY = (pts) => {
+        let sx = 0, sz = 0;
+        for (const p of pts) { sx += p[0]; sz += p[1]; }
+        return getTerrainHeight(sx / pts.length, sz / pts.length);
+      };
+
+      const addFlatPoly = (pts, mat, lift) => {
+        if (!pts || pts.length < 3) return;
+        const shape = new THREE.Shape();
+        shape.moveTo(pts[0][0], -pts[0][1]);
+        for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
+        shape.closePath();
+        const geom = new THREE.ShapeGeometry(shape);
+        geom.rotateX(-Math.PI / 2);
+        const pos = geom.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), z = pos.getZ(i);
+          pos.setY(i, getTerrainHeight(x, z) + lift);
+        }
+        geom.computeVertexNormals();
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.receiveShadow = true;
+        g.add(mesh);
+      };
+
+      // 1. 25 Real OSM Parking Lots
+      const parkMat = new THREE.MeshStandardMaterial({
+        color: 0x3b4046,
+        roughness: 0.9,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      for (const p of (extras.parking || [])) addFlatPoly(p.pts, parkMat, 0.14);
+
+      // 2. 24 Real Sports Pitches, Playgrounds, Tracks & Swimming Pool
+      const pitchMats = {
+        baseball: new THREE.MeshStandardMaterial({ color: 0xb68d60, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 }),
+        soccer: new THREE.MeshStandardMaterial({ color: 0x3d7d3e, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }),
+        tennis: new THREE.MeshStandardMaterial({ color: 0x2e647a, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }),
+        playground: new THREE.MeshStandardMaterial({ color: 0xa6895d, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 }),
+        track: new THREE.MeshStandardMaterial({ color: 0x8f4c3d, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2 }),
+        swimming_pool: new THREE.MeshStandardMaterial({ color: 0x3ea4cf, roughness: 0.12, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -3 }),
+      };
+      for (const p of (extras.pitches || [])) {
+        const key = p.t === 'pitch' ? p.s : p.t;
+        const m = pitchMats[key] || pitchMats.soccer;
+        addFlatPoly(p.pts, m, p.t === 'swimming_pool' ? 0.24 : 0.17);
+      }
+
+      // 3. 87 Real Landuse & Wooded Areas (subtle translucent zoning tint so ortho imagery stays crisp)
+      const landColors = {
+        wood: [0x2f5a2b, 0.28],
+        recreation_ground: [0x4c8a44, 0.20],
+        cemetery: [0x6e8560, 0.22],
+        industrial: [0x6f7378, 0.18],
+        commercial: [0x7a746c, 0.14],
+        retail: [0x827970, 0.15],
+        residential: [0x6d7d63, 0.08],
+      };
+      for (const l of (extras.landuse || [])) {
+        const cfg = landColors[l.t];
+        if (!cfg) continue;
+        const lm = new THREE.MeshBasicMaterial({
+          color: cfg[0],
+          transparent: true,
+          opacity: cfg[1],
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        addFlatPoly(l.pts, lm, 0.09);
+      }
+
+      // 4. 30 Abandoned Rail Trail Segments (crushed limestone gravel path)
+      const railMat = new THREE.MeshStandardMaterial({
+        color: 0xa69f90,
+        roughness: 0.96,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      });
+      for (const r of (extras.rail || [])) {
+        if (!r.pts || r.pts.length < 2) continue;
+        for (let i = 0; i < r.pts.length - 1; i++) {
+          const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
+          const dx = x2 - x1, dz = z2 - z1;
+          const len = Math.hypot(dx, dz);
+          if (len < 1) continue;
+          const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
+          const seg = new THREE.Mesh(new THREE.PlaneGeometry(3.2, len), railMat);
+          seg.rotation.x = -Math.PI / 2;
+          seg.rotation.z = -Math.atan2(dx, dz);
+          seg.position.set(mx, getTerrainHeight(mx, mz) + 0.13, mz);
+          g.add(seg);
+        }
+      }
+
+      // 5. Instanced Real OSM Nodes: 355 Stop Signs, 256 Fire Hydrants, 20 Crossings!
+      const nodes = extras.nodes || [];
+      const stops = nodes.filter(n => n.t === 'stop');
+      const hydrants = nodes.filter(n => n.t === 'fire_hydrant');
+      const crossings = nodes.filter(n => n.t === 'crossing');
+
+      const dummy = new THREE.Object3D();
+
+      if (stops.length > 0) {
+        const poleGeo = new THREE.CylinderGeometry(0.045, 0.045, 2.2, 6);
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x8d959c, metalness: 0.65, roughness: 0.4 });
+        const poleIM = new THREE.InstancedMesh(poleGeo, poleMat, stops.length);
+        const sc = document.createElement('canvas'); sc.width = 128; sc.height = 128;
+        const ctx = sc.getContext('2d');
+        ctx.fillStyle = '#c81e1e';
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          const px = 64 + Math.cos(a) * 58, py = 64 + Math.sin(a) * 58;
+          k === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.lineWidth = 6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('STOP', 64, 65);
+        const stopTex = new THREE.CanvasTexture(sc);
+        stopTex.colorSpace = THREE.SRGBColorSpace;
+        const signGeo = new THREE.PlaneGeometry(0.72, 0.72);
+        const signMat = new THREE.MeshStandardMaterial({ map: stopTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
+        const signIM = new THREE.InstancedMesh(signGeo, signMat, stops.length);
+
+        stops.forEach((n, i) => {
+          const y = getTerrainHeight(n.x, n.z);
+          dummy.position.set(n.x, y + 1.1, n.z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          poleIM.setMatrixAt(i, dummy.matrix);
+
+          dummy.position.set(n.x, y + 2.25, n.z);
+          dummy.rotation.set(0, -GRID_RAD, 0);
+          dummy.updateMatrix();
+          signIM.setMatrixAt(i, dummy.matrix);
+        });
+        g.add(poleIM, signIM);
+      }
+
+      if (hydrants.length > 0) {
+        const hydGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.85, 8);
+        const hydMat = new THREE.MeshStandardMaterial({ color: 0xc82323, metalness: 0.35, roughness: 0.45 });
+        const hydIM = new THREE.InstancedMesh(hydGeo, hydMat, hydrants.length);
+        const capGeo = new THREE.SphereGeometry(0.17, 8, 6);
+        const capMat = new THREE.MeshStandardMaterial({ color: 0xd9dde0, metalness: 0.7, roughness: 0.3 });
+        const capIM = new THREE.InstancedMesh(capGeo, capMat, hydrants.length);
+        hydrants.forEach((n, i) => {
+          const y = getTerrainHeight(n.x, n.z);
+          dummy.position.set(n.x, y + 0.42, n.z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          hydIM.setMatrixAt(i, dummy.matrix);
+          dummy.position.set(n.x, y + 0.86, n.z);
+          dummy.updateMatrix();
+          capIM.setMatrixAt(i, dummy.matrix);
+        });
+        g.add(hydIM, capIM);
+      }
+
+      if (crossings.length > 0) {
+        const cwMat = new THREE.MeshBasicMaterial({ color: 0xeef2f3, transparent: true, opacity: 0.85, depthWrite: false });
+        for (const n of crossings) {
+          const cg = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), cwMat);
+          cg.rotation.x = -Math.PI / 2;
+          cg.rotation.z = -GRID_RAD;
+          cg.position.set(n.x, getTerrainHeight(n.x, n.z) + 0.20, n.z);
+          g.add(cg);
+        }
+      }
+
+      // 6. 54 Exact Mapped OSM Trees (instanced trunk + lush foliage crown)
+      const trees = extras.trees || [];
+      if (trees.length > 0) {
+        const trkGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.2, 7);
+        const trkMat = new THREE.MeshStandardMaterial({ color: 0x4d3a2c, roughness: 0.94 });
+        const trkIM = new THREE.InstancedMesh(trkGeo, trkMat, trees.length);
+        const crnGeo = new THREE.DodecahedronGeometry(2.6, 1);
+        const crnMat = new THREE.MeshStandardMaterial({ color: 0x3b6e35, roughness: 0.88 });
+        foliageMats.push(crnMat);
+        const crnIM = new THREE.InstancedMesh(crnGeo, crnMat, trees.length);
+        crnIM.castShadow = true;
+        trees.forEach((tr, i) => {
+          const y = getTerrainHeight(tr.x, tr.z);
+          const sc = 0.85 + (i % 5) * 0.14;
+          dummy.position.set(tr.x, y + 1.6 * sc, tr.z);
+          dummy.rotation.set(0, i * 1.1, 0);
+          dummy.scale.set(sc, sc, sc);
+          dummy.updateMatrix();
+          trkIM.setMatrixAt(i, dummy.matrix);
+          dummy.position.set(tr.x, y + 4.4 * sc, tr.z);
+          dummy.scale.set(sc, sc * 1.1, sc);
+          dummy.updateMatrix();
+          crnIM.setMatrixAt(i, dummy.matrix);
+        });
+        g.add(trkIM, crnIM);
+      }
+
+      console.log(`[OSM Extras] Rendered ${extras.parking.length} parking lots, ${extras.pitches.length} pitches, ${extras.landuse.length} landuse zones, ${extras.rail.length} rail trails, ${stops.length} stop signs, ${hydrants.length} hydrants, ${crossings.length} crossings, ${trees.length} trees`);
+    })
+    .catch(err => console.warn('[OSM Extras] Failed to load:', err));
 }
 
 /* ---------------- Helpers ---------------- */
