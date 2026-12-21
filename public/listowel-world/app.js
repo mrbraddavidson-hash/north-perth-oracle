@@ -26,7 +26,7 @@ const SEASON_META = {
     groundOuter: 0x5c8048,
     foliage: [0x3d6e35, 0x4f8241, 0x325e2b, 0x5e9148],
     roofSnow: 0,
-    water: 0x2c7487,
+    water: 0x2e7e99,
   },
   Autumn: {
     aerialTint: 0xf2dfc8,
@@ -499,7 +499,7 @@ async function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.04;
 
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(WEATHER_META.Sunny.fog, 420, 1850);
@@ -714,7 +714,7 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
     roughnessMap: roughTex || null,
     bumpMap: normTex ? null : makeMicroGrainBump(),
     bumpScale: 0.035,
-    color: 0xffffff,
+    color: 0xc8d4be,
     roughness: 1.0,
     metalness: 0.0,
   });
@@ -745,7 +745,7 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
       roughnessMap: coreRough || null,
       bumpMap: coreNorm ? null : makeMicroGrainBump(),
       bumpScale: 0.025,
-      color: 0xffffff,
+      color: 0xc8d4be,
       roughness: 1.0,
       metalness: 0.0,
       polygonOffset: true,
@@ -800,33 +800,59 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
     if (m) waterMeshes.push(m);
   }
 
-  // Crisp low-profile asphalt roads on major & residential corridors (polygonOffset hugs LiDAR cleanly!)
+  // Crisp concrete sidewalk texture (expansion joints + warm aggregate grain)
+  const makeSidewalkTexture = () => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#d6d1c6';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4500; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(60,55,48,0.08)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(70,66,58,0.38)';
+    ctx.lineWidth = 3;
+    for (let y = 0; y < 256; y += 64) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+    }
+    for (let x = 0; x < 256; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso;
+    return tex;
+  };
   const asphaltTex = makeAsphaltTexture();
   roadMat = new THREE.MeshStandardMaterial({
     map: asphaltTex, color: 0xffffff, roughness: 0.88, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
   });
   sidewalkMat = new THREE.MeshStandardMaterial({
-    color: 0xd0cabd, roughness: 0.9, side: THREE.DoubleSide,
+    map: makeSidewalkTexture(), color: 0xffffff, roughness: 0.90, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
   const stripeMat = new THREE.MeshBasicMaterial({
-    color: 0xe8d58c, side: THREE.DoubleSide,
+    color: 0xf0da84, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
   });
 
   for (const r of osmData.roads) {
     if (r.t === 'primary' || r.t === 'secondary') {
-      addRibbon(r.pts, r.t === 'primary' ? 14.8 : 12.6, 0.14, sidewalkMat, false);
-      addRibbon(r.pts, r.t === 'primary' ? 10.6 : 9.0, 0.22, roadMat, false);
-      addRibbon(r.pts, 0.26, 0.27, stripeMat, false);
+      addRibbon(r.pts, r.t === 'primary' ? 16.8 : 14.4, 0.19, sidewalkMat, false);
+      addRibbon(r.pts, r.t === 'primary' ? 10.6 : 9.0, 0.26, roadMat, false);
+      addRibbon(r.pts, 0.28, 0.30, stripeMat, false);
     } else if (r.t === 'tertiary') {
-      addRibbon(r.pts, 8.2, 0.19, roadMat, false);
+      addRibbon(r.pts, 11.4, 0.17, sidewalkMat, false);
+      addRibbon(r.pts, 8.2, 0.23, roadMat, false);
     } else if (r.t === 'residential' || r.t === 'unclassified') {
-      addRibbon(r.pts, 6.6, 0.16, roadMat, false);
+      addRibbon(r.pts, 9.4, 0.15, sidewalkMat, false);
+      addRibbon(r.pts, 6.6, 0.20, roadMat, false);
     } else if (r.t === 'service') {
       // Parking-lot aisles, driveways & municipal lots across ALL of Listowel!
-      addRibbon(r.pts, 5.2, 0.13, roadMat, false);
+      addRibbon(r.pts, 5.4, 0.18, roadMat, false);
     }
   }
 
@@ -1327,9 +1353,9 @@ function buildListowelGazebo(gx, gz) {
   const sides = 6;
   const radius = 4.6;
 
-  // Paved octagonal concrete floor
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.35, radius + 0.45, 0.35, sides), capMat);
-  floor.position.y = 0.08;
+  // Paved octagonal concrete floor with deep foundation skirt so gazebo never floats on Memorial Park slope
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.35, radius + 0.52, 1.55, sides), capMat);
+  floor.position.y = -0.52;
   floor.receiveShadow = true;
   g.add(floor);
 
@@ -2290,7 +2316,64 @@ function loadOsmExtras() {
         g.add(mesh);
       };
 
-      // Keep only the raised swimming pool polygon (un-subdivided flat tint sheets z-fight against LiDAR slopes & wash out the crisp Ontario LIO orthophoto!)
+      // Restore all 25 real OSM parking lots with world-scaled asphalt & crisp white stall stripes!
+      const makeRealLotTex = () => {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#383d42';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 6500; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+        // Two double-loaded parking stall rows with drive aisle in center
+        ctx.strokeStyle = 'rgba(242,240,228,0.78)';
+        ctx.lineWidth = 5;
+        for (let x = 0; x <= 512; x += 64) {
+          ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(x, 168); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x, 344); ctx.lineTo(x, 500); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(0, 168); ctx.lineTo(512, 168); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, 344); ctx.lineTo(512, 344); ctx.stroke();
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return tex;
+      };
+      const parkingMat = new THREE.MeshStandardMaterial({
+        map: makeRealLotTex(),
+        roughness: 0.88,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      for (const lot of (extras.parking || [])) {
+        if (!lot.pts || lot.pts.length < 3) continue;
+        const shape = new THREE.Shape();
+        shape.moveTo(lot.pts[0][0], -lot.pts[0][1]);
+        for (let i = 1; i < lot.pts.length; i++) shape.lineTo(lot.pts[i][0], -lot.pts[i][1]);
+        shape.closePath();
+        const geom = new THREE.ShapeGeometry(shape);
+        geom.rotateX(-Math.PI / 2);
+        const pos = geom.attributes.position;
+        const uv = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), z = pos.getZ(i);
+          pos.setY(i, getTerrainHeight(x, z) + 0.16);
+          uv[i * 2] = x / 22;
+          uv[i * 2 + 1] = z / 22;
+        }
+        geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        geom.computeVertexNormals();
+        const mesh = new THREE.Mesh(geom, parkingMat);
+        mesh.receiveShadow = true;
+        g.add(mesh);
+      }
+
+      // Raised swimming pool polygon
       const poolMat = new THREE.MeshStandardMaterial({ color: 0x3ea4cf, roughness: 0.12, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -3 });
       for (const p of (extras.pitches || [])) {
         if (p.t === 'swimming_pool') addFlatPoly(p.pts, poolMat, 0.28);
