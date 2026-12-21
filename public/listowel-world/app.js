@@ -109,7 +109,7 @@ let osmData = null, aerialMeta = null, demData = null;
 let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
 let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
 let roadMat, sidewalkMat;
-let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts;
+let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts, dogIsMeshy = false, dogMeshyModel = null;
 let npcList = [], trafficList = [], parkedCarGroups = [], streetLampGroups = [], parkBenchGroups = [], birdList = [], treeGroups = [];
 let precipDrops = [];
 let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [];
@@ -2303,6 +2303,31 @@ function loadMeshyVehicles() {
     undefined,
     (err) => console.warn('[Meshy] Could not load pedestrian-walk.glb:', err)
   );
+
+  // Load Meshy Pro realistic Golden Retriever companion GLB!
+  vehicleLoader.load(
+    './models/golden-retriever.glb',
+    (gltf) => {
+      if (!dogGroup) return;
+      const oldShadow = dogGroup.children[0];
+      while (dogGroup.children.length > 0) dogGroup.remove(dogGroup.children[0]);
+      const dogRoot = gltf.scene;
+      dogRoot.rotation.y = Math.PI; // align nose forward with player walking direction
+      dogRoot.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
+      });
+      if (oldShadow) dogGroup.add(oldShadow);
+      dogGroup.add(dogRoot);
+      dogMeshyModel = dogRoot;
+      dogIsMeshy = true;
+      console.log('[Meshy] Upgraded Golden Retriever companion with golden-retriever.glb!');
+    },
+    undefined,
+    (err) => console.warn('[Meshy] Could not load golden-retriever.glb:', err)
+  );
 }
 
 /* ---------------- Full OpenStreetMap Extras (Parking, Sports Pitches, Landuse, Rail, Stop Signs, Hydrants, Trees) ---------------- */
@@ -3655,9 +3680,19 @@ function animate(now) {
     dogGroup.position.z += (tz - dogGroup.position.z) * Math.min(1, dt * 4.5);
     dogGroup.position.y = getTerrainHeight(dogGroup.position.x, dogGroup.position.z);
     dogGroup.rotation.y = state.yaw;
-    dogParts.tail.rotation.y = Math.sin(now * 0.014) * 0.55;
-    const dSwing = moving ? Math.sin(now * 0.018) * 0.45 : 0;
-    dogParts.legs.forEach((l, i) => l.rotation.x = i % 2 === 0 ? dSwing : -dSwing);
+    if (dogIsMeshy && dogMeshyModel) {
+      if (moving) {
+        dogMeshyModel.position.y = Math.abs(Math.sin(now * 0.013)) * 0.075;
+        dogMeshyModel.rotation.z = Math.sin(now * 0.013) * 0.045;
+      } else {
+        dogMeshyModel.position.y = 0;
+        dogMeshyModel.rotation.z = Math.sin(now * 0.0025) * 0.015;
+      }
+    } else {
+      dogParts.tail.rotation.y = Math.sin(now * 0.014) * 0.55;
+      const dSwing = moving ? Math.sin(now * 0.018) * 0.45 : 0;
+      dogParts.legs.forEach((l, i) => l.rotation.x = i % 2 === 0 ? dSwing : -dSwing);
+    }
   }
 
   if (state.mode === 'fly') {
