@@ -11,6 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
    Grounded on real Esri World Imagery aerial orthophotos + OpenStreetMap data
    ============================================================================ */
 
+const GRID_RAD = 29.4 * Math.PI / 180; // Listowel Main St / Wallace Ave grid bearing (~0.513 rad)
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const SEASON_META = {
   Spring: {
