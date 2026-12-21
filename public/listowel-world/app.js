@@ -2410,16 +2410,55 @@ function loadOsmExtras() {
         const signMat = new THREE.MeshStandardMaterial({ map: stopTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
         const signIM = new THREE.InstancedMesh(signGeo, signMat, stops.length);
 
+        // Helper: find nearest OSM road tangent & half-width so STOP signs sit on the curb/sidewalk, NEVER in the lane!
+        const getCurbPlacement = (sx, sz) => {
+          let bestD = Infinity, bestDx = Math.cos(-GRID_RAD), bestDz = Math.sin(-GRID_RAD), bestHalf = 4.2;
+          const roads = (osmData && osmData.roads) ? osmData.roads : [];
+          for (let ri = 0; ri < roads.length; ri++) {
+            const r = roads[ri];
+            const pts = r.pts;
+            if (!pts || pts.length < 2) continue;
+            const halfW = r.t === 'primary' ? 5.3 : r.t === 'secondary' ? 4.5 : r.t === 'tertiary' ? 4.1 : 3.3;
+            for (let pi = 0; pi < pts.length - 1; pi++) {
+              const ax = pts[pi][0], az = pts[pi][1];
+              const bx = pts[pi + 1][0], bz = pts[pi + 1][1];
+              const vx = bx - ax, vz = bz - az;
+              const len2 = vx * vx + vz * vz;
+              if (len2 < 0.01) continue;
+              let t = ((sx - ax) * vx + (sz - az) * vz) / len2;
+              t = Math.max(0, Math.min(1, t));
+              const px = ax + vx * t, pz = az + vz * t;
+              const d = Math.hypot(sx - px, sz - pz);
+              if (d < bestD) {
+                bestD = d;
+                const len = Math.sqrt(len2);
+                bestDx = vx / len;
+                bestDz = vz / len;
+                bestHalf = halfW;
+              }
+            }
+          }
+          // Right-hand curb perpendicular vector
+          const nx = -bestDz, nz = bestDx;
+          const offset = bestHalf + 1.35;
+          return {
+            x: sx + nx * offset,
+            z: sz + nz * offset,
+            yaw: Math.atan2(bestDx, bestDz),
+          };
+        };
+
         stops.forEach((n, i) => {
-          const y = getTerrainHeight(n.x, n.z);
-          dummy.position.set(n.x, y + 1.1, n.z);
+          const p = getCurbPlacement(n.x, n.z);
+          const y = getTerrainHeight(p.x, p.z);
+          dummy.position.set(p.x, y + 1.15, p.z);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(1, 1, 1);
           dummy.updateMatrix();
           poleIM.setMatrixAt(i, dummy.matrix);
 
-          dummy.position.set(n.x, y + 2.25, n.z);
-          dummy.rotation.set(0, -GRID_RAD, 0);
+          dummy.position.set(p.x, y + 2.30, p.z);
+          dummy.rotation.set(0, p.yaw, 0);
           dummy.updateMatrix();
           signIM.setMatrixAt(i, dummy.matrix);
         });
