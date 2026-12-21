@@ -16,6 +16,8 @@ export interface SoilTelemetry {
   soilMoisture0to1cm: number; // percentage %
   soilMoisture1to3cm: number; // percentage %
   soilMoisture3to9cm: number; // percentage %
+  soilMoisture9to27cm?: number; // percentage %
+  soilMoisture27to81cm?: number; // percentage %
   vpdKpa: number;
   et0Mm: number | null;
 }
@@ -111,7 +113,7 @@ export function calculateSprayWindow(tempC: number, rhPercent: number, windKmh: 
 export async function fetchLiveSoilTelemetry(): Promise<SoilTelemetry | null> {
   try {
     const url =
-      'https://api.open-meteo.com/v1/forecast?latitude=43.73&longitude=-80.95&current=soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm,vapour_pressure_deficit&daily=et0_fao_evapotranspiration&forecast_days=1&timezone=America%2FToronto';
+      'https://api.open-meteo.com/v1/forecast?latitude=43.73&longitude=-80.95&current=soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,soil_moisture_27_to_81cm,vapour_pressure_deficit&daily=et0_fao_evapotranspiration&forecast_days=1&timezone=America%2FToronto';
     const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
@@ -127,6 +129,14 @@ export async function fetchLiveSoilTelemetry(): Promise<SoilTelemetry | null> {
       soilMoisture0to1cm: Math.round(c.soil_moisture_0_to_1cm * 1000) / 10, // % volumetric
       soilMoisture1to3cm: Math.round(c.soil_moisture_1_to_3cm * 1000) / 10,
       soilMoisture3to9cm: Math.round(c.soil_moisture_3_to_9cm * 1000) / 10,
+      soilMoisture9to27cm:
+        typeof c.soil_moisture_9_to_27cm === 'number'
+          ? Math.round(c.soil_moisture_9_to_27cm * 1000) / 10
+          : undefined,
+      soilMoisture27to81cm:
+        typeof c.soil_moisture_27_to_81cm === 'number'
+          ? Math.round(c.soil_moisture_27_to_81cm * 1000) / 10
+          : undefined,
       vpdKpa: Math.round(c.vapour_pressure_deficit * 100) / 100,
       et0Mm: et0 === null ? null : Math.round(et0 * 100) / 100,
     };

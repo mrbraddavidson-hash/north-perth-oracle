@@ -252,6 +252,8 @@ const MAITLAND_STATIONS: StationConfig[] = [
   { id: '02FE003', name: 'Middle Maitland River near Listowel' },
   { id: '02FE011', name: 'Maitland River near Harriston' },
   { id: '02FE013', name: 'Middle Maitland River above Ethel' },
+  { id: '02FE010', name: 'Boyle Drain near Atwood' },
+  { id: '02FE008', name: 'Middle Maitland River near Belgrave' },
 ];
 
 async function fetchSingleStationGauge(station: StationConfig): Promise<RiverGaugeData | null> {
@@ -325,7 +327,7 @@ export async function fetchWeatherTelemetry(): Promise<WeatherTelemetry | null> 
 
   try {
     const url =
-      'https://api.open-meteo.com/v1/forecast?latitude=43.73&longitude=-80.95&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FToronto&forecast_days=3';
+      'https://api.open-meteo.com/v1/forecast?latitude=43.73&longitude=-80.95&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,uv_index,shortwave_radiation,snow_depth&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FToronto&forecast_days=3';
     const res = await fetch(url);
     if (!res.ok) throw new Error('Weather API error');
     const data = await res.json();
@@ -379,6 +381,9 @@ export async function fetchWeatherTelemetry(): Promise<WeatherTelemetry | null> 
       conditionLabel: getWeatherConditionLabel(curr.weather_code),
       barometricPressureHpa: Math.round(curr.pressure_msl),
       cloudCoverPercent: Math.round(curr.cloud_cover ?? 0),
+      uv_index: typeof curr.uv_index === 'number' ? Math.round(curr.uv_index * 10) / 10 : null,
+      shortwave_radiation: typeof curr.shortwave_radiation === 'number' ? Math.round(curr.shortwave_radiation) : null,
+      snow_depth: typeof curr.snow_depth === 'number' ? Math.round(curr.snow_depth * 1000) / 1000 : null,
       dailyForecast,
       hourlyForecast,
       updatedAt: new Date().toISOString(),

@@ -69,3 +69,141 @@ export function formatDuration(mins: number): string {
   const m = mins % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
+
+function normalizeDeg(deg: number): number {
+  return ((deg % 360) + 360) % 360;
+}
+
+/**
+ * Computes solar elevation (refraction-corrected) and clockwise-from-North azimuth
+ * in degrees for a given coordinate and UTC instant using NOAA/Meeus equations.
+ */
+export function getSolarPositionDeg(
+  lat: number,
+  lon: number,
+  date: Date = new Date()
+): { elevationDeg: number; azimuthDeg: number } {
+  const jd = julianDay(date);
+  const t = (jd - 2451545.0) / 36525.0;
+
+  const l0 = normalizeDeg(280.46646 + t * (36000.76983 + t * 0.0003032));
+  const m = 357.52911 + t * (35999.05029 - 0.0001537 * t);
+  const mRad = m * RAD;
+  const e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
+
+  const c =
+    Math.sin(mRad) * (1.914602 - t * (0.004817 + 0.000014 * t)) +
+    Math.sin(2 * mRad) * (0.019993 - 0.000101 * t) +
+    Math.sin(3 * mRad) * 0.000289;
+  const trueLon = l0 + c;
+  const omega = 125.04 - 1934.136 * t;
+  const lambda = trueLon - 0.00569 - 0.00478 * Math.sin(omega * RAD);
+
+  const obliq0 = 23 + (26 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60) / 60;
+  const obliqCorr = obliq0 + 0.00256 * Math.cos(omega * RAD);
+
+  const decl = Math.asin(Math.max(-1, Math.min(1, Math.sin(obliqCorr * RAD) * Math.sin(lambda * RAD))));
+
+  const y = Math.pow(Math.tan((obliqCorr * RAD) / 2), 2);
+  const l0Rad = l0 * RAD;
+  const eqOfTime =
+    4 *
+    DEG *
+    (y * Math.sin(2 * l0Rad) -
+      2 * e * Math.sin(mRad) +
+      4 * e * y * Math.sin(mRad) * Math.cos(2 * l0Rad) -
+      0.5 * y * y * Math.sin(4 * l0Rad) -
+      1.25 * e * e * Math.sin(2 * mRad));
+
+  const utcMinutes =
+    date.getUTCHours() * 60 +
+    date.getUTCMinutes() +
+    date.getUTCSeconds() / 60 +
+    date.getUTCMilliseconds() / 60_000;
+  const trueSolarTime = ((utcMinutes + eqOfTime + 4 * lon) % 1440 + 1440) % 1440;
+  const hourAngle = trueSolarTime / 4 - 180;
+
+  const latRad = lat * RAD;
+  const cosZenith = Math.max(
+    -1,
+    Math.min(1, Math.sin(latRad) * Math.sin(decl) + Math.cos(latRad) * Math.cos(decl) * Math.cos(hourAngle * RAD))
+  );
+  const zenithRad = Math.acos(cosZenith);
+  const rawElevationDeg = 90 - zenithRad * DEG;
+
+  // NOAA approximate atmospheric refraction correction (degrees)
+  let refractionDeg = 0;
+  if (rawElevationDeg <= 85) {
+    const tanEl = Math.tan(rawElevationDeg * RAD);
+    if (rawElevationDeg > 5) {
+      refractionDeg = (58.1 / tanEl - 0.07 / Math.pow(tanEl, 3) + 0.000086 / Math.pow(tanEl, 5)) / 3600;
+    } else if (rawElevationDeg > -0.575) {
+      refractionDeg =
+        (1735 + rawElevationDeg * (-518.2 + rawElevationDeg * (103.4 + rawElevationDeg * (-12.79 + rawElevationDeg * 0.711)))) /
+        3600;
+    } else {
+      refractionDeg = -20.772 / tanEl / 3600;
+    }
+  }
+
+  const sinZenith = Math.sin(zenithRad);
+  const cosLat = Math.cos(latRad);
+  let azimuthDeg = 180;
+  if (sinZenith > 1e-9 && Math.abs(cosLat) > 1e-9) {
+    const cosAz = (Math.sin(latRad) * cosZenith - Math.sin(decl)) / (cosLat * sinZenith);
+    const azBase = Math.acos(Math.max(-1, Math.min(1, cosAz))) * DEG;
+    azimuthDeg = hourAngle > 0 ? normalizeDeg(azBase + 180) : normalizeDeg(540 - azBase);
+  }
+
+  return {
+    elevationDeg: Math.round((rawElevationDeg + refractionDeg) * 100) / 100,
+    azimuthDeg: Math.round(azimuthDeg * 100) / 100,
+  };
+}
+
+const MOON_PHASE_NAMES = [
+  'New Moon',
+  'Waxing Crescent',
+  'First Quarter',
+  'Waxing Gibbous',
+  'Full Moon',
+  'Waning Gibbous',
+  'Last Quarter',
+  'Waning Crescent',
+] as const;
+
+/**
+ * Computes lunar phase in [0, 1) (0 = New, 0.5 = Full), illuminated fraction in [0, 1],
+ * and phase name using Meeus Ch. 47/48 periodic terms.
+ */
+export function getMoonPhaseInfo(date: Date = new Date()): { phase: number; illumination: number; name: string } {
+  const jd = julianDay(date);
+  const t = (jd - 2451545.0) / 36525.0;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const t4 = t3 * t;
+
+  const d = 297.8501921 + 445267.1114034 * t - 0.0018819 * t2 + t3 / 545868 - t4 / 113065000;
+  const m = 357.5291092 + 35999.0502909 * t - 0.0001536 * t2 + t3 / 24490000;
+  const mp = 134.9633964 + 477198.8675055 * t + 0.0087414 * t2 + t3 / 69699 - t4 / 14712000;
+
+  const elongationDeg = normalizeDeg(
+    d +
+      6.289 * Math.sin(mp * RAD) -
+      2.1 * Math.sin(m * RAD) +
+      1.274 * Math.sin((2 * d - mp) * RAD) +
+      0.658 * Math.sin(2 * d * RAD) +
+      0.214 * Math.sin(2 * mp * RAD) +
+      0.11 * Math.sin(d * RAD)
+  );
+
+  const phase = elongationDeg / 360;
+  const illumination = (1 - Math.cos(elongationDeg * RAD)) / 2;
+  const idx = Math.floor(((phase + 0.0625) % 1) * 8);
+
+  return {
+    phase: Math.round(phase * 10000) / 10000,
+    illumination: Math.round(illumination * 1000) / 1000,
+    name: MOON_PHASE_NAMES[idx],
+  };
+}

@@ -579,6 +579,7 @@ async function init() {
   buildHeroLandmarks();
   buildStreetDetails();
   loadOsmExtras();
+  loadOvertureAndEnvLayers();
   buildTreesAndProps();
   buildCharactersAndVehicles();
   buildAmbientLife();
@@ -2245,6 +2246,207 @@ function loadOsmExtras() {
       console.log(`[OSM Extras] Rendered ${extras.parking.length} parking lots, ${extras.pitches.length} pitches, ${extras.landuse.length} landuse zones, ${extras.rail.length} rail trails, ${stops.length} stop signs, ${hydrants.length} hydrants, ${crossings.length} crossings, ${trees.length} trees`);
     })
     .catch(err => console.warn('[OSM Extras] Failed to load:', err));
+}
+
+/* ---------------- Overture Maps (3,105 Buildings), NRCan 1m LiDAR Canopy (926 Trees) & Ontario LIO Env ---------------- */
+function loadOvertureAndEnvLayers() {
+  // 1. 3,105 Real Overture Building Footprints (merged into 2 fast GPU BufferGeometries: walls + roofs!)
+  fetch('./data/overture-buildings.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(buildings => {
+      if (!Array.isArray(buildings) || buildings.length === 0) return;
+
+      const wallPos = [], wallCol = [];
+      const roofPos = [], roofCol = [];
+      const c = new THREE.Color();
+
+      const resWalls = [0xd8d1c5, 0xc9b9a6, 0xb8a898, 0xcdc8bf, 0xb89684, 0x8f8a82];
+      const indWalls = [0xa8aeb2, 0x9aa0a4, 0x8d9296];
+      const comWalls = [0xb28f78, 0x9c7b67, 0x8c7060];
+      const roofShades = [0x4c4a48, 0x5d5752, 0x3e4246, 0x675b50, 0x504944];
+
+      for (let bi = 0; bi < buildings.length; bi++) {
+        const b = buildings[bi];
+        const pts = b.pts;
+        if (!pts || pts.length < 3) continue;
+
+        let cx = 0, cz = 0;
+        for (let i = 0; i < pts.length; i++) { cx += pts[i][0]; cz += pts[i][1]; }
+        cx /= pts.length; cz /= pts.length;
+        const gY = getTerrainHeight(cx, cz);
+        const h = Math.max(2.8, Math.min(28, Number(b.h) || 5.2));
+        const y0 = gY - 1.2; // foundation skirt prevents floating on slopes
+        const y1 = gY + h;
+
+        const cls = (b.c || '').toLowerCase();
+        const pal = cls.includes('ind') || cls.includes('ware') ? indWalls
+          : cls.includes('com') || cls.includes('ret') ? comWalls
+          : resWalls;
+        c.setHex(pal[bi % pal.length]);
+        const rBase = c.r * 0.78, gBase = c.g * 0.78, bBase = c.b * 0.78;
+        const rTop = c.r, gTop = c.g, bTop = c.b;
+
+        for (let i = 0; i < pts.length; i++) {
+          const [x1, z1] = pts[i];
+          const [x2, z2] = pts[(i + 1) % pts.length];
+          // Two triangles per wall quad (DoubleSide handles winding cleanly)
+          wallPos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2);
+          wallCol.push(rBase, gBase, bBase, rBase, gBase, bBase, rTop, gTop, bTop);
+          wallPos.push(x1, y0, z1, x2, y1, z2, x1, y1, z1);
+          wallCol.push(rBase, gBase, bBase, rTop, gTop, bTop, rTop, gTop, bTop);
+        }
+
+        // Fan-triangulate roof polygon at y1
+        c.setHex(roofShades[bi % roofShades.length]);
+        const [x0, z0] = pts[0];
+        for (let i = 1; i < pts.length - 1; i++) {
+          const [x1, z1] = pts[i];
+          const [x2, z2] = pts[i + 1];
+          roofPos.push(x0, y1, z0, x1, y1, z1, x2, y1, z2);
+          roofCol.push(c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b);
+        }
+      }
+
+      const wGeo = new THREE.BufferGeometry();
+      wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+      wGeo.setAttribute('color', new THREE.Float32BufferAttribute(wallCol, 3));
+      wGeo.computeVertexNormals();
+      const wMesh = new THREE.Mesh(
+        wGeo,
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })
+      );
+      wMesh.castShadow = true;
+      wMesh.receiveShadow = true;
+      scene.add(wMesh);
+
+      const rGeo = new THREE.BufferGeometry();
+      rGeo.setAttribute('position', new THREE.Float32BufferAttribute(roofPos, 3));
+      rGeo.setAttribute('color', new THREE.Float32BufferAttribute(roofCol, 3));
+      rGeo.computeVertexNormals();
+      const rMesh = new THREE.Mesh(
+        rGeo,
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })
+      );
+      rMesh.castShadow = true;
+      rMesh.receiveShadow = true;
+      snowRoofMats.push(rMesh.material);
+      scene.add(rMesh);
+
+      console.log(`[Overture] Rendered ${buildings.length} real building footprints in 2 draw calls!`);
+    })
+    .catch(err => console.warn('[Overture] Failed to load buildings:', err));
+
+  // 2. 926 Real NRCan 1m LiDAR Tree Crowns (exact laser-measured heights!)
+  fetch('./data/lidar-canopy.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      const trees = data?.trees;
+      if (!Array.isArray(trees) || trees.length === 0) return;
+
+      const dummy = new THREE.Object3D();
+      const trkGeo = new THREE.CylinderGeometry(0.16, 0.28, 1.0, 6);
+      const trkMat = new THREE.MeshStandardMaterial({ color: 0x4b3828, roughness: 0.95 });
+      const trkIM = new THREE.InstancedMesh(trkGeo, trkMat, trees.length);
+
+      const crnGeo = new THREE.DodecahedronGeometry(1.0, 1);
+      const crnMat = new THREE.MeshStandardMaterial({ color: 0x3b6e34, roughness: 0.88 });
+      foliageMats.push(crnMat);
+      const crnIM = new THREE.InstancedMesh(crnGeo, crnMat, trees.length);
+      crnIM.castShadow = true;
+
+      for (let i = 0; i < trees.length; i++) {
+        const [tx, tz, th] = trees[i];
+        const y = getTerrainHeight(tx, tz);
+        const trunkH = th * 0.42;
+        const crownR = Math.max(1.8, Math.min(6.2, th * 0.28));
+
+        dummy.position.set(tx, y + trunkH * 0.5, tz);
+        dummy.rotation.set(0, i * 0.7, 0);
+        dummy.scale.set(1, trunkH, 1);
+        dummy.updateMatrix();
+        trkIM.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(tx, y + trunkH + crownR * 0.75, tz);
+        dummy.scale.set(crownR, crownR * 1.15, crownR);
+        dummy.updateMatrix();
+        crnIM.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(trkIM, crnIM);
+      console.log(`[LiDAR Canopy] Rendered ${trees.length} real laser-measured trees in 2 draw calls!`);
+    })
+    .catch(err => console.warn('[LiDAR Canopy] Failed to load:', err));
+
+  // 3. Ontario LIO Environmental Layers (Woods, Perth County Soil Survey, Constructed Municipal Drains)
+  fetch('./data/lio-env.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(lio => {
+      if (!lio) return;
+      const eg = new THREE.Group();
+      scene.add(eg);
+
+      const addEnvPoly = (pts, color, opacity, lift) => {
+        if (!pts || pts.length < 3) return;
+        const sh = new THREE.Shape();
+        sh.moveTo(pts[0][0], -pts[0][1]);
+        for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], -pts[i][1]);
+        sh.closePath();
+        const geo = new THREE.ShapeGeometry(sh);
+        geo.rotateX(-Math.PI / 2);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          pos.setY(i, getTerrainHeight(pos.getX(i), pos.getZ(i)) + lift);
+        }
+        const m = new THREE.Mesh(
+          geo,
+          new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })
+        );
+        eg.add(m);
+      };
+
+      for (const w of (lio.woods || [])) {
+        for (const ring of (w.rings || [w.pts]).filter(Boolean)) {
+          addEnvPoly(ring, 0x295224, 0.24, 0.10);
+        }
+      }
+
+      for (const s of (lio.soils || [])) {
+        const name = (s.SOIL_NAME1 || s.name || '').toUpperCase();
+        const col = name.includes('BOTTOM') ? 0x3b6352
+          : name.includes('MUCK') ? 0x3b3124
+          : 0x6f7a58;
+        const op = name.includes('BOTTOM') || name.includes('MUCK') ? 0.16 : 0.05;
+        for (const ring of (s.rings || [s.pts]).filter(Boolean)) {
+          addEnvPoly(ring, col, op, 0.06);
+        }
+      }
+
+      const drainMat = new THREE.MeshBasicMaterial({
+        color: 0x3f7ca1,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      for (const d of (lio.drains || [])) {
+        const pts = d.pts;
+        if (!pts || pts.length < 2) continue;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
+          const dx = x2 - x1, dz = z2 - z1;
+          const len = Math.hypot(dx, dz);
+          if (len < 1) continue;
+          const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
+          const seg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, len), drainMat);
+          seg.rotation.x = -Math.PI / 2;
+          seg.rotation.z = -Math.atan2(dx, dz);
+          seg.position.set(mx, getTerrainHeight(mx, mz) + 0.11, mz);
+          eg.add(seg);
+        }
+      }
+
+      console.log(`[LIO Env] Rendered ${(lio.woods || []).length} woods, ${(lio.soils || []).length} soils, ${(lio.drains || []).length} constructed drains`);
+    })
+    .catch(err => console.warn('[LIO Env] Failed to load:', err));
 }
 
 /* ---------------- Helpers ---------------- */

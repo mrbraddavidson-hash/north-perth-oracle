@@ -56,6 +56,9 @@ export interface WeatherTelemetry {
   conditionLabel: string;
   barometricPressureHpa: number; // sea-level pressure, as weather reports quote it
   cloudCoverPercent: number;
+  uv_index?: number | null;
+  shortwave_radiation?: number | null;
+  snow_depth?: number | null;
   dailyForecast?: DailyForecast[];
   hourlyForecast?: HourlyForecastItem[];
   updatedAt: string; // when this site fetched it (ISO)
