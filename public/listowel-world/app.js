@@ -498,26 +498,26 @@ async function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(WEATHER_META.Sunny.fog, 320, 1450);
+  scene.fog = new THREE.Fog(WEATHER_META.Sunny.fog, 420, 1850);
 
   camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, 4800);
 
   // Real cinema-grade post-processing pipeline (subtle bloom on sun, river glints, headlights, marquee & lit windows!)
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.22, 0.55, 0.88);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.50, 0.90);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
   buildSkyAndClouds();
 
-  hemiLight = new THREE.HemisphereLight(0xc5e3fa, 0x4b5c46, 0.95);
+  hemiLight = new THREE.HemisphereLight(0xd2e8ff, 0x3e4c36, 1.05);
   scene.add(hemiLight);
 
-  sunLight = new THREE.DirectionalLight(0xfff6e3, 2.35);
+  sunLight = new THREE.DirectionalLight(0xfff1d6, 2.55);
   sunLight.position.set(280, 320, 210);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(4096, 4096);
@@ -528,7 +528,8 @@ async function init() {
   sunLight.shadow.camera.bottom = -d;
   sunLight.shadow.camera.near = 30;
   sunLight.shadow.camera.far = 900;
-  sunLight.shadow.bias = -0.00045;
+  sunLight.shadow.bias = -0.00035;
+  sunLight.shadow.normalBias = 0.045;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -2220,30 +2221,43 @@ function loadOsmExtras() {
         }
       }
 
-      // 6. 54 Exact Mapped OSM Trees (instanced trunk + lush foliage crown)
+      // 6. 54 Exact Mapped OSM Trees (bark trunk + volumetric alpha-cutout leafy crown cards!)
       const trees = extras.trees || [];
       if (trees.length > 0) {
-        const trkGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.2, 7);
-        const trkMat = new THREE.MeshStandardMaterial({ color: 0x4d3a2c, roughness: 0.94 });
+        const barkTex = makeBarkTexture();
+        const trkGeo = new THREE.CylinderGeometry(0.16, 0.28, 3.2, 7);
+        const trkMat = new THREE.MeshStandardMaterial({ map: barkTex, color: 0xffffff, roughness: 0.95 });
         const trkIM = new THREE.InstancedMesh(trkGeo, trkMat, trees.length);
-        const crnGeo = new THREE.DodecahedronGeometry(2.6, 1);
-        const crnMat = new THREE.MeshStandardMaterial({ color: 0x3b6e35, roughness: 0.88 });
+        const crnGeo = buildLeafyCrownGeometry();
+        const crnMat = new THREE.MeshStandardMaterial({
+          map: makeLeafClusterTexture(),
+          color: 0x4a7d3c,
+          alphaTest: 0.34,
+          side: THREE.DoubleSide,
+          roughness: 0.86,
+        });
         foliageMats.push(crnMat);
         const crnIM = new THREE.InstancedMesh(crnGeo, crnMat, trees.length);
         crnIM.castShadow = true;
+        crnIM.receiveShadow = true;
+        const tCol = new THREE.Color();
+        const greens = [0xffffff, 0xe8f5d6, 0xd8ecd0, 0xf2f0cf, 0xcfe8ca];
         trees.forEach((tr, i) => {
           const y = getTerrainHeight(tr.x, tr.z);
-          const sc = 0.85 + (i % 5) * 0.14;
-          dummy.position.set(tr.x, y + 1.6 * sc, tr.z);
+          const sc = 0.88 + (i % 5) * 0.14;
+          dummy.position.set(tr.x, y + 1.55 * sc, tr.z);
           dummy.rotation.set(0, i * 1.1, 0);
           dummy.scale.set(sc, sc, sc);
           dummy.updateMatrix();
           trkIM.setMatrixAt(i, dummy.matrix);
           dummy.position.set(tr.x, y + 4.4 * sc, tr.z);
-          dummy.scale.set(sc, sc * 1.1, sc);
+          dummy.scale.set(sc * 2.55, sc * 2.65, sc * 2.55);
           dummy.updateMatrix();
           crnIM.setMatrixAt(i, dummy.matrix);
+          tCol.setHex(greens[i % greens.length]);
+          crnIM.setColorAt(i, tCol);
         });
+        if (crnIM.instanceColor) crnIM.instanceColor.needsUpdate = true;
         g.add(trkIM, crnIM);
       }
 
@@ -2252,22 +2266,119 @@ function loadOsmExtras() {
     .catch(err => console.warn('[OSM Extras] Failed to load:', err));
 }
 
+function buildLeafyCrownGeometry() {
+  // 6 angled intersecting cards forming a volumetric alpha-cutout leafy tree crown (zero blob silhouettes!)
+  const pos = [];
+  const uv = [];
+  const angles = [0, Math.PI / 3, (2 * Math.PI) / 3];
+  const addQuad = (rotY, rotX, oy, w, h) => {
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const xform = (lx, ly) => {
+      // tilt around X
+      const y1 = ly * cx;
+      const z1 = ly * sx;
+      // rotate around Y
+      const x2 = lx * cy + z1 * sy;
+      const z2 = -lx * sy + z1 * cy;
+      return [x2, y1 + oy, z2];
+    };
+    const hw = w * 0.5, hh = h * 0.5;
+    const p0 = xform(-hw, -hh), p1 = xform(hw, -hh), p2 = xform(hw, hh), p3 = xform(-hw, hh);
+    pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+  };
+  for (const a of angles) {
+    addQuad(a, 0.14, 0.0, 2.2, 2.1);
+  }
+  addQuad(0.4, -0.55, 0.35, 1.9, 1.75);
+  addQuad(2.1, 0.58, 0.25, 1.85, 1.7);
+  addQuad(1.2, 1.32, 0.15, 2.0, 1.9);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+function makeBuildingFacadeTexture() {
+  // Neutral grayscale-tinted Ontario facade atlas (brick/siding courses + reflective windows + eaves shadow)
+  // Designed to multiply cleanly with per-building vertexColors!
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#eceae4';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle horizontal siding / masonry courses
+  for (let y = 0; y < 512; y += 12) {
+    ctx.fillStyle = (Math.floor(y / 12) % 2 === 0) ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.04)';
+    ctx.fillRect(0, y, 512, 2);
+  }
+  // Soft brick/stucco grain
+  for (let i = 0; i < 4500; i++) {
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.03)';
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 4, 2);
+  }
+  // Eaves shadow at top & plinth foundation band at bottom
+  const topGrad = ctx.createLinearGradient(0, 0, 0, 56);
+  topGrad.addColorStop(0, 'rgba(0,0,0,0.34)');
+  topGrad.addColorStop(1, 'rgba(0,0,0,0.0)');
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, 512, 56);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, 474, 512, 38);
+
+  // Crisp 4x2 grid of Ontario residential/commercial windows with frames & sills
+  const cols = 4, rows = 2;
+  const cw = 512 / cols, rh = 420 / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const wx = col * cw + 34;
+      const wy = 48 + r * rh + 34;
+      const ww = 60, wh = 88;
+      // Outer trim
+      ctx.fillStyle = '#f5f2ea';
+      ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 10);
+      // Window glass gradient (sky reflection top -> dark interior bottom)
+      const g = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      g.addColorStop(0, '#5a6e82');
+      g.addColorStop(0.45, '#334252');
+      g.addColorStop(1, '#232c36');
+      ctx.fillStyle = g;
+      ctx.fillRect(wx, wy, ww, wh);
+      // Mullion crossbars
+      ctx.fillStyle = 'rgba(240,236,228,0.85)';
+      ctx.fillRect(wx + ww * 0.5 - 2, wy, 4, wh);
+      ctx.fillRect(wx, wy + wh * 0.48 - 2, ww, 4);
+      // Sill shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(wx - 5, wy + wh + 6, ww + 10, 4);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+
 /* ---------------- Overture Maps (3,105 Buildings), NRCan 1m LiDAR Canopy (926 Trees) & Ontario LIO Env ---------------- */
 function loadOvertureAndEnvLayers() {
-  // 1. 3,105 Real Overture Building Footprints (merged into 2 fast GPU BufferGeometries: walls + roofs!)
+  // 1. 3,105 Real Overture Building Footprints (UV-mapped facade windows + shingled roofs in 2 draw calls!)
   fetch('./data/overture-buildings.json')
     .then(r => (r.ok ? r.json() : null))
     .then(buildings => {
       if (!Array.isArray(buildings) || buildings.length === 0) return;
 
-      const wallPos = [], wallCol = [];
-      const roofPos = [], roofCol = [];
+      const wallPos = [], wallCol = [], wallUv = [];
+      const roofPos = [], roofCol = [], roofUv = [];
       const c = new THREE.Color();
 
-      const resWalls = [0xd8d1c5, 0xc9b9a6, 0xb8a898, 0xcdc8bf, 0xb89684, 0x8f8a82];
-      const indWalls = [0xa8aeb2, 0x9aa0a4, 0x8d9296];
-      const comWalls = [0xb28f78, 0x9c7b67, 0x8c7060];
-      const roofShades = [0x4c4a48, 0x5d5752, 0x3e4246, 0x675b50, 0x504944];
+      const resWalls = [0xdfd8cc, 0xd4c2ad, 0xc4b3a1, 0xd6d1c8, 0xc29984, 0xa8a39a];
+      const indWalls = [0xb2b8bc, 0xa3a9ad, 0x959a9e];
+      const comWalls = [0xc2997d, 0xad866d, 0x9c7966];
+      const roofShades = [0x8b8681, 0x9b9187, 0x767d84, 0xa39586, 0x847a73];
 
       for (let bi = 0; bi < buildings.length; bi++) {
         const b = buildings[bi];
@@ -2287,37 +2398,51 @@ function loadOvertureAndEnvLayers() {
           : cls.includes('com') || cls.includes('ret') ? comWalls
           : resWalls;
         c.setHex(pal[bi % pal.length]);
-        const rBase = c.r * 0.78, gBase = c.g * 0.78, bBase = c.b * 0.78;
+        const rBase = c.r * 0.80, gBase = c.g * 0.80, bBase = c.b * 0.80;
         const rTop = c.r, gTop = c.g, bTop = c.b;
+        const vTop = Math.max(0.5, (y1 - y0) / 6.8);
 
         for (let i = 0; i < pts.length; i++) {
           const [x1, z1] = pts[i];
           const [x2, z2] = pts[(i + 1) % pts.length];
-          // Two triangles per wall quad (DoubleSide handles winding cleanly)
+          const edgeLen = Math.hypot(x2 - x1, z2 - z1);
+          const uLen = Math.max(0.25, edgeLen / 11.5);
+          // Two triangles per wall quad with world-scaled UVs for crisp windows
           wallPos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2);
+          wallUv.push(0, 0, uLen, 0, uLen, vTop);
           wallCol.push(rBase, gBase, bBase, rBase, gBase, bBase, rTop, gTop, bTop);
           wallPos.push(x1, y0, z1, x2, y1, z2, x1, y1, z1);
+          wallUv.push(0, 0, uLen, vTop, 0, vTop);
           wallCol.push(rBase, gBase, bBase, rTop, gTop, bTop, rTop, gTop, bTop);
         }
 
-        // Fan-triangulate roof polygon at y1
+        // Fan-triangulate roof polygon at y1 with world-scaled shingle UVs
         c.setHex(roofShades[bi % roofShades.length]);
         const [x0, z0] = pts[0];
         for (let i = 1; i < pts.length - 1; i++) {
           const [x1, z1] = pts[i];
           const [x2, z2] = pts[i + 1];
           roofPos.push(x0, y1, z0, x1, y1, z1, x2, y1, z2);
+          roofUv.push(x0 / 7, z0 / 7, x1 / 7, z1 / 7, x2 / 7, z2 / 7);
           roofCol.push(c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b);
         }
       }
 
       const wGeo = new THREE.BufferGeometry();
       wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+      wGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wallUv, 2));
       wGeo.setAttribute('color', new THREE.Float32BufferAttribute(wallCol, 3));
       wGeo.computeVertexNormals();
+      const facadeTex = makeBuildingFacadeTexture();
       const wMesh = new THREE.Mesh(
         wGeo,
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })
+        new THREE.MeshStandardMaterial({
+          map: facadeTex,
+          vertexColors: true,
+          roughness: 0.84,
+          metalness: 0.04,
+          side: THREE.DoubleSide,
+        })
       );
       wMesh.castShadow = true;
       wMesh.receiveShadow = true;
@@ -2325,22 +2450,28 @@ function loadOvertureAndEnvLayers() {
 
       const rGeo = new THREE.BufferGeometry();
       rGeo.setAttribute('position', new THREE.Float32BufferAttribute(roofPos, 3));
+      rGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roofUv, 2));
       rGeo.setAttribute('color', new THREE.Float32BufferAttribute(roofCol, 3));
       rGeo.computeVertexNormals();
       const rMesh = new THREE.Mesh(
         rGeo,
-        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })
+        new THREE.MeshStandardMaterial({
+          map: makeShingleTexture('#8d8983'),
+          vertexColors: true,
+          roughness: 0.90,
+          side: THREE.DoubleSide,
+        })
       );
       rMesh.castShadow = true;
       rMesh.receiveShadow = true;
       snowRoofMats.push(rMesh.material);
       scene.add(rMesh);
 
-      console.log(`[Overture] Rendered ${buildings.length} real building footprints in 2 draw calls!`);
+      console.log(`[Overture] Rendered ${buildings.length} textured building footprints with windows & shingles in 2 draw calls!`);
     })
     .catch(err => console.warn('[Overture] Failed to load buildings:', err));
 
-  // 2. 926 Real NRCan 1m LiDAR Tree Crowns (exact laser-measured heights!)
+  // 2. 926 Real NRCan 1m LiDAR Tree Crowns (textured bark trunks + alpha-cutout leafy crown cards!)
   fetch('./data/lidar-canopy.json')
     .then(r => (r.ok ? r.json() : null))
     .then(data => {
@@ -2348,21 +2479,30 @@ function loadOvertureAndEnvLayers() {
       if (!Array.isArray(trees) || trees.length === 0) return;
 
       const dummy = new THREE.Object3D();
-      const trkGeo = new THREE.CylinderGeometry(0.16, 0.28, 1.0, 6);
-      const trkMat = new THREE.MeshStandardMaterial({ color: 0x4b3828, roughness: 0.95 });
+      const trkGeo = new THREE.CylinderGeometry(0.14, 0.28, 1.0, 7);
+      const trkMat = new THREE.MeshStandardMaterial({ map: makeBarkTexture(), color: 0xffffff, roughness: 0.95 });
       const trkIM = new THREE.InstancedMesh(trkGeo, trkMat, trees.length);
 
-      const crnGeo = new THREE.DodecahedronGeometry(1.0, 1);
-      const crnMat = new THREE.MeshStandardMaterial({ color: 0x3b6e34, roughness: 0.88 });
+      const crnGeo = buildLeafyCrownGeometry();
+      const crnMat = new THREE.MeshStandardMaterial({
+        map: makeLeafClusterTexture(),
+        color: 0x4b7e3c,
+        alphaTest: 0.34,
+        side: THREE.DoubleSide,
+        roughness: 0.86,
+      });
       foliageMats.push(crnMat);
       const crnIM = new THREE.InstancedMesh(crnGeo, crnMat, trees.length);
       crnIM.castShadow = true;
+      crnIM.receiveShadow = true;
+      const tCol = new THREE.Color();
+      const greens = [0xffffff, 0xe6f2d4, 0xd4ebd0, 0xf2efcc, 0xcbe5c6, 0xe0edd8];
 
       for (let i = 0; i < trees.length; i++) {
         const [tx, tz, th] = trees[i];
         const y = getTerrainHeight(tx, tz);
         const trunkH = th * 0.42;
-        const crownR = Math.max(1.8, Math.min(6.2, th * 0.28));
+        const crownR = Math.max(2.0, Math.min(6.4, th * 0.30));
 
         dummy.position.set(tx, y + trunkH * 0.5, tz);
         dummy.rotation.set(0, i * 0.7, 0);
@@ -2370,13 +2510,17 @@ function loadOvertureAndEnvLayers() {
         dummy.updateMatrix();
         trkIM.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(tx, y + trunkH + crownR * 0.75, tz);
-        dummy.scale.set(crownR, crownR * 1.15, crownR);
+        dummy.position.set(tx, y + trunkH + crownR * 0.68, tz);
+        dummy.rotation.set(0, i * 1.9, 0);
+        dummy.scale.set(crownR, crownR * 1.12, crownR);
         dummy.updateMatrix();
         crnIM.setMatrixAt(i, dummy.matrix);
+        tCol.setHex(greens[i % greens.length]);
+        crnIM.setColorAt(i, tCol);
       }
+      if (crnIM.instanceColor) crnIM.instanceColor.needsUpdate = true;
       scene.add(trkIM, crnIM);
-      console.log(`[LiDAR Canopy] Rendered ${trees.length} real laser-measured trees in 2 draw calls!`);
+      console.log(`[LiDAR Canopy] Rendered ${trees.length} leafy alpha-cutout trees in 2 draw calls!`);
       buildTerrainClutter(trees);
     })
     .catch(err => console.warn('[LiDAR Canopy] Failed to load:', err));
