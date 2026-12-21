@@ -109,7 +109,7 @@ let osmData = null, aerialMeta = null, demData = null;
 let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
 let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
 let roadMat, sidewalkMat;
-let playerGroup, playerParts, bikeGroup, carGroup, dogGroup, dogParts;
+let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts;
 let npcList = [], trafficList = [], parkedCarGroups = [], streetLampGroups = [], parkBenchGroups = [], birdList = [], treeGroups = [];
 let precipDrops = [];
 let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [];
@@ -2275,6 +2275,27 @@ function loadMeshyVehicles() {
           n.mixer = mixer;
         }
       });
+      // Upgrade the player's own walk avatar with the animated Meshy Pro pedestrian-walk.glb!
+      if (playerGroup) {
+        while (playerGroup.children.length > 0) playerGroup.remove(playerGroup.children[0]);
+        const pClone = SkeletonUtils.clone(root);
+        pClone.rotation.y = Math.PI; // face forward away from the third-person camera
+        pClone.traverse((c) => {
+          if (c.isMesh) {
+            c.castShadow = true;
+            c.receiveShadow = true;
+            c.frustumCulled = false;
+          }
+        });
+        playerGroup.add(makeShadow(0.75), pClone);
+        if (walkClip) {
+          playerMixer = new THREE.AnimationMixer(pClone);
+          playerWalkAction = playerMixer.clipAction(walkClip);
+          playerWalkAction.timeScale = 1.0;
+          playerWalkAction.play();
+        }
+        console.log('[Meshy] Upgraded player avatar with animated pedestrian-walk.glb!');
+      }
       console.log(`[Meshy] Upgraded ${npcList.length} NPCs with animated pedestrian-walk.glb (clip=${walkClip?.name || 'none'})`);
     },
     undefined,
@@ -3610,7 +3631,15 @@ function animate(now) {
   bikeGroup.position.set(state.pos.x, groundY + 0.08, state.pos.z); bikeGroup.rotation.y = state.yaw;
   carGroup.position.set(state.pos.x, groundY + 0.08, state.pos.z); carGroup.rotation.y = state.yaw;
 
-  if (moving && state.mode === 'walk') {
+  if (playerMixer) {
+    if (moving && state.mode === 'walk') {
+      const spd = Math.hypot(vx, vz);
+      playerMixer.update(dt * Math.max(0.65, Math.min(1.6, spd / 4.2)));
+    } else if (playerWalkAction) {
+      playerWalkAction.time = 0.0;
+      playerMixer.update(0.0);
+    }
+  } else if (moving && state.mode === 'walk') {
     const swing = Math.sin(now * 0.012) * 0.55;
     playerParts.legL.rotation.x = swing; playerParts.legR.rotation.x = -swing;
     playerParts.armL.rotation.x = -swing * 0.8; playerParts.armR.rotation.x = swing * 0.8;
