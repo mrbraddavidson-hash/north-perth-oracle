@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -1985,7 +1986,45 @@ function loadMeshyVehicles() {
 
   swapPropSet('./models/streetlamp.glb', streetLampGroups, true);
   swapPropSet('./models/park-bench.glb', parkBenchGroups, false);
-  swapPropSet('./models/pedestrian.glb', npcList, false);
+
+  // Load Meshy auto-rigged walking pedestrian with real skeletal AnimationMixer!
+  vehicleLoader.load(
+    './models/pedestrian-walk.glb',
+    (gltf) => {
+      const root = gltf.scene;
+      const walkClip = gltf.animations && gltf.animations[0];
+      root.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
+      });
+      npcList.forEach((n, idx) => {
+        const target = n.g;
+        while (target.children.length > 0) target.remove(target.children[0]);
+        const clone = SkeletonUtils.clone(root);
+        clone.traverse((c) => {
+          if (c.isMesh) {
+            c.castShadow = true;
+            c.receiveShadow = true;
+            c.frustumCulled = false;
+          }
+        });
+        target.add(clone);
+        if (walkClip) {
+          const mixer = new THREE.AnimationMixer(clone);
+          const action = mixer.clipAction(walkClip);
+          action.timeScale = 0.85 + (idx % 3) * 0.14;
+          action.time = (idx * 0.37) % Math.max(0.1, walkClip.duration);
+          action.play();
+          n.mixer = mixer;
+        }
+      });
+      console.log(`[Meshy] Upgraded ${npcList.length} NPCs with animated pedestrian-walk.glb (clip=${walkClip?.name || 'none'})`);
+    },
+    undefined,
+    (err) => console.warn('[Meshy] Could not load pedestrian-walk.glb:', err)
+  );
 }
 
 /* ---------------- Helpers ---------------- */
@@ -2914,8 +2953,11 @@ function updateAmbientLife(now, dt) {
   for (const n of npcList) {
     n.t += dt * (n.rt.speed / 120) * n.dir;
     if (n.t > 1) { n.t = 1; n.dir = -1; } if (n.t < 0) { n.t = 0; n.dir = 1; }
-    const nx = n.rt.x1 + (n.rt.x2 - n.rt.x1) * n.t, nz = n.rt.z1 + (n.rt.z2 - n.rt.z1) * n.t;
+    const dx = n.rt.x2 - n.rt.x1, dz = n.rt.z2 - n.rt.z1;
+    const nx = n.rt.x1 + dx * n.t, nz = n.rt.z1 + dz * n.t;
     n.g.position.set(nx, getTerrainHeight(nx, nz) + 0.08, nz);
+    n.g.rotation.y = Math.atan2(dx * n.dir, dz * n.dir);
+    if (n.mixer) n.mixer.update(dt);
   }
   for (const c of trafficList) {
     c.dist += c.dir * c.speed * dt;
