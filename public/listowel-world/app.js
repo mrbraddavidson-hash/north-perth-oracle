@@ -1151,6 +1151,9 @@ function buildHeroLandmarks() {
   // 7. Listowel Park Amphitheatre (742, -182) — Blender 5.2 GLB
   placeHeroGLB('./models/amphitheatre.glb', 742, -182, 2.1, 1.0);
 
+  // 7b. Original 1890s Victorian Main Street storefront block (4 attached heritage units, Blender 5.2 GLB)
+  placeHeroGLB('./models/main-street-block.glb', -52.0, 23.4, -GRID_RAD, 1.0);
+
   // 8. Heritage streetlamps + potted planters along Main St & Wallace Ave
   const postMat = new THREE.MeshStandardMaterial({ color: 0x1c2a24, metalness: 0.65, roughness: 0.38 });
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffd07a, emissiveIntensity: 0.25 });
