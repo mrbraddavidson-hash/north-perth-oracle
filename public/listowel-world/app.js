@@ -57,7 +57,7 @@ const LANDMARKS = [
   { id: 'downtown', cat: 'Downtown', name: 'Main St & Wallace Ave', x: 0, z: 0, yaw: -0.6, desc: 'The historic crossroads of Listowel, lined with late-19th-century Wallace-brick storefronts, heritage banks, and local cafés.', jumps: ['library', 'capitol', 'park'] },
   { id: 'library', cat: 'Heritage', name: 'Carnegie Library (1907)', x: -198, z: -54, yaw: 0.0, desc: 'Designed by William E. Binning (1907) with a $10,000 Carnegie grant in rusticated stone-block, Romanesque arched entrance, and dark slate hip roof.', jumps: ['christchurch', 'downtown', 'knox'] },
   { id: 'christchurch', cat: 'Heritage', name: 'Christ Church Anglican', x: -145, z: -102, yaw: 0.0, desc: 'Old English Gothic Revival stone church (1896) featuring cruciform transepts, heavy stepped buttresses with stone copings, and a crenelated bell tower.', jumps: ['library', 'knox'] },
-  { id: 'capitol', cat: 'Downtown', name: 'Capitol Twin Theatre', x: 28, z: -92, yaw: 0.0, desc: 'Built c. 1890 in historic red-brown clay brick with cream cornice parapet and glowing marquee canopy on Wallace Avenue North.', jumps: ['downtown', 'townhall'] },
+  { id: 'capitol', cat: 'Downtown', name: 'Capitol Twin Theatre', x: 12.0, z: 1.8, yaw: 0.0, desc: 'Built c. 1890 in historic red-brown clay brick with cream cornice parapet and glowing marquee canopy at 120 Wallace Avenue North.', jumps: ['downtown', 'townhall'] },
   { id: 'townhall', cat: 'Civic', name: 'North Perth Municipal Office', x: 164, z: -222, yaw: 0.4, desc: 'Civic heart of the Municipality of North Perth, serving Listowel, Elma, and Wallace.', jumps: ['park', 'calvary', 'downtown'] },
   { id: 'park', cat: 'Parks', name: 'Listowel Memorial Park', x: 705, z: -155, yaw: 1.2, desc: 'The crown jewel of Listowel’s green spaces, wrapped by the Middle Maitland River, Rotary Walkway, playgrounds, and shaded lawns.', jumps: ['amphitheatre', 'river', 'fairgrounds'] },
   { id: 'amphitheatre', cat: 'Parks', name: 'Memorial Park Amphitheatre', x: 742, z: -182, yaw: -2.0, desc: 'Scenic outdoor bandshell nestled against the naturalized banks of the Middle Maitland River for summer concerts.', jumps: ['park', 'river'] },
@@ -1218,8 +1218,8 @@ function buildHeroLandmarks() {
   // 5. North Perth Municipal Office (measured OSM: 57.8x33.8m at 164.1,-221.6) — Blender 5.2 GLB
   placeHeroGLB('./models/municipal-office.glb', 164.1, -221.6, -GRID_RAD, 1.0);
 
-  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — Blender 5.2 GLB, aligned to Wallace Ave N
-  placeHeroGLB('./models/capitol-twin.glb', 28, -92, -GRID_RAD - Math.PI / 2, 1.0);
+  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — exact Overture civic address (3.8, -2.6), front facade on Wallace Ave N
+  placeHeroGLB('./models/capitol-twin.glb', 12.0, 1.8, -GRID_RAD - Math.PI / 2, 1.0);
 
   // 7. Listowel Park Amphitheatre (742, -182) — Blender 5.2 GLB
   placeHeroGLB('./models/amphitheatre.glb', 742, -182, 2.1, 1.0);
@@ -1287,15 +1287,15 @@ function buildRealPhotoStorefronts() {
     scene.add(g);
   };
 
-  // 1. Capitol Twin Cinema real front entrance panel mounted flush against capitol-twin.glb (facing Wallace Ave N)
+  // 1. Capitol Twin Cinema real front entrance panel mounted flush against capitol-twin.glb (120 Wallace Ave N)
   {
     const g = new THREE.Group();
-    const gy = getTerrainHeight(28, -92);
+    const gy = getTerrainHeight(12.0, 1.8);
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 5.2), loadPhoto('./textures/facades/capitol-cinema.jpg'));
     panel.position.set(0, 2.7, 8.35);
     panel.receiveShadow = true;
     g.add(panel);
-    g.position.set(28, gy, -92);
+    g.position.set(12.0, gy, 1.8);
     g.rotation.y = -GRID_RAD - Math.PI / 2;
     scene.add(g);
   }
@@ -1745,7 +1745,7 @@ function buildStreetDetails() {
   // Hero & manually-verified landmark signs first
   addRealSign('CARNEGIE LIBRARY', -198.0, 11.4, -54.0, 'library');
   addRealSign('CHRIST CHURCH', -145.0, 11.8, -102.0, 'place_of_worship');
-  addRealSign('CAPITOL TWIN', 28.0, 13.6, -92.0, 'theatre');
+  addRealSign('CAPITOL TWIN', 12.0, 13.6, 1.8, 'theatre');
   addRealSign('MUNICIPAL OFFICE', 164.1, 11.4, -221.6, 'townhall');
   // Every single named OSM business, bank, church, school & shop across ALL of Listowel!
   for (const p of (osmData.places || [])) {
