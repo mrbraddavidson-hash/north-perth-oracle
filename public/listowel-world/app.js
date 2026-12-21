@@ -534,13 +534,18 @@ async function init() {
 
   setLoadProgress(38, 'Loading official Ontario LIO orthophotos & DEM LiDAR…', 'Stage 2 of 4');
   const texLoader = new THREE.TextureLoader();
-  const [osmRes, aerialRes, coreMetaRes, demRes, aerialTex, coreTex] = await Promise.all([
+  const loadOptTex = (url) => texLoader.loadAsync(url).catch(() => null);
+  const [osmRes, aerialRes, coreMetaRes, demRes, aerialTex, coreTex, normTex, roughTex, farmTex, coreAlphaTex] = await Promise.all([
     fetch('./data/osm-listowel.json'),
     fetch('./data/aerial-meta.json'),
     fetch('./data/core-ortho-meta.json'),
     fetch('./data/listowel-dem.json'),
     texLoader.loadAsync('./data/listowel-aerial.jpg'),
     texLoader.loadAsync('./data/listowel-core-ortho.jpg'),
+    loadOptTex('./textures/terrain-detail-normal.png'),
+    loadOptTex('./textures/terrain-detail-roughness.png'),
+    loadOptTex('./textures/farmland-horizon.jpg'),
+    loadOptTex('./textures/core-edge-alpha.png'),
   ]);
   osmData = await osmRes.json();
   aerialMeta = await aerialRes.json();
@@ -575,7 +580,7 @@ async function init() {
   coreTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
   setLoadProgress(68, 'Raising heritage buildings, trees & Maitland River…', 'Stage 3 of 4');
-  buildBaseWorld(aerialTex, coreTex, coreMeta);
+  buildBaseWorld(aerialTex, coreTex, coreMeta, { normTex, roughTex, farmTex, coreAlphaTex });
   buildHeroLandmarks();
   buildStreetDetails();
   loadOsmExtras();
@@ -634,26 +639,81 @@ async function init() {
 }
 
 /* ---------------- Ground (Real Aerial Photo!), River, Roads, Buildings ---------------- */
-function buildBaseWorld(aerialTex, coreTex, coreMeta) {
-  // Outer rural farmland plane (covers full 4km+ town & Perth County horizon)
-  outerGroundMat = new THREE.MeshStandardMaterial({ color: SEASON_META.Summer.groundOuter, roughness: 0.98 });
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600), outerGroundMat);
+function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
+  const { normTex, roughTex, farmTex, coreAlphaTex } = pbr;
+  const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  if (normTex) {
+    normTex.wrapS = normTex.wrapT = THREE.RepeatWrapping;
+    normTex.repeat.set(110, 98);
+    normTex.anisotropy = maxAniso;
+  }
+  if (roughTex) {
+    roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
+    roughTex.repeat.set(110, 98);
+    roughTex.anisotropy = maxAniso;
+  }
+
+  // Subdivided Perth County farmland horizon skirt (eliminates the 18m cliff drop & solid-color void!)
+  if (farmTex) {
+    farmTex.colorSpace = THREE.SRGBColorSpace;
+    farmTex.wrapS = farmTex.wrapT = THREE.RepeatWrapping;
+    farmTex.repeat.set(14, 14);
+    farmTex.anisotropy = maxAniso;
+  }
+  outerGroundMat = new THREE.MeshStandardMaterial({
+    map: farmTex || null,
+    color: farmTex ? 0xffffff : SEASON_META.Summer.groundOuter,
+    normalMap: normTex || null,
+    normalScale: new THREE.Vector2(0.25, 0.25),
+    roughness: 0.96,
+    metalness: 0.0,
+  });
+  const outerGeo = new THREE.PlaneGeometry(7600, 7600, 96, 96);
+  {
+    const { minX, maxX, minZ, maxZ } = aerialMeta;
+    const pos = outerGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const wx = pos.getX(i);
+      const wz = -pos.getY(i);
+      const dxOut = Math.max(0, minX - wx, wx - maxX);
+      const dzOut = Math.max(0, minZ - wz, wz - maxZ);
+      const dOut = Math.hypot(dxOut, dzOut);
+      // Sample closest DEM edge elevation (getTerrainHeight clamps to aerial bounds)
+      const edgeH = getTerrainHeight(wx, wz);
+      if (dOut <= 1) {
+        // Slightly tuck strictly underneath the aerial photo so it never z-fights
+        pos.setZ(i, edgeH - 0.45);
+      } else {
+        // Gentle rolling Perth County farmland fading smoothly from the real LiDAR edge
+        const roll = Math.sin(wx * 0.0019) * Math.cos(wz * 0.0017) * 4.5 + Math.sin((wx + wz) * 0.0009) * 3.0;
+        const blend = Math.min(1, dOut / 600);
+        const drop = Math.min(1, dOut / 80) * 0.15;
+        pos.setZ(i, edgeH + roll * blend - drop);
+      }
+    }
+    pos.needsUpdate = true;
+    outerGeo.computeVertexNormals();
+  }
+  const outer = new THREE.Mesh(outerGeo, outerGroundMat);
   outer.rotation.x = -Math.PI / 2;
-  outer.position.y = -14.0;
+  outer.position.y = 0;
   outer.receiveShadow = true;
   scene.add(outer);
 
-  // Real Esri World Imagery aerial orthophoto plane (aligned centimeter-accurately to OSM!)
+  // Real Ontario LIO aerial orthophoto plane (aligned centimeter-accurately to OSM!)
   const aw = aerialMeta.maxX - aerialMeta.minX;
   const ah = aerialMeta.maxZ - aerialMeta.minZ;
   const cxA = (aerialMeta.minX + aerialMeta.maxX) / 2;
   const czA = (aerialMeta.minZ + aerialMeta.maxZ) / 2;
   aerialMat = new THREE.MeshStandardMaterial({
     map: aerialTex,
-    bumpMap: makeMicroGrainBump(),
+    normalMap: normTex || null,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: roughTex || null,
+    bumpMap: normTex ? null : makeMicroGrainBump(),
     bumpScale: 0.035,
     color: 0xffffff,
-    roughness: 0.98,
+    roughness: 1.0,
     metalness: 0.0,
   });
   const aerialGeo = new THREE.PlaneGeometry(aw, ah, demData.gridW - 1, demData.gridH - 1);
@@ -664,28 +724,37 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta) {
   aerialPlane.receiveShadow = true;
   scene.add(aerialPlane);
 
-  // Ultra-sharp ~28 cm/px official Ontario LIO downtown & Memorial Park orthophoto patch!
+  // Ultra-sharp ~28 cm/px official Ontario LIO downtown & Memorial Park patch (feathered alpha edge!)
   if (coreTex && coreMeta) {
     const cw = coreMeta.maxX - coreMeta.minX;
     const ch = coreMeta.maxZ - coreMeta.minZ;
     const cxC = (coreMeta.minX + coreMeta.maxX) / 2;
     const czC = (coreMeta.minZ + coreMeta.maxZ) / 2;
+    const coreNorm = normTex ? normTex.clone() : null;
+    if (coreNorm) { coreNorm.needsUpdate = true; coreNorm.repeat.set(32, 12); }
+    const coreRough = roughTex ? roughTex.clone() : null;
+    if (coreRough) { coreRough.needsUpdate = true; coreRough.repeat.set(32, 12); }
     coreOrthoMat = new THREE.MeshStandardMaterial({
       map: coreTex,
-      bumpMap: makeMicroGrainBump(),
+      alphaMap: coreAlphaTex || null,
+      transparent: Boolean(coreAlphaTex),
+      normalMap: coreNorm || null,
+      normalScale: new THREE.Vector2(0.38, 0.38),
+      roughnessMap: coreRough || null,
+      bumpMap: coreNorm ? null : makeMicroGrainBump(),
       bumpScale: 0.025,
       color: 0xffffff,
-      roughness: 0.98,
+      roughness: 1.0,
       metalness: 0.0,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
-    const coreGeo = new THREE.PlaneGeometry(cw, ch, 128, 64);
+    const coreGeo = new THREE.PlaneGeometry(cw, ch, 140, 80);
     displaceTerrainGeometry(coreGeo, cxC, czC);
     const corePlane = new THREE.Mesh(coreGeo, coreOrthoMat);
     corePlane.rotation.x = -Math.PI / 2;
-    corePlane.position.set(cxC, 0.075, czC);
+    corePlane.position.set(cxC, 0.04, czC);
     corePlane.receiveShadow = true;
     scene.add(corePlane);
   }
@@ -2308,12 +2377,140 @@ function loadOvertureAndEnvLayers() {
       }
       scene.add(trkIM, crnIM);
       console.log(`[LiDAR Canopy] Rendered ${trees.length} real laser-measured trees in 2 draw calls!`);
+      buildTerrainClutter(trees);
     })
     .catch(err => console.warn('[LiDAR Canopy] Failed to load:', err));
 
   // 3. LIO env polygons (woods/soils/drains) intentionally omitted from flat 3D tinting:
   // the real Ontario LIO aerial orthophotography already displays crisp true woodlots, fields & soils
   // without z-fighting diagonal triangles across 1m LiDAR slopes!
+}
+
+/* ---------------- Instanced 3D Ground Clutter (Grass Tufts, Shrubs & Rocks) ---------------- */
+function buildTerrainClutter(lidarTrees) {
+  if (!lidarTrees || lidarTrees.length === 0) return;
+  const rng = mulberry32(20261221);
+  const dummy = new THREE.Object3D();
+
+  // Build 3-blade crossed grass tuft geometry (low-poly, grounded at y=0)
+  const gPos = [];
+  const gCol = [];
+  const bladeSpecs = [
+    { a: 0.0, h: 0.44, w: 0.075, lean: 0.14 },
+    { a: 1.15, h: 0.36, w: 0.07, lean: 0.18 },
+    { a: 2.35, h: 0.48, w: 0.08, lean: 0.12 },
+    { a: 3.7, h: 0.32, w: 0.065, lean: 0.2 },
+    { a: 4.9, h: 0.40, w: 0.072, lean: 0.15 },
+  ];
+  for (const b of bladeSpecs) {
+    const ca = Math.cos(b.a), sa = Math.sin(b.a);
+    const px = -sa * b.w, pz = ca * b.w;
+    const tx = ca * b.lean, tz = sa * b.lean;
+    // Two triangles tapering to tip
+    gPos.push(
+      -px, 0, -pz,  px, 0, pz,  tx, b.h, tz
+    );
+    // Dark grounded base -> bright sunlit tip
+    gCol.push(0.24, 0.38, 0.16,  0.24, 0.38, 0.16,  0.48, 0.68, 0.30);
+  }
+  const grassGeo = new THREE.BufferGeometry();
+  grassGeo.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3));
+  grassGeo.setAttribute('color', new THREE.Float32BufferAttribute(gCol, 3));
+  grassGeo.computeVertexNormals();
+  const grassMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+  });
+  foliageMats.push(grassMat);
+
+  const grassSpots = [];
+  const shrubSpots = [];
+  const rockSpots = [];
+
+  for (let i = 0; i < lidarTrees.length; i++) {
+    const [tx, tz, th] = lidarTrees[i];
+    // Scatter 3-4 grass tufts around each real LiDAR tree crown edge
+    const gCount = 2 + (i % 3);
+    for (let k = 0; k < gCount; k++) {
+      const ang = rng() * Math.PI * 2;
+      const dist = 2.2 + rng() * 5.8;
+      const gx = tx + Math.cos(ang) * dist;
+      const gz = tz + Math.sin(ang) * dist;
+      if (isInsideAnyBuilding(gx, gz) || isNearRoad(gx, gz) || isNearRiver(gx, gz, 2.5)) continue;
+      grassSpots.push([gx, gz, 0.8 + rng() * 1.1]);
+    }
+    // Place understory shrubs near ~35% of trees
+    if (i % 3 === 0) {
+      const ang = rng() * Math.PI * 2;
+      const dist = 2.6 + rng() * 4.2;
+      const sx = tx + Math.cos(ang) * dist;
+      const sz = tz + Math.sin(ang) * dist;
+      if (!isInsideAnyBuilding(sx, sz) && !isNearRoad(sx, sz) && !isNearRiver(sx, sz, 3.0)) {
+        shrubSpots.push([sx, sz, 0.7 + rng() * 0.85 + Math.min(0.4, th * 0.015)]);
+      }
+    }
+    // Scatter weathered limestone rocks near ~20% of trees / slopes
+    if (i % 5 === 0) {
+      const ang = rng() * Math.PI * 2;
+      const dist = 1.8 + rng() * 5.0;
+      const rx = tx + Math.cos(ang) * dist;
+      const rz = tz + Math.sin(ang) * dist;
+      if (!isInsideAnyBuilding(rx, rz) && !isNearRoad(rx, rz) && !isNearRiver(rx, rz, 2.0)) {
+        rockSpots.push([rx, rz, 0.45 + rng() * 0.85]);
+      }
+    }
+  }
+
+  if (grassSpots.length > 0) {
+    const grassIM = new THREE.InstancedMesh(grassGeo, grassMat, grassSpots.length);
+    for (let i = 0; i < grassSpots.length; i++) {
+      const [gx, gz, sc] = grassSpots[i];
+      dummy.position.set(gx, getTerrainHeight(gx, gz) - 0.02, gz);
+      dummy.rotation.set(0, rng() * Math.PI * 2, 0);
+      dummy.scale.set(sc * 1.25, sc, sc * 1.25);
+      dummy.updateMatrix();
+      grassIM.setMatrixAt(i, dummy.matrix);
+    }
+    grassIM.receiveShadow = true;
+    scene.add(grassIM);
+  }
+
+  if (shrubSpots.length > 0) {
+    const shrubGeo = new THREE.DodecahedronGeometry(0.95, 1);
+    const shrubMat = new THREE.MeshStandardMaterial({ color: 0x3f6b32, roughness: 0.90 });
+    foliageMats.push(shrubMat);
+    const shrubIM = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubSpots.length);
+    for (let i = 0; i < shrubSpots.length; i++) {
+      const [sx, sz, sc] = shrubSpots[i];
+      dummy.position.set(sx, getTerrainHeight(sx, sz) + 0.35 * sc, sz);
+      dummy.rotation.set((rng() - 0.5) * 0.25, rng() * Math.PI * 2, (rng() - 0.5) * 0.25);
+      dummy.scale.set(sc * (1.1 + rng() * 0.35), sc * 0.68, sc * (1.0 + rng() * 0.35));
+      dummy.updateMatrix();
+      shrubIM.setMatrixAt(i, dummy.matrix);
+    }
+    shrubIM.castShadow = true;
+    shrubIM.receiveShadow = true;
+    scene.add(shrubIM);
+  }
+
+  if (rockSpots.length > 0) {
+    const rockGeo = new THREE.DodecahedronGeometry(0.6, 0);
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x7d7a73, roughness: 0.95, metalness: 0.02 });
+    const rockIM = new THREE.InstancedMesh(rockGeo, rockMat, rockSpots.length);
+    for (let i = 0; i < rockSpots.length; i++) {
+      const [rx, rz, sc] = rockSpots[i];
+      dummy.position.set(rx, getTerrainHeight(rx, rz) + 0.14 * sc, rz);
+      dummy.rotation.set(rng() * 0.4, rng() * Math.PI * 2, rng() * 0.4);
+      dummy.scale.set(sc * (1.0 + rng() * 0.5), sc * 0.48, sc * (0.9 + rng() * 0.5));
+      dummy.updateMatrix();
+      rockIM.setMatrixAt(i, dummy.matrix);
+    }
+    rockIM.receiveShadow = true;
+    scene.add(rockIM);
+  }
+
+  console.log(`[Terrain Clutter] Scattered ${grassSpots.length} grass tufts, ${shrubSpots.length} shrubs, ${rockSpots.length} rocks in 3 draw calls!`);
 }
 
 /* ---------------- Helpers ---------------- */
