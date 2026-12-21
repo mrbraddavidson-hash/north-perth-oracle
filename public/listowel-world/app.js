@@ -109,7 +109,7 @@ let osmData = null, aerialMeta = null, demData = null;
 let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
 let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
 let roadMat, sidewalkMat;
-let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts, dogIsMeshy = false, dogMeshyModel = null;
+let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts, dogIsMeshy = false, dogMeshyModel = null, dogBaseY = 0;
 let npcList = [], trafficList = [], parkedCarGroups = [], streetLampGroups = [], parkBenchGroups = [], birdList = [], treeGroups = [];
 let precipDrops = [];
 let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [];
@@ -2266,6 +2266,9 @@ function loadMeshyVehicles() {
           }
         });
         target.add(clone);
+        clone.updateMatrixWorld(true);
+        const npcBox = new THREE.Box3().setFromObject(clone);
+        if (isFinite(npcBox.min.y)) clone.position.y -= npcBox.min.y;
         if (walkClip) {
           const mixer = new THREE.AnimationMixer(clone);
           const action = mixer.clipAction(walkClip);
@@ -2290,6 +2293,9 @@ function loadMeshyVehicles() {
         });
         if (oldShadow) playerGroup.add(oldShadow);
         playerGroup.add(pClone);
+        pClone.updateMatrixWorld(true);
+        const pBox = new THREE.Box3().setFromObject(pClone);
+        if (isFinite(pBox.min.y)) pClone.position.y -= pBox.min.y;
         if (walkClip) {
           playerMixer = new THREE.AnimationMixer(pClone);
           playerWalkAction = playerMixer.clipAction(walkClip);
@@ -2321,6 +2327,10 @@ function loadMeshyVehicles() {
       });
       if (oldShadow) dogGroup.add(oldShadow);
       dogGroup.add(dogRoot);
+      dogRoot.updateMatrixWorld(true);
+      const dBox = new THREE.Box3().setFromObject(dogRoot);
+      dogBaseY = isFinite(dBox.min.y) ? -dBox.min.y : 0;
+      dogRoot.position.y = dogBaseY;
       dogMeshyModel = dogRoot;
       dogIsMeshy = true;
       console.log('[Meshy] Upgraded Golden Retriever companion with golden-retriever.glb!');
@@ -3652,8 +3662,9 @@ function animate(now) {
   } else state.pos.y = 0;
 
   const groundY = getTerrainHeight(state.pos.x, state.pos.z);
+  const surfaceLift = isNearRoad(state.pos.x, state.pos.z) ? 0.26 : 0.04;
   const moving = Math.hypot(vx, vz) > 0.3;
-  playerGroup.position.set(state.pos.x, groundY + state.pos.y + (state.mode === 'cycle' ? 0.55 : 0), state.pos.z);
+  playerGroup.position.set(state.pos.x, groundY + surfaceLift + state.pos.y + (state.mode === 'cycle' ? 0.55 : 0), state.pos.z);
   playerGroup.rotation.y = state.yaw;
   bikeGroup.position.set(state.pos.x, groundY + 0.08, state.pos.z); bikeGroup.rotation.y = state.yaw;
   carGroup.position.set(state.pos.x, groundY + 0.08, state.pos.z); carGroup.rotation.y = state.yaw;
@@ -3678,14 +3689,14 @@ function animate(now) {
     const tx = state.pos.x + cosY * 1.9 + sinY * 1.4, tz = state.pos.z - sinY * 1.9 + cosY * 1.4;
     dogGroup.position.x += (tx - dogGroup.position.x) * Math.min(1, dt * 4.5);
     dogGroup.position.z += (tz - dogGroup.position.z) * Math.min(1, dt * 4.5);
-    dogGroup.position.y = getTerrainHeight(dogGroup.position.x, dogGroup.position.z);
+    dogGroup.position.y = getTerrainHeight(dogGroup.position.x, dogGroup.position.z) + (isNearRoad(dogGroup.position.x, dogGroup.position.z) ? 0.26 : 0.04);
     dogGroup.rotation.y = state.yaw;
     if (dogIsMeshy && dogMeshyModel) {
       if (moving) {
-        dogMeshyModel.position.y = Math.abs(Math.sin(now * 0.013)) * 0.075;
+        dogMeshyModel.position.y = dogBaseY + Math.abs(Math.sin(now * 0.013)) * 0.075;
         dogMeshyModel.rotation.z = Math.sin(now * 0.013) * 0.045;
       } else {
-        dogMeshyModel.position.y = 0;
+        dogMeshyModel.position.y = dogBaseY;
         dogMeshyModel.rotation.z = Math.sin(now * 0.0025) * 0.015;
       }
     } else {
