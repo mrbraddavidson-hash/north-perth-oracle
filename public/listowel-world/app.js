@@ -57,7 +57,7 @@ const LANDMARKS = [
   { id: 'downtown', cat: 'Downtown', name: 'Main St & Wallace Ave', x: 0, z: 0, yaw: -0.6, desc: 'The historic crossroads of Listowel, lined with late-19th-century Wallace-brick storefronts, heritage banks, and local cafés.', jumps: ['library', 'capitol', 'park'] },
   { id: 'library', cat: 'Heritage', name: 'Carnegie Library (1907)', x: -198, z: -54, yaw: 0.0, desc: 'Designed by William E. Binning (1907) with a $10,000 Carnegie grant in rusticated stone-block, Romanesque arched entrance, and dark slate hip roof.', jumps: ['christchurch', 'downtown', 'knox'] },
   { id: 'christchurch', cat: 'Heritage', name: 'Christ Church Anglican', x: -145, z: -102, yaw: 0.0, desc: 'Old English Gothic Revival stone church (1896) featuring cruciform transepts, heavy stepped buttresses with stone copings, and a crenelated bell tower.', jumps: ['library', 'knox'] },
-  { id: 'capitol', cat: 'Downtown', name: 'Capitol Twin Theatre', x: 12.0, z: 1.8, yaw: 0.0, desc: 'Built c. 1890 in historic red-brown clay brick with cream cornice parapet and glowing marquee canopy at 120 Wallace Avenue North.', jumps: ['downtown', 'townhall'] },
+  { id: 'capitol', cat: 'Downtown', name: 'Capitol Twin Theatre', x: 14.5, z: 2.8, yaw: 0.0, desc: 'Built c. 1890 in historic red-brown clay brick with cream cornice parapet and glowing marquee canopy at 120 Wallace Avenue North.', jumps: ['downtown', 'townhall'] },
   { id: 'townhall', cat: 'Civic', name: 'North Perth Municipal Office', x: 164, z: -222, yaw: 0.4, desc: 'Civic heart of the Municipality of North Perth, serving Listowel, Elma, and Wallace.', jumps: ['park', 'calvary', 'downtown'] },
   { id: 'park', cat: 'Parks', name: 'Listowel Memorial Park', x: 705, z: -155, yaw: 1.2, desc: 'The crown jewel of Listowel’s green spaces, wrapped by the Middle Maitland River, Rotary Walkway, playgrounds, and shaded lawns.', jumps: ['amphitheatre', 'river', 'fairgrounds'] },
   { id: 'amphitheatre', cat: 'Parks', name: 'Memorial Park Amphitheatre', x: 742, z: -182, yaw: -2.0, desc: 'Scenic outdoor bandshell nestled against the naturalized banks of the Middle Maitland River for summer concerts.', jumps: ['park', 'river'] },
@@ -1244,8 +1244,8 @@ function buildHeroLandmarks() {
   // 5. North Perth Municipal Office (measured OSM: 57.8x33.8m at 164.1,-221.6) — Blender 5.2 GLB
   placeHeroGLB('./models/municipal-office.glb', 164.1, -221.6, -GRID_RAD, 1.0);
 
-  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — exact Overture civic address (3.8, -2.6), front facade on Wallace Ave N
-  placeHeroGLB('./models/capitol-twin.glb', 12.0, 1.8, -GRID_RAD - Math.PI / 2, 1.0);
+  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — exact Overture civic address (3.8, -2.6), facing Wallace Ave N (-2.033 rad)
+  placeHeroGLB('./models/capitol-twin.glb', 14.5, 2.8, -2.033, 1.0);
 
   // 7. Listowel Park Amphitheatre (742, -182) — Blender 5.2 GLB
   placeHeroGLB('./models/amphitheatre.glb', 742, -182, 2.1, 1.0);
@@ -1362,7 +1362,7 @@ function buildRealPhotoStorefronts() {
     const g = new THREE.Group();
     const gy = getTerrainHeight(12.0, 1.8);
     const ribMat = makeRibbedMat('#7a7866');
-    const faceZ = 8.45; // front plane of capitol-twin.glb
+    const faceZ = 11.24; // exact outer front face of capitol-twin.glb (Z extends to +11.2!)
 
     // Ribbed aluminum ground-floor surround wall framing the recessed entry bay
     const leftWall = new THREE.Mesh(new THREE.BoxGeometry(5.8, 4.3, 0.55), ribMat);
@@ -1433,8 +1433,8 @@ function buildRealPhotoStorefronts() {
       g.add(puck);
     }
 
-    g.position.set(12.0, gy, 1.8);
-    g.rotation.y = -GRID_RAD - Math.PI / 2;
+    g.position.set(14.5, gy, 2.8);
+    g.rotation.y = -2.033;
     scene.add(g);
   }
 
@@ -1444,7 +1444,7 @@ function buildRealPhotoStorefronts() {
   // =========================================================================
   {
     const g = new THREE.Group();
-    const gy = getTerrainHeight(17.2, -11.5);
+    const gy = getTerrainHeight(16.5, -12.0);
     const w = 10.6, h = 6.6, d = 11.2, fz = d * 0.5;
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.80 });
     const charMat = new THREE.MeshStandardMaterial({ color: 0x4b4f54, roughness: 0.85 });
@@ -1502,8 +1502,8 @@ function buildRealPhotoStorefronts() {
     cornice.castShadow = true;
     g.add(signBack, signFace, cornice);
 
-    g.position.set(17.2, gy, -11.5);
-    g.rotation.y = -GRID_RAD - Math.PI / 2;
+    g.position.set(16.5, gy, -12.0);
+    g.rotation.y = -2.033;
     scene.add(g);
   }
 
@@ -1514,7 +1514,7 @@ function buildRealPhotoStorefronts() {
   // =========================================================================
   {
     const g = new THREE.Group();
-    const gy = getTerrainHeight(28.0, -33.1);
+    const gy = getTerrainHeight(27.2, -33.5);
     const w = 10.8, h = 6.9, d = 11.2, fz = d * 0.5;
     const brickMat = new THREE.MeshStandardMaterial({ color: 0xbda788, roughness: 0.90 });
     const yellowDoorMat = new THREE.MeshStandardMaterial({ color: 0xc8b56b, roughness: 0.62 });
@@ -1592,18 +1592,17 @@ function buildRealPhotoStorefronts() {
     cornice.position.set(0, h - 0.25, -0.35);
     g.add(cornice);
 
-    g.position.set(28.0, gy, -33.1);
-    g.rotation.y = -GRID_RAD - Math.PI / 2;
+    g.position.set(27.2, gy, -33.5);
+    g.rotation.y = -2.033;
     scene.add(g);
   }
 
   // =========================================================================
-  // 4. SHOPPERS DRUG MART (132, -162 — stepped parapet, proud maroon fascia,
-  //    real backlit logo sign, 4 recessed display bays & gooseneck lights!)
+  // 4. SHOPPERS DRUG MART (exact real OSM location 112.7, -112.2 — single location!)
   // =========================================================================
   {
     const g = new THREE.Group();
-    const gy = getTerrainHeight(132, -162);
+    const gy = getTerrainHeight(112.7, -112.2);
     const w = 24.0, h = 7.8, d = 16.0, fz = d * 0.5;
     const stuccoMat = new THREE.MeshStandardMaterial({ color: 0xbcb7ae, roughness: 0.88 });
     const maroonMat = new THREE.MeshStandardMaterial({ color: 0x6f3c3e, roughness: 0.72 });
@@ -1651,7 +1650,7 @@ function buildRealPhotoStorefronts() {
       g.add(recess, gl, mV, sill, hood, bulb);
     }
 
-    g.position.set(132, gy, -162);
+    g.position.set(112.7, gy, -112.2);
     g.rotation.y = -GRID_RAD;
     scene.add(g);
   }
@@ -2092,7 +2091,7 @@ function buildStreetDetails() {
   // Hero & manually-verified landmark signs first
   addRealSign('CARNEGIE LIBRARY', -198.0, 11.4, -54.0, 'library');
   addRealSign('CHRIST CHURCH', -145.0, 11.8, -102.0, 'place_of_worship');
-  addRealSign('CAPITOL TWIN', 12.0, 13.6, 1.8, 'theatre');
+  addRealSign('CAPITOL TWIN', 14.5, 13.6, 2.8, 'theatre');
   addRealSign('MUNICIPAL OFFICE', 164.1, 11.4, -221.6, 'townhall');
   // Every single named OSM business, bank, church, school & shop across ALL of Listowel!
   for (const p of (osmData.places || [])) {
