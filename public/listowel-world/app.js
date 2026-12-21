@@ -2277,6 +2277,7 @@ function loadMeshyVehicles() {
       });
       // Upgrade the player's own walk avatar with the animated Meshy Pro pedestrian-walk.glb!
       if (playerGroup) {
+        const oldShadow = playerGroup.children[0];
         while (playerGroup.children.length > 0) playerGroup.remove(playerGroup.children[0]);
         const pClone = SkeletonUtils.clone(root);
         pClone.rotation.y = Math.PI; // face forward away from the third-person camera
@@ -2287,7 +2288,8 @@ function loadMeshyVehicles() {
             c.frustumCulled = false;
           }
         });
-        playerGroup.add(makeShadow(0.75), pClone);
+        if (oldShadow) playerGroup.add(oldShadow);
+        playerGroup.add(pClone);
         if (walkClip) {
           playerMixer = new THREE.AnimationMixer(pClone);
           playerWalkAction = playerMixer.clipAction(walkClip);
