@@ -231,6 +231,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
   // Track anything: one locked target (aircraft, ship, satellite, camera, fire, quake), its trail and what's nearby
   const [trackKey, setTrackKey] = useState<string | null>(sharedRef.current?.track ?? null);
   const [isLocked, setIsLocked] = useState<boolean>(true);
+  const [cockpitMode, setCockpitMode] = useState<boolean>(false);
   const [nearbyKm, setNearbyKm] = useState<number>(50);
   const trailsRef = useRef(new Map<string, [number, number][]>());
   const [trailTick, setTrailTick] = useState(0);
@@ -363,7 +364,10 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
     mapRef.current = map;
     setMapInst(map);
     // Dragging the map yourself releases the camera lock
-    map.on('dragstart', () => setIsLocked(false));
+    map.on('dragstart', () => {
+      setIsLocked(false);
+      setCockpitMode(false);
+    });
 
     // Compact attribution opens itself expanded the first time sources bring credits (any time after
     // 'load', and 'idle' may never fire while the radar loop repaints). Collapse it to the ⓘ button
@@ -713,19 +717,41 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
     };
   }, [trailTick, trackKey, shownTarget?.kind, mapInst]);
 
-  // Camera lock: keep the tracked target centred as its position updates (but let the fly-in to a newly
-  // picked target finish first)
+  // Camera lock + optional forward Cockpit/Chase view synced to live aircraft heading
   const lockedKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (!tracked || (tracked.kind !== 'flight' && tracked.kind !== 'military')) {
+      if (cockpitMode) setCockpitMode(false);
+    }
     const map = mapRef.current;
     if (!map || !isLocked || !tracked) return;
+    if (cockpitMode && (tracked.kind === 'flight' || tracked.kind === 'military')) {
+      const hdg = tracked.headingDeg ?? map.getBearing();
+      const rad = (hdg * Math.PI) / 180;
+      const altFt = tracked.altM !== null ? tracked.altM / 0.3048 : 15000;
+      const z = altFt > 25000 ? 11.4 : altFt > 12000 ? 12.1 : 12.9;
+      // Offset center slightly ahead of the aircraft so the camera looks out the windshield
+      const lookAheadDeg = altFt > 25000 ? 0.05 : 0.028;
+      const cosLat = Math.max(0.25, Math.cos((tracked.lat * Math.PI) / 180));
+      const aheadLat = tracked.lat + Math.cos(rad) * lookAheadDeg;
+      const aheadLon = tracked.lon + (Math.sin(rad) * lookAheadDeg) / cosLat;
+      setIsOrbiting(false);
+      map.easeTo({
+        center: [aheadLon, aheadLat],
+        bearing: hdg,
+        pitch: 82,
+        zoom: z,
+        duration: 1100,
+      });
+      return;
+    }
     if (lockedKeyRef.current !== tracked.key) {
       lockedKeyRef.current = tracked.key;
       if (map.isMoving()) return;
     }
     map.easeTo({ center: [tracked.lon, tracked.lat], duration: 1000 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLocked, tracked?.lat, tracked?.lon]);
+  }, [isLocked, cockpitMode, tracked?.lat, tracked?.lon, tracked?.headingDeg]);
 
   // ---- Share link ----
   const shareView = useCallback(async () => {
@@ -1529,6 +1555,59 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       {/* TACTICAL HUD (canvas over the map) */}
       {hudOn && <TacticalHud map={mapInst} contacts={contacts} trackedKey={trackKey} mono={opticMode !== 'normal'} />}
 
+      {/* FORWARD COCKPIT / CHASE HUD OVERLAY */}
+      {cockpitMode && shownTarget && (shownTarget.kind === 'flight' || shownTarget.kind === 'military') && (
+        <div className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-between p-4 font-mono">
+          {/* Top Heading Bug */}
+          <div className="mt-10 px-4 py-1 rounded-full bg-slate-950/75 border border-emerald-400/60 text-emerald-300 text-xs font-bold tracking-widest shadow-lg">
+            HDG {shownTarget.headingDeg !== null ? `${Math.round(shownTarget.headingDeg).toString().padStart(3, '0')}°` : '---°'} · {shownTarget.label}
+          </div>
+
+          {/* Center Horizon Reticle & Side Tapes */}
+          <div className="w-full max-w-2xl flex items-center justify-between px-2">
+            <div className="px-2.5 py-1.5 rounded bg-slate-950/75 border border-emerald-400/50 text-emerald-300 text-xs">
+              <div className="text-[9px] text-emerald-400/80">SPD</div>
+              <div className="text-sm font-bold tabular-nums">
+                {shownTarget.speedKmh !== null ? Math.round(shownTarget.speedKmh) : '---'}
+              </div>
+              <div className="text-[9px] text-emerald-400/80">KM/H</div>
+            </div>
+
+            <div className="flex flex-col items-center gap-4 opacity-80">
+              <div className="flex items-center gap-6">
+                <div className="w-16 h-px bg-emerald-400/70" />
+                <div className="w-2.5 h-2.5 rounded-full border-2 border-emerald-400" />
+                <div className="w-16 h-px bg-emerald-400/70" />
+              </div>
+              <div className="flex items-center gap-12 opacity-60">
+                <div className="w-10 h-px bg-emerald-400/60" />
+                <div className="w-10 h-px bg-emerald-400/60" />
+              </div>
+            </div>
+
+            <div className="px-2.5 py-1.5 rounded bg-slate-950/75 border border-emerald-400/50 text-emerald-300 text-xs text-right">
+              <div className="text-[9px] text-emerald-400/80">ALT</div>
+              <div className="text-sm font-bold tabular-nums">
+                {shownTarget.altM !== null ? Math.round(shownTarget.altM / 0.3048).toLocaleString() : '---'}
+              </div>
+              <div className="text-[9px] text-emerald-400/80">FT</div>
+            </div>
+          </div>
+
+          {/* Bottom Exit Cockpit Button */}
+          <button
+            type="button"
+            onClick={() => {
+              setCockpitMode(false);
+              mapRef.current?.easeTo({ pitch: 55, zoom: 9, duration: 900 });
+            }}
+            className="pointer-events-auto mb-12 px-4 py-1.5 rounded-full bg-slate-950/90 hover:bg-emerald-500 border border-emerald-400 text-emerald-300 hover:text-black text-xs font-bold tracking-wider cursor-pointer transition-colors shadow-xl"
+          >
+            EXIT COCKPIT
+          </button>
+        </div>
+      )}
+
       {/* TRACK CARD: locked target, its trail and what's nearby */}
       {shownTarget && (
         <div className="absolute top-28 right-3 bottom-24 z-20 pointer-events-none flex flex-col items-end">
@@ -1542,6 +1621,12 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
               onClose={() => selectContact(null)}
               locked={isLocked}
               onToggleLock={() => setIsLocked((l) => !l)}
+              cockpitMode={cockpitMode}
+              onToggleCockpit={() => {
+                const next = !cockpitMode;
+                setCockpitMode(next);
+                if (next) setIsLocked(true);
+              }}
               trailPoints={trackKey ? trailsRef.current.get(trackKey)?.length ?? 0 : 0}
             >
               {!tracked && (

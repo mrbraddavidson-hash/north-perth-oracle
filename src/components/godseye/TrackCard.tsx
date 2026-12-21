@@ -1,5 +1,5 @@
 import React from 'react';
-import { Target, X, Lock, Unlock, Radar } from 'lucide-react';
+import { Target, X, Lock, Unlock, Radar, Navigation } from 'lucide-react';
 import { Contact, KIND_STYLE, nearbyContacts, distanceKm, bearingDeg, compassPoint } from './contacts';
 import { NORTH_PERTH_COORDS } from '../../services/api';
 
@@ -21,6 +21,8 @@ interface TrackCardProps {
   onClose: () => void;
   locked: boolean;
   onToggleLock: () => void;
+  cockpitMode?: boolean;
+  onToggleCockpit?: () => void;
   trailPoints: number;
   children?: React.ReactNode; // kind-specific details (flight/vessel summary, satellite passes)
 }
@@ -35,6 +37,8 @@ export const TrackCard: React.FC<TrackCardProps> = ({
   onClose,
   locked,
   onToggleLock,
+  cockpitMode = false,
+  onToggleCockpit,
   trailPoints,
   children,
 }) => {
@@ -89,7 +93,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
 
         {children}
 
-        <div className="flex items-center gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <button
             type="button"
             onClick={onToggleLock}
@@ -98,9 +102,24 @@ export const TrackCard: React.FC<TrackCardProps> = ({
             }`}
           >
             {locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-            {locked ? 'CAMERA LOCKED' : 'LOCK CAMERA'}
+            {locked ? 'LOCKED' : 'LOCK'}
           </button>
-          {trailPoints > 1 && <span className="text-[9px] text-slate-500">trail: {trailPoints} fixes</span>}
+          {onToggleCockpit && (target.kind === 'flight' || target.kind === 'military') && (
+            <button
+              type="button"
+              onClick={onToggleCockpit}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-[10px] font-tactical font-bold cursor-pointer transition-colors ${
+                cockpitMode
+                  ? 'bg-emerald-400 text-black shadow-[0_0_12px_#34d399]'
+                  : 'bg-black/60 text-emerald-300 border border-emerald-500/50 hover:bg-emerald-950/40'
+              }`}
+              title="Forward cockpit / chase camera locked to aircraft heading"
+            >
+              <Navigation className="w-3 h-3" />
+              {cockpitMode ? 'IN COCKPIT' : 'COCKPIT'}
+            </button>
+          )}
+          {trailPoints > 1 && <span className="text-[9px] text-slate-500">trail: {trailPoints}</span>}
         </div>
 
         {/* Nearby */}
