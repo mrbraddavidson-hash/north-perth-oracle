@@ -108,7 +108,7 @@ let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
 let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
 let roadMat, sidewalkMat;
 let playerGroup, playerParts, bikeGroup, carGroup, dogGroup, dogParts;
-let npcList = [], trafficList = [], parkedCarGroups = [], birdList = [], treeGroups = [];
+let npcList = [], trafficList = [], parkedCarGroups = [], streetLampGroups = [], parkBenchGroups = [], birdList = [], treeGroups = [];
 let precipDrops = [];
 let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [];
 let audioCtx = null, audioGain = null;
@@ -1160,10 +1160,14 @@ function buildHeroLandmarks() {
     [-12, -52], [12, -52], [-12, 52], [12, 52],
     [-176, -30], [-192, -16], [700, -150], [728, -164],
   ]) {
+    const lg = new THREE.Group();
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 5.4, 8), postMat);
-    post.position.set(lx, 2.7, lz); post.castShadow = true; scene.add(post);
+    post.position.set(0, 2.7, 0); post.castShadow = true; lg.add(post);
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), bulbMat);
-    globe.position.set(lx, 5.6, lz); scene.add(globe);
+    globe.position.set(0, 5.6, 0); lg.add(globe);
+    lg.position.set(lx, 0, lz);
+    scene.add(lg);
+    streetLampGroups.push(lg);
   }
 }
 
@@ -1302,6 +1306,7 @@ function buildStreetDetails() {
     bg.add(seat, back, legL, legR);
     bg.position.set(bx, 0.08, bz); bg.rotation.y = rot;
     scene.add(bg);
+    parkBenchGroups.push(bg);
   }
 
   // Flower planters
@@ -1881,6 +1886,7 @@ function loadMeshyVehicles() {
     './models/pickup-truck.glb',
     './models/sedan.glb',
     './models/suv.glb',
+    './models/tractor.glb',
   ];
   const templates = [];
   let loadedCount = 0;
@@ -1912,15 +1918,25 @@ function loadMeshyVehicles() {
         });
         templates[idx] = root;
         loadedCount++;
-        const avail = templates.filter(Boolean);
+        const avail = templates.slice(0, 3).filter(Boolean);
+        // Swap player Drive mode vehicle to the real Meshy pickup truck!
+        if (idx === 0 && carGroup) {
+          swapGroup(carGroup, root);
+        }
         if (avail.length > 0) {
           parkedCarGroups.forEach((cg, i) => {
-            const tpl = templates[i % urls.length] || avail[i % avail.length];
+            const tpl = templates[i % 3] || avail[i % avail.length];
             swapGroup(cg, tpl);
           });
           trafficList.forEach((item, i) => {
-            const tpl = templates[(i + 1) % urls.length] || avail[i % avail.length];
-            swapGroup(item.g, tpl);
+            // Put the green farm tractor cruising on route #0!
+            if (i === 0 && templates[3]) {
+              swapGroup(item.g, templates[3]);
+              item.speed = 5.6;
+            } else {
+              const tpl = templates[(i + 1) % 3] || avail[i % avail.length];
+              swapGroup(item.g, tpl);
+            }
           });
         }
         console.log(`[Meshy] Loaded vehicle ${url} (${loadedCount}/${urls.length})`);
@@ -1929,6 +1945,47 @@ function loadMeshyVehicles() {
       (err) => console.warn(`[Meshy] Could not load ${url}:`, err)
     );
   });
+
+  // Load Meshy Pro PBR streetlamps, park benches, and downtown pedestrians!
+  const swapPropSet = (url, groups, keepTopBulb = false) => {
+    vehicleLoader.load(
+      url,
+      (gltf) => {
+        const root = gltf.scene;
+        root.traverse((c) => {
+          if (c.isMesh) {
+            c.castShadow = true;
+            c.receiveShadow = true;
+          }
+        });
+        groups.forEach((g) => {
+          const target = g.g ? g.g : g;
+          const bulb = keepTopBulb ? target.children.find((ch) => ch.geometry?.type === 'SphereGeometry') : null;
+          while (target.children.length > 0) target.remove(target.children[0]);
+          const clone = root.clone(true);
+          clone.traverse((c) => {
+            if (c.isMesh) {
+              c.castShadow = true;
+              c.receiveShadow = true;
+            }
+          });
+          target.add(clone);
+          if (bulb) {
+            bulb.position.set(0, 3.85, 0);
+            bulb.scale.setScalar(0.55);
+            target.add(bulb);
+          }
+        });
+        console.log(`[Meshy] Upgraded ${groups.length} instances with ${url}`);
+      },
+      undefined,
+      (err) => console.warn(`[Meshy] Could not load ${url}:`, err)
+    );
+  };
+
+  swapPropSet('./models/streetlamp.glb', streetLampGroups, true);
+  swapPropSet('./models/park-bench.glb', parkBenchGroups, false);
+  swapPropSet('./models/pedestrian.glb', npcList, false);
 }
 
 /* ---------------- Helpers ---------------- */
