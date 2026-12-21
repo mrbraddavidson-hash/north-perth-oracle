@@ -1226,6 +1226,12 @@ function buildHeroLandmarks() {
   // 7b. Original 1890s Victorian Main Street storefront block (4 attached heritage units, Blender 5.2 GLB)
   placeHeroGLB('./models/main-street-block.glb', -52.0, 23.4, -GRID_RAD, 1.0);
 
+  // 7c. Real Pixel 10 Pro Listowel storefront facades (your own original photos!)
+  buildRealPhotoStorefronts();
+
+  // 7d. Custom octagonal stone-and-timber Park Gazebo (matched to real Listowel Pixel 10 Pro photo!)
+  buildListowelGazebo(705, -155);
+
   // 8. Heritage streetlamps + potted planters along Main St & Wallace Ave
   const postMat = new THREE.MeshStandardMaterial({ color: 0x1c2a24, metalness: 0.65, roughness: 0.38 });
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffd07a, emissiveIntensity: 0.25 });
@@ -1245,6 +1251,153 @@ function buildHeroLandmarks() {
     scene.add(lg);
     streetLampGroups.push(lg);
   }
+}
+
+function buildRealPhotoStorefronts() {
+  const loader = new THREE.TextureLoader();
+  const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  const loadPhoto = (url) => {
+    const tex = loader.load(url);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.80, metalness: 0.04 });
+  };
+
+  // Helper: place a textured retail/storefront block grounded cleanly on LiDAR terrain
+  const addPhotoStorefront = (url, x, z, rotY, w, h, d, sideHex) => {
+    const g = new THREE.Group();
+    const gy = getTerrainHeight(x, z);
+    const sideMat = new THREE.MeshStandardMaterial({ color: sideHex, roughness: 0.88 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x4b4a48, roughness: 0.92 });
+    const frontMat = loadPhoto(url);
+    const mats = [sideMat, sideMat, roofMat, sideMat, frontMat, sideMat];
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
+    body.position.y = h * 0.5 - 0.5;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+    // Subtle dark cornice parapet trim
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.45, d + 0.35), roofMat);
+    cornice.position.y = h - 0.45;
+    cornice.castShadow = true;
+    g.add(cornice);
+    g.position.set(x, gy, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+  };
+
+  // 1. Capitol Twin Cinema real front entrance panel mounted flush against capitol-twin.glb (facing Wallace Ave N)
+  {
+    const g = new THREE.Group();
+    const gy = getTerrainHeight(28, -92);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 5.2), loadPhoto('./textures/facades/capitol-cinema.jpg'));
+    panel.position.set(0, 2.7, 8.35);
+    panel.receiveShadow = true;
+    g.add(panel);
+    g.position.set(28, gy, -92);
+    g.rotation.y = -GRID_RAD - Math.PI / 2;
+    scene.add(g);
+  }
+
+  // 2. Shoppers Drug Mart (real storefront photo next to the Shoppers parking lot at 130, -142)
+  addPhotoStorefront('./textures/facades/shoppers.jpg', 132, -162, -GRID_RAD, 24.0, 7.6, 16.0, 0x9b958e);
+
+  // 3. Town & Country Decorating (real red-awning photo storefront on Main St W)
+  addPhotoStorefront('./textures/facades/town-country.jpg', -23.5, -18.2, -GRID_RAD, 10.6, 6.2, 11.0, 0x9f8d77);
+
+  // 4. Royal LePage (real storefront photo adjacent on Main St W)
+  addPhotoStorefront('./textures/facades/royal-lepage.jpg', -34.5, -20.1, -GRID_RAD, 10.2, 6.2, 11.0, 0x8e9296);
+
+  console.log('[Real Storefronts] Placed 4 authentic Pixel 10 Pro Listowel storefront textures!');
+}
+
+function buildListowelGazebo(gx, gz) {
+  // Custom octagonal dry-stack stone & heavy-timber gazebo matched to real Listowel Pixel 10 Pro photo
+  const g = new THREE.Group();
+  const gy = getTerrainHeight(gx, gz);
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xbcb19b, roughness: 0.94 });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xcfc6b5, roughness: 0.88 });
+  const timberMat = new THREE.MeshStandardMaterial({ color: 0x6f685f, roughness: 0.90 });
+  const roofMat = new THREE.MeshStandardMaterial({
+    map: makeShingleTexture('#4e5154'),
+    roughness: 0.88,
+  });
+  const plaqueMat = new THREE.MeshStandardMaterial({ color: 0x6c5e42, metalness: 0.72, roughness: 0.35 });
+  const sides = 6;
+  const radius = 4.6;
+
+  // Paved octagonal concrete floor
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.35, radius + 0.45, 0.35, sides), capMat);
+  floor.position.y = 0.08;
+  floor.receiveShadow = true;
+  g.add(floor);
+
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2;
+    const px = Math.cos(a) * radius;
+    const pz = Math.sin(a) * radius;
+    // Heavy chamfered timber post
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.0, 0.32), timberMat);
+    post.position.set(px, 2.55, pz);
+    post.rotation.y = -a;
+    post.castShadow = true;
+    g.add(post);
+
+    // Leave front & back entrance bays open; build dry-stack limestone knee walls on the other 4 bays
+    if (i !== 0 && i !== 3) {
+      const aNext = ((i + 1) / sides) * Math.PI * 2;
+      const mx = (px + Math.cos(aNext) * radius) * 0.5;
+      const mz = (pz + Math.sin(aNext) * radius) * 0.5;
+      const bayAngle = Math.atan2(Math.sin(aNext) - Math.sin(a), Math.cos(aNext) - Math.cos(a));
+      const bayLen = 2 * radius * Math.sin(Math.PI / sides);
+
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(bayLen + 0.25, 1.15, 0.52), stoneMat);
+      wall.position.set(mx, 0.72, mz);
+      wall.rotation.y = -bayAngle;
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      g.add(wall);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(bayLen + 0.38, 0.14, 0.66), capMat);
+      cap.position.set(mx, 1.34, mz);
+      cap.rotation.y = -bayAngle;
+      cap.castShadow = true;
+      g.add(cap);
+
+      // Bronze dedication plaque on one front-facing limestone wall
+      if (i === 1) {
+        const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.55, 0.05), plaqueMat);
+        plaque.position.set(mx, 0.82, mz + 0.28);
+        plaque.rotation.y = -bayAngle;
+        g.add(plaque);
+      }
+    }
+  }
+
+  // Timber ring beam & deep overhanging hexagonal shingle roof
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.28, radius + 0.28, 0.42, sides), timberMat);
+  beam.position.y = 4.05;
+  beam.castShadow = true;
+  g.add(beam);
+
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(radius + 1.15, 2.35, sides), roofMat);
+  roof.position.y = 5.42;
+  roof.rotation.y = Math.PI / sides;
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  snowRoofMats.push(roofMat);
+  g.add(roof);
+
+  // Warm hanging center lantern
+  const lanternMat = new THREE.MeshStandardMaterial({ color: 0xfff0c2, emissive: 0xffc864, emissiveIntensity: 0.45 });
+  lampGlowMats.push(lanternMat);
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), lanternMat);
+  lantern.position.y = 3.65;
+  g.add(lantern);
+
+  g.position.set(gx, gy, gz);
+  g.rotation.y = -GRID_RAD;
+  scene.add(g);
 }
 
 function addChurch(x, z, rotY, wallMat, roofMat, spireH) {
