@@ -108,7 +108,7 @@ let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
 let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
 let roadMat, sidewalkMat;
 let playerGroup, playerParts, bikeGroup, carGroup, dogGroup, dogParts;
-let npcList = [], trafficList = [], birdList = [], treeGroups = [];
+let npcList = [], trafficList = [], parkedCarGroups = [], birdList = [], treeGroups = [];
 let precipDrops = [];
 let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [];
 let audioCtx = null, audioGain = null;
@@ -1369,6 +1369,7 @@ function buildStreetDetails() {
       cg.position.set(px, getTerrainHeight(px, pz) + 0.22, pz);
       cg.rotation.y = rot;
       scene.add(cg);
+      parkedCarGroups.push(cg);
       pCount++;
     }
   }
@@ -1870,6 +1871,64 @@ function buildAmbientLife() {
     g.add(wL, wR); scene.add(g);
     birdList.push({ g, wL, wR, ang: (i / 14) * Math.PI * 2, rad: 95 + (i % 5) * 48, cx: i % 2 === 0 ? 700 : 0, cz: i % 2 === 0 ? -155 : 0, h: 48 + (i % 4) * 14, sp: 0.16 + (i % 3) * 0.05 });
   }
+  loadMeshyVehicles();
+}
+
+// Upgrade boxy parked & moving traffic cars with real Meshy Pro PBR GLB vehicles once loaded!
+function loadMeshyVehicles() {
+  const vehicleLoader = new GLTFLoader();
+  const urls = [
+    './models/pickup-truck.glb',
+    './models/sedan.glb',
+    './models/suv.glb',
+  ];
+  const templates = [];
+  let loadedCount = 0;
+
+  const swapGroup = (group, template) => {
+    while (group.children.length > 0) {
+      group.remove(group.children[0]);
+    }
+    const clone = template.clone(true);
+    clone.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    group.add(clone);
+  };
+
+  urls.forEach((url, idx) => {
+    vehicleLoader.load(
+      url,
+      (gltf) => {
+        const root = gltf.scene;
+        root.traverse((c) => {
+          if (c.isMesh) {
+            c.castShadow = true;
+            c.receiveShadow = true;
+          }
+        });
+        templates[idx] = root;
+        loadedCount++;
+        const avail = templates.filter(Boolean);
+        if (avail.length > 0) {
+          parkedCarGroups.forEach((cg, i) => {
+            const tpl = templates[i % urls.length] || avail[i % avail.length];
+            swapGroup(cg, tpl);
+          });
+          trafficList.forEach((item, i) => {
+            const tpl = templates[(i + 1) % urls.length] || avail[i % avail.length];
+            swapGroup(item.g, tpl);
+          });
+        }
+        console.log(`[Meshy] Loaded vehicle ${url} (${loadedCount}/${urls.length})`);
+      },
+      undefined,
+      (err) => console.warn(`[Meshy] Could not load ${url}:`, err)
+    );
+  });
 }
 
 /* ---------------- Helpers ---------------- */
