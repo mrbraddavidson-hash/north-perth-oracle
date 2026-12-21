@@ -2439,7 +2439,7 @@ function wireUI() {
   window.addEventListener('pointermove', e => {
     if (!dragging || !state.entered) return;
     state.yaw -= (e.clientX - lx) * 0.0055;
-    state.pitch = Math.max(-0.22, Math.min(1.15, state.pitch + (e.clientY - ly) * 0.0045));
+    state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch + (e.clientY - ly) * 0.0045));
     lx = e.clientX; ly = e.clientY;
   });
   vp.addEventListener('wheel', e => { if (state.entered) state.camDist = Math.max(4, Math.min(48, state.camDist + e.deltaY * 0.02)); }, { passive: true });
@@ -2632,15 +2632,29 @@ function animate(now) {
     camera.lookAt(state.pos.x - sinY * 145, groundY + state.flyAlt - Math.sin(Math.max(0.2, state.pitch)) * 115, state.pos.z - cosY * 145);
   } else if (state.firstPerson) {
     const eyeH = state.mode === 'drive' ? 1.55 : state.mode === 'cycle' ? 2.1 : 1.88;
+    const lookDist = 28;
     camera.position.set(state.pos.x, groundY + state.pos.y + eyeH, state.pos.z);
-    camera.lookAt(state.pos.x - sinY * 24, groundY + state.pos.y + eyeH - Math.sin(state.pitch - 0.15) * 14, state.pos.z - cosY * 24);
+    camera.lookAt(
+      state.pos.x - sinY * lookDist * Math.cos(state.pitch),
+      groundY + state.pos.y + eyeH - Math.sin(state.pitch) * lookDist,
+      state.pos.z - cosY * lookDist * Math.cos(state.pitch)
+    );
   } else {
+    const camY = Math.max(
+      groundY + state.pos.y + 0.65,
+      groundY + state.pos.y + 2.4 + state.camDist * Math.sin(state.pitch)
+    );
+    const lookLift = Math.max(0, -state.pitch) * 26;
     camera.position.set(
       state.pos.x + sinY * state.camDist * Math.cos(state.pitch),
-      groundY + state.pos.y + 2.4 + state.camDist * Math.sin(Math.max(0.08, state.pitch)),
+      camY,
       state.pos.z + cosY * state.camDist * Math.cos(state.pitch)
     );
-    camera.lookAt(state.pos.x, groundY + state.pos.y + 1.6, state.pos.z);
+    camera.lookAt(
+      state.pos.x - sinY * (lookLift * 0.35),
+      groundY + state.pos.y + 1.6 + lookLift,
+      state.pos.z - cosY * (lookLift * 0.35)
+    );
   }
 
   updateAmbientLife(now, dt);
