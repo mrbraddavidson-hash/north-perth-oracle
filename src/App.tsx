@@ -112,7 +112,7 @@ export function App() {
   const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
-  const [mapMode, setMapMode] = useState<'2d' | '3d'>(SHARED_VIEW?.view === '3d' ? '3d' : '2d');
+  const [mapMode, setMapMode] = useState<'2d' | '3d' | 'town'>(SHARED_VIEW?.view === '3d' ? '3d' : '2d');
   const townIframeRef = React.useRef<HTMLIFrameElement | null>(null);
 
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
@@ -175,7 +175,7 @@ export function App() {
   // Push live Oracle telemetry (river gauge, ADS-B planes, wind/clouds & cams) into Town 3D
   const sendTownSync = useCallback(() => {
     const win = townIframeRef.current?.contentWindow;
-    if (!win || !isMapsActive) return;
+    if (!win || !isMapsActive || mapMode !== 'town') return;
     const primaryGauge = riverGauges.find((g) => g.stationId === '02FE003') ?? riverGauges[0] ?? null;
     const nearbyPlanes = [
       ...flights.map((f) => ({
@@ -484,13 +484,33 @@ export function App() {
             >
               3D Globe
             </button>
+            <button
+              onClick={() => setMapMode('town')}
+              className="px-3 py-1 rounded-md cursor-pointer transition-all"
+              style={
+                mapMode === 'town'
+                  ? {
+                      backgroundColor: 'var(--np-surface)',
+                      color: 'var(--np-accent)',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                    }
+                  : { color: 'var(--np-muted)' }
+              }
+            >
+              3D Town
+            </button>
           </div>
           <span className="hidden md:inline text-xs font-medium truncate" style={{ color: 'var(--np-muted)' }}>
-            {mapMode === '2d' ? 'Live Exeter Doppler Radar' : '3D Globe & Terrain'}
+            {mapMode === '2d'
+              ? 'Live Exeter Doppler Radar'
+              : mapMode === '3d'
+              ? '3D Globe & Terrain'
+              : 'Walkable Listowel 3D Town'}
           </span>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0 text-xs font-semibold">
+          {mapMode !== 'town' && (
           <button
             onClick={() => setIsLeftPanelOpen((prev) => !prev)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
@@ -512,6 +532,7 @@ export function App() {
             <Layers className="w-3.5 h-3.5" />
             <span>Layers ({activeLayersCount})</span>
           </button>
+          )}
           <button
             onClick={() => setIsAgriModalOpen(true)}
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
@@ -543,7 +564,7 @@ export function App() {
 
       {/* Full-Viewport 2D Radar or 3D Globe with collapsible themed Map Layers */}
       <div className="flex-1 min-h-0 flex relative overflow-hidden">
-        {isLeftPanelOpen && (
+        {isLeftPanelOpen && mapMode !== 'town' && (
           <div className="hidden lg:flex flex-shrink-0 h-full overflow-y-auto z-20">
             <LayerControlPanel
               layers={layers}
@@ -568,7 +589,21 @@ export function App() {
               </div>
             }
           >
-            {mapMode === '3d' ? (
+            {mapMode === 'town' ? (
+              <iframe
+                ref={townIframeRef}
+                key="listowel-town-3d"
+                onLoad={sendTownSync}
+                src={`/listowel-world/?embedded=1${
+                  weather
+                    ? `&temp=${encodeURIComponent(String(weather.temperatureC))}&cond=${encodeURIComponent(weather.conditionLabel)}`
+                    : ''
+                }`}
+                title="Listowel 3D Town Explorer"
+                className="w-full h-full border-0 bg-[#0d1a16]"
+                allow="fullscreen"
+              />
+            ) : mapMode === '3d' ? (
               <GodsEye3DView
                 layers={layers}
                 flights={flights}
