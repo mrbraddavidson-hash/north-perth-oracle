@@ -112,7 +112,7 @@ export function App() {
   const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
-  const [viewDimension] = useState<'town'>('town');
+  const [mapMode, setMapMode] = useState<'2d' | '3d'>(SHARED_VIEW?.view === '3d' ? '3d' : '2d');
   const townIframeRef = React.useRef<HTMLIFrameElement | null>(null);
 
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
@@ -175,7 +175,7 @@ export function App() {
   // Push live Oracle telemetry (river gauge, ADS-B planes, wind/clouds & cams) into Town 3D
   const sendTownSync = useCallback(() => {
     const win = townIframeRef.current?.contentWindow;
-    if (!win || !isMapsActive || viewDimension !== 'town') return;
+    if (!win || !isMapsActive) return;
     const primaryGauge = riverGauges.find((g) => g.stationId === '02FE003') ?? riverGauges[0] ?? null;
     const nearbyPlanes = [
       ...flights.map((f) => ({
@@ -233,7 +233,7 @@ export function App() {
       },
       '*'
     );
-  }, [viewDimension, weather, riverGauges, flights, milFlights, cameras]);
+  }, [isMapsActive, weather, riverGauges, flights, milFlights, cameras]);
 
   useEffect(() => {
     sendTownSync();
@@ -438,21 +438,55 @@ export function App() {
       className="flex flex-col flex-1 min-h-0 w-full overflow-hidden select-none"
       style={{ backgroundColor: 'var(--np-bg)', color: 'var(--np-ink)' }}
     >
-      {/* Clean Themed 3D Globe Strip (no right info panel, no duplicate 2D/town switcher) */}
+      {/* Clean Merged Maps & Radar Strip (2D Radar | 3D Globe + Layers + Agri + Roads) */}
       <div
-        className="flex items-center justify-between gap-2 px-4 py-2 border-b flex-shrink-0"
+        className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2 border-b flex-shrink-0 flex-wrap"
         style={{
           backgroundColor: 'var(--np-surface)',
           borderColor: 'var(--np-border)',
         }}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className="w-2 h-2 rounded-full flex-shrink-0"
-            style={{ backgroundColor: 'var(--np-accent)' }}
-          />
-          <span className="text-sm font-bold truncate" style={{ color: 'var(--np-ink)' }}>
-            3D Globe &amp; Terrain Map
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className="flex items-center p-0.5 rounded-lg border text-xs font-bold"
+            style={{
+              backgroundColor: 'var(--np-surface-2)',
+              borderColor: 'var(--np-border)',
+            }}
+          >
+            <button
+              onClick={() => setMapMode('2d')}
+              className="px-3 py-1 rounded-md cursor-pointer transition-all"
+              style={
+                mapMode === '2d'
+                  ? {
+                      backgroundColor: 'var(--np-surface)',
+                      color: 'var(--np-accent)',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                    }
+                  : { color: 'var(--np-muted)' }
+              }
+            >
+              2D Radar
+            </button>
+            <button
+              onClick={() => setMapMode('3d')}
+              className="px-3 py-1 rounded-md cursor-pointer transition-all"
+              style={
+                mapMode === '3d'
+                  ? {
+                      backgroundColor: 'var(--np-surface)',
+                      color: 'var(--np-accent)',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
+                    }
+                  : { color: 'var(--np-muted)' }
+              }
+            >
+              3D Globe
+            </button>
+          </div>
+          <span className="hidden md:inline text-xs font-medium truncate" style={{ color: 'var(--np-muted)' }}>
+            {mapMode === '2d' ? 'Live Exeter Doppler Radar' : '3D Globe & Terrain'}
           </span>
         </div>
 
@@ -507,7 +541,7 @@ export function App() {
         </div>
       </div>
 
-      {/* Full-Viewport 3D Globe with collapsible themed Map Layers */}
+      {/* Full-Viewport 2D Radar or 3D Globe with collapsible themed Map Layers */}
       <div className="flex-1 min-h-0 flex relative overflow-hidden">
         {isLeftPanelOpen && (
           <div className="hidden lg:flex flex-shrink-0 h-full overflow-y-auto z-20">
@@ -529,28 +563,51 @@ export function App() {
         <div className="flex-1 relative h-full min-w-0">
           <Suspense
             fallback={
-              <div className="flex h-full w-full items-center justify-center bg-[#070a11] font-mono text-xs text-cyan-400">
-                Loading 3D Globe…
+              <div className="flex h-full w-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
+                {mapMode === '2d' ? 'Loading live radar…' : 'Loading 3D Globe…'}
               </div>
             }
           >
-            <GodsEye3DView
-              layers={layers}
-              flights={flights}
-              riverGauges={riverGauges}
-              selectedFlight={selectedFlight}
-              onSelectFlight={handleSelectFlight}
-              radarOpacity={radarOpacity}
-              iss={iss}
-              vessels={vessels}
-              opticMode={opticMode}
-              selectedVessel={selectedVessel}
-              onSelectVessel={handleSelectVessel}
-              milFlights={milFlights}
-              cameras={cameras}
-              squallTrajectory={squallTrajectory}
-              earthquakes={earthquakes}
-            />
+            {mapMode === '3d' ? (
+              <GodsEye3DView
+                layers={layers}
+                flights={flights}
+                riverGauges={riverGauges}
+                selectedFlight={selectedFlight}
+                onSelectFlight={handleSelectFlight}
+                radarOpacity={radarOpacity}
+                iss={iss}
+                vessels={vessels}
+                opticMode={opticMode}
+                selectedVessel={selectedVessel}
+                onSelectVessel={handleSelectVessel}
+                milFlights={milFlights}
+                cameras={cameras}
+                squallTrajectory={squallTrajectory}
+                earthquakes={earthquakes}
+              />
+            ) : (
+              <MapView
+                layers={layers}
+                flights={flights}
+                riverGauges={riverGauges}
+                selectedFlight={selectedFlight}
+                onSelectFlight={handleSelectFlight}
+                radarOpacity={radarOpacity}
+                squallTrajectory={squallTrajectory}
+                iss={iss}
+                earthquakes={earthquakes}
+                onApplyPreset={handleApplyPreset}
+                vessels={vessels}
+                opticMode={opticMode}
+                onChangeOpticMode={setOpticMode}
+                selectedVessel={selectedVessel}
+                onSelectVessel={handleSelectVessel}
+                milFlights={milFlights}
+                cameras={cameras}
+                onSwitchTo3D={() => setMapMode('3d')}
+              />
+            )}
           </Suspense>
           {layers.drought && (
             <div className="absolute left-3 top-3 z-10 pointer-events-none">

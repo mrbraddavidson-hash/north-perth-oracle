@@ -207,7 +207,6 @@ const NewsPortalView = lazy(() =>
 const TABS: { id: FarmerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'today', label: 'Today', icon: CloudSun },
   { id: 'local', label: 'Local', icon: MapPin },
-  { id: 'radar', label: 'Radar', icon: CloudRain },
   { id: 'prices', label: 'Prices', icon: Wheat },
 ];
 
@@ -1430,7 +1429,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       {/* Mobile Bottom Tab Bar (< md) */}
       <nav
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-6' : 'grid-cols-5'} border-t`}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-5' : 'grid-cols-4'} border-t`}
         style={{
           backgroundColor: 'var(--np-surface)',
           borderColor: 'var(--np-border)',
