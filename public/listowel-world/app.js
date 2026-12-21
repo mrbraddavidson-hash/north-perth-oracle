@@ -2066,75 +2066,10 @@ function loadOsmExtras() {
         g.add(mesh);
       };
 
-      // 1. 25 Real OSM Parking Lots
-      const parkMat = new THREE.MeshStandardMaterial({
-        color: 0x3b4046,
-        roughness: 0.9,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      });
-      for (const p of (extras.parking || [])) addFlatPoly(p.pts, parkMat, 0.14);
-
-      // 2. 24 Real Sports Pitches, Playgrounds, Tracks & Swimming Pool
-      const pitchMats = {
-        baseball: new THREE.MeshStandardMaterial({ color: 0xb68d60, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 }),
-        soccer: new THREE.MeshStandardMaterial({ color: 0x3d7d3e, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }),
-        tennis: new THREE.MeshStandardMaterial({ color: 0x2e647a, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 }),
-        playground: new THREE.MeshStandardMaterial({ color: 0xa6895d, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 }),
-        track: new THREE.MeshStandardMaterial({ color: 0x8f4c3d, roughness: 0.88, polygonOffset: true, polygonOffsetFactor: -2 }),
-        swimming_pool: new THREE.MeshStandardMaterial({ color: 0x3ea4cf, roughness: 0.12, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -3 }),
-      };
+      // Keep only the raised swimming pool polygon (un-subdivided flat tint sheets z-fight against LiDAR slopes & wash out the crisp Ontario LIO orthophoto!)
+      const poolMat = new THREE.MeshStandardMaterial({ color: 0x3ea4cf, roughness: 0.12, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -3 });
       for (const p of (extras.pitches || [])) {
-        const key = p.t === 'pitch' ? p.s : p.t;
-        const m = pitchMats[key] || pitchMats.soccer;
-        addFlatPoly(p.pts, m, p.t === 'swimming_pool' ? 0.24 : 0.17);
-      }
-
-      // 3. 87 Real Landuse & Wooded Areas (subtle translucent zoning tint so ortho imagery stays crisp)
-      const landColors = {
-        wood: [0x2f5a2b, 0.28],
-        recreation_ground: [0x4c8a44, 0.20],
-        cemetery: [0x6e8560, 0.22],
-        industrial: [0x6f7378, 0.18],
-        commercial: [0x7a746c, 0.14],
-        retail: [0x827970, 0.15],
-        residential: [0x6d7d63, 0.08],
-      };
-      for (const l of (extras.landuse || [])) {
-        const cfg = landColors[l.t];
-        if (!cfg) continue;
-        const lm = new THREE.MeshBasicMaterial({
-          color: cfg[0],
-          transparent: true,
-          opacity: cfg[1],
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        });
-        addFlatPoly(l.pts, lm, 0.09);
-      }
-
-      // 4. 30 Abandoned Rail Trail Segments (crushed limestone gravel path)
-      const railMat = new THREE.MeshStandardMaterial({
-        color: 0xa69f90,
-        roughness: 0.96,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-      });
-      for (const r of (extras.rail || [])) {
-        if (!r.pts || r.pts.length < 2) continue;
-        for (let i = 0; i < r.pts.length - 1; i++) {
-          const [x1, z1] = r.pts[i], [x2, z2] = r.pts[i + 1];
-          const dx = x2 - x1, dz = z2 - z1;
-          const len = Math.hypot(dx, dz);
-          if (len < 1) continue;
-          const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
-          const seg = new THREE.Mesh(new THREE.PlaneGeometry(3.2, len), railMat);
-          seg.rotation.x = -Math.PI / 2;
-          seg.rotation.z = -Math.atan2(dx, dz);
-          seg.position.set(mx, getTerrainHeight(mx, mz) + 0.13, mz);
-          g.add(seg);
-        }
+        if (p.t === 'swimming_pool') addFlatPoly(p.pts, poolMat, 0.28);
       }
 
       // 5. Instanced Real OSM Nodes: 355 Stop Signs, 256 Fire Hydrants, 20 Crossings!
@@ -2376,77 +2311,9 @@ function loadOvertureAndEnvLayers() {
     })
     .catch(err => console.warn('[LiDAR Canopy] Failed to load:', err));
 
-  // 3. Ontario LIO Environmental Layers (Woods, Perth County Soil Survey, Constructed Municipal Drains)
-  fetch('./data/lio-env.json')
-    .then(r => (r.ok ? r.json() : null))
-    .then(lio => {
-      if (!lio) return;
-      const eg = new THREE.Group();
-      scene.add(eg);
-
-      const addEnvPoly = (pts, color, opacity, lift) => {
-        if (!pts || pts.length < 3) return;
-        const sh = new THREE.Shape();
-        sh.moveTo(pts[0][0], -pts[0][1]);
-        for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], -pts[i][1]);
-        sh.closePath();
-        const geo = new THREE.ShapeGeometry(sh);
-        geo.rotateX(-Math.PI / 2);
-        const pos = geo.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          pos.setY(i, getTerrainHeight(pos.getX(i), pos.getZ(i)) + lift);
-        }
-        const m = new THREE.Mesh(
-          geo,
-          new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })
-        );
-        eg.add(m);
-      };
-
-      for (const w of (lio.woods || [])) {
-        for (const ring of (w.rings || [w.pts]).filter(Boolean)) {
-          addEnvPoly(ring, 0x295224, 0.24, 0.10);
-        }
-      }
-
-      for (const s of (lio.soils || [])) {
-        const name = (s.SOIL_NAME1 || s.name || '').toUpperCase();
-        const col = name.includes('BOTTOM') ? 0x3b6352
-          : name.includes('MUCK') ? 0x3b3124
-          : 0x6f7a58;
-        const op = name.includes('BOTTOM') || name.includes('MUCK') ? 0.16 : 0.05;
-        for (const ring of (s.rings || [s.pts]).filter(Boolean)) {
-          addEnvPoly(ring, col, op, 0.06);
-        }
-      }
-
-      const drainMat = new THREE.MeshBasicMaterial({
-        color: 0x3f7ca1,
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      });
-      for (const d of (lio.drains || [])) {
-        const pts = d.pts;
-        if (!pts || pts.length < 2) continue;
-        for (let i = 0; i < pts.length - 1; i++) {
-          const [x1, z1] = pts[i], [x2, z2] = pts[i + 1];
-          const dx = x2 - x1, dz = z2 - z1;
-          const len = Math.hypot(dx, dz);
-          if (len < 1) continue;
-          const mx = (x1 + x2) * 0.5, mz = (z1 + z2) * 0.5;
-          const seg = new THREE.Mesh(new THREE.PlaneGeometry(1.4, len), drainMat);
-          seg.rotation.x = -Math.PI / 2;
-          seg.rotation.z = -Math.atan2(dx, dz);
-          seg.position.set(mx, getTerrainHeight(mx, mz) + 0.11, mz);
-          eg.add(seg);
-        }
-      }
-
-      console.log(`[LIO Env] Rendered ${(lio.woods || []).length} woods, ${(lio.soils || []).length} soils, ${(lio.drains || []).length} constructed drains`);
-    })
-    .catch(err => console.warn('[LIO Env] Failed to load:', err));
+  // 3. LIO env polygons (woods/soils/drains) intentionally omitted from flat 3D tinting:
+  // the real Ontario LIO aerial orthophotography already displays crisp true woodlots, fields & soils
+  // without z-fighting diagonal triangles across 1m LiDAR slopes!
 }
 
 /* ---------------- Helpers ---------------- */
