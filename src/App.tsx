@@ -39,19 +39,19 @@ import { GOOGLE_MAPS_KEY } from './services/google3dTiles';
 // A shared link (#view=3d&cam=…&layers=…) opens with the sender's view, layers and sensor look
 const SHARED_VIEW = readSharedView();
 
-// Layer visibility - Farm & Agrometeorology defaults
+// Layer visibility - Clean Radar defaults (town names + weather/radar only)
 const DEFAULT_LAYERS: ActiveLayers = {
   towns: true,
-  agriHubs: true,
-  cams: true,
+  agriHubs: false,
+  cams: false,
   radar: true,
-  squall: true,
-  flights: true,
+  squall: false,
+  flights: false,
   military: false,
   river: false,
   weather: true,
   maritime: false,
-  helipad: true,
+  helipad: false,
   seismic: false,
   drought: false,
   satellites: false,
@@ -61,7 +61,7 @@ const DEFAULT_LAYERS: ActiveLayers = {
   fires: false,
 };
 
-const LAYERS_STORAGE_KEY = 'np_map_layers_v1';
+const LAYERS_STORAGE_KEY = 'np_map_layers_v2';
 const RADAR_OPACITY_STORAGE_KEY = 'np_radar_opacity_v1';
 const OPTIC_MODE_STORAGE_KEY = 'np_optic_mode_v1';
 
@@ -370,22 +370,22 @@ export function App() {
     } else if (preset === 'weather') {
       setLayers({
         towns: true,
-        agriHubs: true,
-        cams: true,
+        agriHubs: false,
+        cams: false,
         radar: true,
-        squall: true,
+        squall: false,
         flights: false,
         military: false,
-        river: true,
+        river: false,
         weather: true,
         maritime: false,
         helipad: false,
         seismic: false,
         drought: false,
         satellites: false,
-        lightning: true,
-        clouds: true,
-        wind: true,
+        lightning: false,
+        clouds: false,
+        wind: false,
         fires: false,
       });
     } else if (preset === 'rivers') {
