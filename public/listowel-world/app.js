@@ -1329,11 +1329,11 @@ function buildRealPhotoStorefronts() {
   // 2. Shoppers Drug Mart (real storefront photo next to the Shoppers parking lot at 130, -142)
   addPhotoStorefront('./textures/facades/shoppers.jpg', 132, -162, -GRID_RAD, 24.0, 7.6, 16.0, 0x9b958e);
 
-  // 3. Town & Country Decorating (real red-awning photo storefront on Main St W)
-  addPhotoStorefront('./textures/facades/town-country.jpg', -23.5, -18.2, -GRID_RAD, 10.6, 6.2, 11.0, 0x9f8d77);
+  // 3. Royal LePage RCR Realty (132 Wallace Ave N — exact Overture civic address 10.2, -15.4, facing Wallace Ave N)
+  addPhotoStorefront('./textures/facades/royal-lepage.jpg', 17.2, -11.5, -GRID_RAD - Math.PI / 2, 10.2, 6.2, 11.0, 0x8e9296);
 
-  // 4. Royal LePage (real storefront photo adjacent on Main St W)
-  addPhotoStorefront('./textures/facades/royal-lepage.jpg', -34.5, -20.1, -GRID_RAD, 10.2, 6.2, 11.0, 0x8e9296);
+  // 4. Town & Country Decorating (148 Wallace Ave N — between 144 & 156 Wallace Ave N, facing Wallace Ave N)
+  addPhotoStorefront('./textures/facades/town-country.jpg', 28.0, -33.1, -GRID_RAD - Math.PI / 2, 10.6, 6.2, 11.0, 0x9f8d77);
 
   console.log('[Real Storefronts] Placed 4 authentic Pixel 10 Pro Listowel storefront textures!');
 }
