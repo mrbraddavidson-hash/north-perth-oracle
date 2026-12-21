@@ -216,8 +216,8 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
   const [showTelemetry, setShowTelemetry] = useState<boolean>(false);
   const orbitReqRef = useRef<number | null>(null);
 
-  // Google Photorealistic 3D Tiles (only offered when a key is configured)
-  const [isGoogle3D, setIsGoogle3D] = useState<boolean>(false);
+  // Google Photorealistic 3D Tiles unified directly into 3D Globe when a key is configured
+  const [isGoogle3D, setIsGoogle3D] = useState<boolean>(Boolean(GOOGLE_MAPS_KEY));
   const [googleCredits, setGoogleCredits] = useState<string[]>([]);
   const [googleError, setGoogleError] = useState<string | null>(null);
 
@@ -1503,23 +1503,6 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             <Share2 className="w-3 h-3" />
             <span className="hidden sm:inline">SHARE</span>
           </button>
-          {GOOGLE_MAPS_KEY && (
-            <button
-              type="button"
-              onClick={() => {
-                setGoogleError(null);
-                setIsGoogle3D((v) => !v);
-              }}
-              aria-pressed={isGoogle3D}
-              className={`flex items-center gap-1 px-2 py-1 rounded border font-bold backdrop-blur-md cursor-pointer ${
-                isGoogle3D ? 'bg-cyan-500 text-slate-950 border-cyan-400' : 'bg-slate-950/90 text-cyan-300 border-cyan-500/50 hover:text-white'
-              }`}
-              title="Google photorealistic 3D buildings and terrain (replaces the satellite imagery; radar and drought tints are hidden under it)"
-            >
-              <Building2 className="w-3 h-3" />
-              <span className="hidden sm:inline">3D CITY</span>
-            </button>
-          )}
         </div>
         {shareMsg && (
           <div className="mt-1 inline-block px-2 py-1 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-200" role="status">
