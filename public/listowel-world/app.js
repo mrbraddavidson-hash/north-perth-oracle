@@ -1283,59 +1283,380 @@ function buildHeroLandmarks() {
 function buildRealPhotoStorefronts() {
   const loader = new THREE.TextureLoader();
   const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-  const loadPhoto = (url) => {
+  const loadTex = (url) => {
     const tex = loader.load(url);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAniso;
-    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.80, metalness: 0.04 });
+    return tex;
+  };
+  const makeLitSignMat = (url, em = 0.24) => {
+    const tex = loadTex(url);
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      emissiveMap: tex,
+      emissive: new THREE.Color(0xfff4e0),
+      emissiveIntensity: em,
+      roughness: 0.42,
+      metalness: 0.05,
+    });
+  };
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4d5c,
+    roughness: 0.08,
+    metalness: 0.55,
+    transparent: true,
+    opacity: 0.62,
+  });
+  const darkIntMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.95 });
+  const warmIntMat = new THREE.MeshStandardMaterial({
+    color: 0x3b3328,
+    emissive: 0xffd292,
+    emissiveIntensity: 0.16,
+    roughness: 0.9,
+  });
+  const frameBlack = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.45, metalness: 0.65 });
+  const alumMat = new THREE.MeshStandardMaterial({ color: 0xcbd0d4, roughness: 0.3, metalness: 0.8 });
+  const roofDark = new THREE.MeshStandardMaterial({ color: 0x45474a, roughness: 0.92 });
+  const makeRibbedMat = (hex) => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = hex; ctx.fillRect(0, 0, 128, 128);
+    for (let x = 0; x < 128; x += 8) {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x, 0, 2, 128);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x + 2, 0, 2, 128);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(6, 2);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.65, metalness: 0.25 });
+  };
+  const makeNeonMat = (text, bg, fg) => {
+    const c = document.createElement('canvas'); c.width = 192; c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 192, 96);
+    ctx.strokeStyle = '#38c8ff'; ctx.lineWidth = 6; ctx.strokeRect(8, 8, 176, 80);
+    ctx.fillStyle = fg; ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, 96, 50);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.85, roughness: 0.2 });
+  };
+  const makeMarqueeStripMat = (line1, line2) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#e9e7e0'; ctx.fillRect(0, 0, 512, 160);
+    ctx.fillStyle = '#1f2622'; ctx.fillRect(0, 0, 512, 6); ctx.fillRect(0, 154, 512, 6);
+    ctx.fillStyle = '#2d4739'; ctx.fillRect(0, 77, 512, 5);
+    ctx.fillStyle = '#222826'; ctx.font = 'bold 48px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(line1, 256, 56);
+    ctx.fillStyle = '#2a5d42'; ctx.fillText(line2, 256, 132);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: new THREE.Color(0xfff4d6), emissiveIntensity: 0.35, roughness: 0.45 });
   };
 
-  // Helper: place a textured retail/storefront block grounded cleanly on LiDAR terrain
-  const addPhotoStorefront = (url, x, z, rotY, w, h, d, sideHex) => {
-    const g = new THREE.Group();
-    const gy = getTerrainHeight(x, z);
-    const sideMat = new THREE.MeshStandardMaterial({ color: sideHex, roughness: 0.88 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x4b4a48, roughness: 0.92 });
-    const frontMat = loadPhoto(url);
-    const mats = [sideMat, sideMat, roofMat, sideMat, frontMat, sideMat];
-    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats);
-    body.position.y = h * 0.5 - 0.5;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    g.add(body);
-    // Subtle dark cornice parapet trim
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.45, d + 0.35), roofMat);
-    cornice.position.y = h - 0.45;
-    cornice.castShadow = true;
-    g.add(cornice);
-    g.position.set(x, gy, z);
-    g.rotation.y = rotY;
-    scene.add(g);
-  };
-
-  // 1. Capitol Twin Cinema real front entrance panel mounted flush against capitol-twin.glb (120 Wallace Ave N)
+  // =========================================================================
+  // 1. CAPITOL TWIN CINEMA (120 Wallace Ave N — true 3D recessed entrance,
+  //    protruding backlit marquee canopy & 2 illuminated real poster boxes!)
+  // =========================================================================
   {
     const g = new THREE.Group();
     const gy = getTerrainHeight(12.0, 1.8);
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(11.6, 5.2), loadPhoto('./textures/facades/capitol-cinema.jpg'));
-    panel.position.set(0, 2.7, 8.35);
-    panel.receiveShadow = true;
-    g.add(panel);
+    const ribMat = makeRibbedMat('#7a7866');
+    const faceZ = 8.45; // front plane of capitol-twin.glb
+
+    // Ribbed aluminum ground-floor surround wall framing the recessed entry bay
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(5.8, 4.3, 0.55), ribMat);
+    leftWall.position.set(-2.9, 2.15, faceZ);
+    leftWall.castShadow = true; leftWall.receiveShadow = true;
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.3, 0.55), ribMat);
+    rightWall.position.set(4.5, 2.15, faceZ);
+    rightWall.castShadow = true; rightWall.receiveShadow = true;
+    const headerWall = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.0, 0.55), ribMat);
+    headerWall.position.set(0, 3.8, faceZ);
+    g.add(leftWall, rightWall, headerWall);
+
+    // Deeply recessed double-glass entry vestibule (0.95m deep!)
+    const lobbyBack = new THREE.Mesh(new THREE.BoxGeometry(3.3, 3.3, 0.12), warmIntMat);
+    lobbyBack.position.set(1.6, 1.65, faceZ - 0.92);
+    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.3, 0.95), ribMat);
+    sideL.position.set(0.02, 1.65, faceZ - 0.48);
+    const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.3, 0.95), ribMat);
+    sideR.position.set(3.18, 1.65, faceZ - 0.48);
+    const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 2.7), glassMat);
+    doorGlass.position.set(1.6, 1.45, faceZ - 0.65);
+    const doorFrameC = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.8, 0.08), alumMat);
+    doorFrameC.position.set(1.6, 1.45, faceZ - 0.62);
+    const doorFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.8, 0.08), alumMat);
+    doorFrameL.position.set(0.15, 1.45, faceZ - 0.62);
+    const doorFrameR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.8, 0.08), alumMat);
+    doorFrameR.position.set(3.05, 1.45, faceZ - 0.62);
+    const barL = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.08), alumMat);
+    barL.position.set(0.95, 1.05, faceZ - 0.56);
+    const barR = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.08), alumMat);
+    barR.position.set(2.25, 1.05, faceZ - 0.56);
+    g.add(lobbyBack, sideL, sideR, doorGlass, doorFrameC, doorFrameL, doorFrameR, barL, barR);
+
+    // 2 Real 3D Protruding Backlit Movie Poster Lightboxes (real Pixel 10 Pro posters!)
+    const addPosterBox = (url, px) => {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.68, 2.48, 0.24), frameBlack);
+      box.position.set(px, 1.98, faceZ + 0.34);
+      box.castShadow = true;
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 2.22), makeLitSignMat(url, 0.28));
+      art.position.set(px, 1.98, faceZ + 0.47);
+      g.add(box, art);
+    };
+    addPosterBox('./textures/facades/capitol-poster-1.jpg', -4.2);
+    addPosterBox('./textures/facades/capitol-poster-2.jpg', -1.85);
+
+    // Protruding 3D Backlit Marquee Canopy projecting 2.1m over the sidewalk!
+    const marqueeBox = new THREE.Mesh(new THREE.BoxGeometry(11.8, 1.55, 2.15), frameBlack);
+    marqueeBox.position.set(0, 4.95, faceZ + 1.05);
+    marqueeBox.castShadow = true; marqueeBox.receiveShadow = true;
+    const marqueeCap = new THREE.Mesh(new THREE.BoxGeometry(12.1, 0.20, 2.35), alumMat);
+    marqueeCap.position.set(0, 5.80, faceZ + 1.08);
+    // Centerpiece real CAPITOL TWIN CINEMA sign
+    const centerSign = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 1.42), makeLitSignMat('./textures/facades/capitol-sign.jpg', 0.42));
+    centerSign.position.set(0, 4.95, faceZ + 2.14);
+    // Left & right white letter boards
+    const leftBoard = new THREE.Mesh(new THREE.PlaneGeometry(4.35, 1.32), makeMarqueeStripMat('GIFT CARDS', 'FREE PASS'));
+    leftBoard.position.set(-3.62, 4.95, faceZ + 2.14);
+    const rightBoard = new THREE.Mesh(new THREE.PlaneGeometry(4.35, 1.32), makeMarqueeStripMat('FOCKER IN-LAW', 'HEXED · NOW'));
+    rightBoard.position.set(3.62, 4.95, faceZ + 2.14);
+    g.add(marqueeBox, marqueeCap, centerSign, leftBoard, rightBoard);
+
+    // Warm recessed soffit downlight pucks under the marquee
+    const puckMat = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffcf78, emissiveIntensity: 0.9 });
+    lampGlowMats.push(puckMat);
+    for (const px of [-4.2, -1.5, 1.6, 4.2]) {
+      const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 10), puckMat);
+      puck.position.set(px, 4.16, faceZ + 1.05);
+      g.add(puck);
+    }
+
     g.position.set(12.0, gy, 1.8);
     g.rotation.y = -GRID_RAD - Math.PI / 2;
     scene.add(g);
   }
 
-  // 2. Shoppers Drug Mart (real storefront photo next to the Shoppers parking lot at 130, -142)
-  addPhotoStorefront('./textures/facades/shoppers.jpg', 132, -162, -GRID_RAD, 24.0, 7.6, 16.0, 0x9b958e);
+  // =========================================================================
+  // 2. ROYAL LEPAGE RCR REALTY (132 Wallace Ave N — true 3D recessed window
+  //    with glowing property listing cards, heritage left arch & clean sign!)
+  // =========================================================================
+  {
+    const g = new THREE.Group();
+    const gy = getTerrainHeight(17.2, -11.5);
+    const w = 10.6, h = 6.6, d = 11.2, fz = d * 0.5;
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.80 });
+    const charMat = new THREE.MeshStandardMaterial({ color: 0x4b4f54, roughness: 0.85 });
+    const core = new THREE.Mesh(new THREE.BoxGeometry(w, h, d - 0.8), whiteMat);
+    core.position.set(0, h * 0.5 - 0.5, -0.4);
+    core.castShadow = true; core.receiveShadow = true;
+    g.add(core);
 
-  // 3. Royal LePage RCR Realty (132 Wallace Ave N — exact Overture civic address 10.2, -15.4, facing Wallace Ave N)
-  addPhotoStorefront('./textures/facades/royal-lepage.jpg', 17.2, -11.5, -GRID_RAD - Math.PI / 2, 10.2, 6.2, 11.0, 0x8e9296);
+    // Left dark charcoal bay (adjacent heritage arched entry)
+    const leftBay = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.2, 0.85), charMat);
+    leftBay.position.set(-3.6, 2.0, fz - 0.42);
+    const leftDoorBack = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 2.45), darkIntMat);
+    leftDoorBack.position.set(-4.1, 1.25, fz - 0.12);
+    const leftDoorGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 2.25), glassMat);
+    leftDoorGlass.position.set(-4.1, 1.25, fz - 0.04);
+    const openBadge = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.24), makeNeonMat('OPEN', '#1f3f88', '#ffffff'));
+    openBadge.position.set(-4.1, 1.38, fz + 0.02);
+    g.add(leftBay, leftDoorBack, leftDoorGlass, openBadge);
 
-  // 4. Town & Country Decorating (148 Wallace Ave N — between 144 & 156 Wallace Ave N, facing Wallace Ave N)
-  addPhotoStorefront('./textures/facades/town-country.jpg', 28.0, -33.1, -GRID_RAD - Math.PI / 2, 10.6, 6.2, 11.0, 0x9f8d77);
+    // Right white pilasters & stepped window bulkhead
+    const pilL = new THREE.Mesh(new THREE.BoxGeometry(0.62, 4.2, 0.72), whiteMat);
+    pilL.position.set(-1.6, 2.0, fz - 0.25);
+    const pilR = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.2, 0.72), whiteMat);
+    pilR.position.set(5.02, 2.0, fz - 0.25);
+    const bulk = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.92, 0.72), whiteMat);
+    bulk.position.set(1.7, 0.32, fz - 0.25);
+    g.add(pilL, pilR, bulk);
 
-  console.log('[Real Storefronts] Placed 4 authentic Pixel 10 Pro Listowel storefront textures!');
+    // Recessed glass real estate window bay + 12 illuminated listing cards!
+    const winBack = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 2.95), warmIntMat);
+    winBack.position.set(1.7, 2.25, fz - 0.56);
+    const cardMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, emissive: 0xfff0d0, emissiveIntensity: 0.48, roughness: 0.3 });
+    g.add(winBack);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 4; col++) {
+        const card = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.62), cardMat);
+        card.position.set(-0.2 + col * 1.15, 1.48 + row * 0.76, fz - 0.48);
+        g.add(card);
+      }
+    }
+    const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(6.1, 2.95), glassMat);
+    winGlass.position.set(1.7, 2.25, fz - 0.14);
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.10, 3.0, 0.12), alumMat);
+    mull.position.set(1.7, 2.25, fz - 0.12);
+    g.add(winGlass, mull);
+
+    // Protruding real Royal LePage fascia sign box (clean, no SUV hood!)
+    const signBack = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.75, 0.48), whiteMat);
+    signBack.position.set(1.7, 4.75, fz + 0.18);
+    signBack.castShadow = true;
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 1.58), makeLitSignMat('./textures/facades/royal-lepage-sign.jpg', 0.25));
+    signFace.position.set(1.7, 4.75, fz + 0.43);
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.5), roofDark);
+    cornice.position.set(0, h - 0.25, -0.2);
+    cornice.castShadow = true;
+    g.add(signBack, signFace, cornice);
+
+    g.position.set(17.2, gy, -11.5);
+    g.rotation.y = -GRID_RAD - Math.PI / 2;
+    scene.add(g);
+  }
+
+  // =========================================================================
+  // 3. TOWN & COUNTRY DECORATING (148 Wallace Ave N — tan brick pilasters,
+  //    1.4m deep recessed doorway, yellow door, neon OPEN sign, TRUE 3D
+  //    curved red Benjamin Moore canopy awning & 2nd-floor white balcony!)
+  // =========================================================================
+  {
+    const g = new THREE.Group();
+    const gy = getTerrainHeight(28.0, -33.1);
+    const w = 10.8, h = 6.9, d = 11.2, fz = d * 0.5;
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0xbda788, roughness: 0.90 });
+    const yellowDoorMat = new THREE.MeshStandardMaterial({ color: 0xc8b56b, roughness: 0.62 });
+    const trimWhite = new THREE.MeshStandardMaterial({ color: 0xefede6, roughness: 0.78 });
+    const awningRed = new THREE.MeshStandardMaterial({ color: 0xb64c40, roughness: 0.48, metalness: 0.08 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d - 1.4), brickMat);
+    body.position.set(0, h * 0.5 - 0.5, -0.7);
+    body.castShadow = true; body.receiveShadow = true;
+    g.add(body);
+
+    // 4 Protruding 3D Tan Brick Pilasters framing recessed bays & center alcove
+    for (const px of [-4.95, -1.65, 1.35, 4.95]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.88, 3.6, 1.42), brickMat);
+      pil.position.set(px, 1.65, fz - 0.71);
+      pil.castShadow = true; pil.receiveShadow = true;
+      g.add(pil);
+    }
+    // Lower brick bulkheads under display windows
+    const bulkL = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.95, 1.35), brickMat);
+    bulkL.position.set(-3.3, 0.35, fz - 0.68);
+    const bulkR = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.95, 1.35), brickMat);
+    bulkR.position.set(3.15, 0.35, fz - 0.68);
+    g.add(bulkL, bulkR);
+
+    // Deeply recessed center entry alcove (1.4m deep!) with real yellow door & transom glass
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.25, 0.14), yellowDoorMat);
+    door.position.set(-0.15, 1.12, fz - 1.32);
+    const doorWin1 = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.65), glassMat);
+    doorWin1.position.set(-0.36, 1.55, fz - 1.24);
+    const doorWin2 = doorWin1.clone(); doorWin2.position.x = 0.06;
+    const transom = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.42), glassMat);
+    transom.position.set(-0.15, 2.52, fz - 1.30);
+    g.add(door, doorWin1, doorWin2, transom);
+
+    // Left & right recessed display windows + glowing neon OPEN sign!
+    const winLBack = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.05), warmIntMat);
+    winLBack.position.set(-3.3, 1.88, fz - 1.12);
+    const winLGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.05), glassMat);
+    winLGlass.position.set(-3.3, 1.88, fz - 0.36);
+    const winRBack = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.05), warmIntMat);
+    winRBack.position.set(3.15, 1.88, fz - 1.12);
+    const winRGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.05), glassMat);
+    winRGlass.position.set(3.15, 1.88, fz - 0.36);
+    const neonOpen = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.42), makeNeonMat('OPEN', '#2a1614', '#ff5b3b'));
+    neonOpen.position.set(2.45, 2.05, fz - 0.28);
+    g.add(winLBack, winLGlass, winRBack, winRGlass, neonOpen);
+
+    // True 3D Curved Bullnose Red Awning Canopy projecting 1.9m over the sidewalk!
+    const awningTop = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, w + 0.15, 16, 1, false, 0, Math.PI * 0.5), awningRed);
+    awningTop.rotation.z = Math.PI / 2;
+    awningTop.position.set(0, 3.05, fz + 0.92);
+    awningTop.scale.set(1.0, 1.0, 1.15);
+    awningTop.castShadow = true; awningTop.receiveShadow = true;
+    const awningSlab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, 0.95, 1.05), awningRed);
+    awningSlab.position.set(0, 3.52, fz + 0.42);
+    awningSlab.castShadow = true;
+    const awningFace = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.05, 1.48), makeLitSignMat('./textures/facades/tc-awning-face.jpg', 0.18));
+    awningFace.position.set(0, 3.45, fz + 1.95);
+    awningFace.rotation.x = -0.14;
+    g.add(awningTop, awningSlab, awningFace);
+
+    // Upper 2nd-floor white trim band & balcony railing (matching your real frame_008 photo!)
+    const trimBand = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 0.34, 1.65), trimWhite);
+    trimBand.position.set(0, 4.35, fz - 0.45);
+    const railTop = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, 0.14), trimWhite);
+    railTop.position.set(0, 5.42, fz + 0.22);
+    g.add(trimBand, railTop);
+    for (let bx = -5.0; bx <= 5.0; bx += 0.55) {
+      const bal = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.98, 0.08), trimWhite);
+      bal.position.set(bx, 4.92, fz + 0.22);
+      g.add(bal);
+    }
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.45, d + 0.3), roofDark);
+    cornice.position.set(0, h - 0.25, -0.35);
+    g.add(cornice);
+
+    g.position.set(28.0, gy, -33.1);
+    g.rotation.y = -GRID_RAD - Math.PI / 2;
+    scene.add(g);
+  }
+
+  // =========================================================================
+  // 4. SHOPPERS DRUG MART (132, -162 — stepped parapet, proud maroon fascia,
+  //    real backlit logo sign, 4 recessed display bays & gooseneck lights!)
+  // =========================================================================
+  {
+    const g = new THREE.Group();
+    const gy = getTerrainHeight(132, -162);
+    const w = 24.0, h = 7.8, d = 16.0, fz = d * 0.5;
+    const stuccoMat = new THREE.MeshStandardMaterial({ color: 0xbcb7ae, roughness: 0.88 });
+    const maroonMat = new THREE.MeshStandardMaterial({ color: 0x6f3c3e, roughness: 0.72 });
+    const capLight = new THREE.MeshStandardMaterial({ color: 0xd9d4ca, roughness: 0.78 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), stuccoMat);
+    body.position.set(0, h * 0.5 - 0.5, 0);
+    body.castShadow = true; body.receiveShadow = true;
+    g.add(body);
+
+    // Protruding maroon fascia band (0.85m proud) carrying crisp real Shoppers sign
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 2.35, 0.85), maroonMat);
+    fascia.position.set(0, 5.75, fz + 0.38);
+    fascia.castShadow = true;
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 2.2), makeLitSignMat('./textures/facades/shoppers-sign.jpg', 0.26));
+    signFace.position.set(-2.5, 5.75, fz + 0.82);
+    const parapetCap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.42, 1.15), capLight);
+    parapetCap.position.set(0, 7.12, fz + 0.35);
+    g.add(fascia, signFace, parapetCap);
+
+    // Corner architectural tower accent on right wing
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(3.8, 8.9, 3.8), stuccoMat);
+    tower.position.set(w * 0.5 - 1.9, 4.0, fz - 1.2);
+    tower.castShadow = true;
+    const towerBand = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.48, 4.1), maroonMat);
+    towerBand.position.set(w * 0.5 - 1.9, 8.1, fz - 1.2);
+    g.add(tower, towerBand);
+
+    // 4 Deeply recessed display window bays + gooseneck canopy lights
+    const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd27a, emissiveIntensity: 0.7 });
+    lampGlowMats.push(lampMat);
+    for (const wx of [-8.4, -3.2, 2.0, 7.2]) {
+      const recess = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.95), warmIntMat);
+      recess.position.set(wx, 1.95, fz - 0.02);
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.95), glassMat);
+      gl.position.set(wx, 1.95, fz + 0.08);
+      const mV = new THREE.Mesh(new THREE.BoxGeometry(0.10, 3.0, 0.14), alumMat);
+      mV.position.set(wx, 1.95, fz + 0.12);
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.22, 0.42), capLight);
+      sill.position.set(wx, 0.42, fz + 0.16);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.52), alumMat);
+      hood.position.set(wx, 3.85, fz + 0.34);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), lampMat);
+      bulb.position.set(wx, 3.74, fz + 0.42);
+      g.add(recess, gl, mV, sill, hood, bulb);
+    }
+
+    g.position.set(132, gy, -162);
+    g.rotation.y = -GRID_RAD;
+    scene.add(g);
+  }
+
+  console.log('[Hero Storefronts 3D] Built 4 true 3D recessed storefronts with real Pixel 10 Pro signage & posters!');
 }
 
 function buildListowelGazebo(gx, gz) {
