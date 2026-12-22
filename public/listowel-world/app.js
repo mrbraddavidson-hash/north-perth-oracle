@@ -109,7 +109,7 @@ let osmData = null, aerialMeta = null, demData = null;
 let outerGroundMat, aerialMat, coreOrthoMat, snowOverlayMat, waterMat, waterTex;
 let foliageMats = [], snowRoofMats = [], wallMatsWithEmissive = [], lampGlowMats = [], headlightMats = [];
 let roadMat, sidewalkMat;
-let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts, dogIsMeshy = false, dogMeshyModel = null, dogBaseY = 0;
+let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts, dogIsMeshy = false, dogMeshyModel = null, dogBaseY = 0, flyPlaneGroup = null, flyPrevYaw = 0, flyPlaneBank = 0;
 let npcList = [], trafficList = [], parkedCarGroups = [], streetLampGroups = [], parkBenchGroups = [], birdList = [], treeGroups = [];
 let precipDrops = [];
 let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [], liveSignalState = null;
@@ -2805,6 +2805,48 @@ function loadMeshyVehicles() {
     undefined,
     (err) => console.warn('[Meshy] Could not load golden-retriever.glb:', err)
   );
+
+  // Load Meshy Pro realistic hybrid commuter bicycle GLB!
+  vehicleLoader.load(
+    './models/bicycle.glb',
+    (gltf) => {
+      if (!bikeGroup) return;
+      const oldShadow = bikeGroup.children[0];
+      while (bikeGroup.children.length > 0) bikeGroup.remove(bikeGroup.children[0]);
+      const bikeRoot = gltf.scene;
+      bikeRoot.rotation.y = Math.PI;
+      bikeRoot.traverse((c) => {
+        if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; }
+      });
+      if (oldShadow) bikeGroup.add(oldShadow);
+      bikeGroup.add(bikeRoot);
+      bikeRoot.updateMatrixWorld(true);
+      const bBox = new THREE.Box3().setFromObject(bikeRoot);
+      if (isFinite(bBox.min.y)) bikeRoot.position.y -= bBox.min.y;
+      console.log('[Meshy] Upgraded bicycle with bicycle.glb!');
+    },
+    undefined,
+    (err) => console.warn('[Meshy] Could not load bicycle.glb:', err)
+  );
+
+  // Load Meshy Pro Cessna 172-style airplane GLB for Fly mode!
+  vehicleLoader.load(
+    './models/cessna-plane.glb',
+    (gltf) => {
+      flyPlaneGroup = new THREE.Group();
+      const planeRoot = gltf.scene;
+      planeRoot.rotation.y = Math.PI;
+      planeRoot.traverse((c) => {
+        if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; }
+      });
+      flyPlaneGroup.add(planeRoot);
+      flyPlaneGroup.visible = state.mode === 'fly';
+      scene.add(flyPlaneGroup);
+      console.log('[Meshy] Loaded Cessna 172 airplane for Fly mode!');
+    },
+    undefined,
+    (err) => console.warn('[Meshy] Could not load cessna-plane.glb:', err)
+  );
 }
 
 /* ---------------- Full OpenStreetMap Extras (Parking, Sports Pitches, Landuse, Rail, Stop Signs, Hydrants, Trees) ---------------- */
@@ -3652,6 +3694,7 @@ function setMode(mode) {
   document.getElementById('weather-overlay').classList.toggle('hidden', isStreet);
   playerGroup.visible = mode === 'walk' || mode === 'cycle';
   bikeGroup.visible = mode === 'cycle';
+  if (flyPlaneGroup) flyPlaneGroup.visible = mode === 'fly';
   carGroup.visible = mode === 'drive';
   dogGroup.visible = state.dogEnabled && mode === 'walk';
   document.getElementById('radio-card').classList.toggle('hidden', mode !== 'drive');
@@ -4214,8 +4257,24 @@ function animate(now) {
   }
 
   if (state.mode === 'fly') {
-    camera.position.set(state.pos.x + sinY * 2, groundY + state.flyAlt, state.pos.z + cosY * 2);
-    camera.lookAt(state.pos.x - sinY * 145, groundY + state.flyAlt - Math.sin(Math.max(0.2, state.pitch)) * 115, state.pos.z - cosY * 145);
+    const planeY = groundY + state.flyAlt;
+    // Chase view showing the Cessna 172 banking gracefully over Listowel!
+    const dyaw = ((state.yaw - flyPrevYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    flyPrevYaw = state.yaw;
+    const targetBank = Math.max(-0.52, Math.min(0.52, dyaw * 9.0));
+    flyPlaneBank += (targetBank - flyPlaneBank) * Math.min(1, dt * 5.0);
+    if (flyPlaneGroup) {
+      flyPlaneGroup.visible = !state.firstPerson;
+      flyPlaneGroup.position.set(state.pos.x, planeY + Math.sin(now * 0.0022) * 0.45, state.pos.z);
+      flyPlaneGroup.rotation.set(Math.sin(now * 0.0018) * 0.025, state.yaw, flyPlaneBank);
+    }
+    if (state.firstPerson) {
+      camera.position.set(state.pos.x, planeY, state.pos.z);
+      camera.lookAt(state.pos.x - sinY * 145, planeY - Math.sin(Math.max(0.12, state.pitch)) * 115, state.pos.z - cosY * 145);
+    } else {
+      camera.position.set(state.pos.x + sinY * 17, planeY + 4.8, state.pos.z + cosY * 17);
+      camera.lookAt(state.pos.x - sinY * 52, planeY - Math.sin(Math.max(0.08, state.pitch)) * 22, state.pos.z - cosY * 52);
+    }
   } else if (state.firstPerson) {
     const eyeH = state.mode === 'drive' ? 1.55 : state.mode === 'cycle' ? 2.1 : 1.88;
     const lookDist = 28;
