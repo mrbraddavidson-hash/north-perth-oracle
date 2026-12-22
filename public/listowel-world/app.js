@@ -2225,10 +2225,10 @@ function buildStreetDetails() {
           faceYaw = Math.atan2(st.x - b.x, st.z - b.z);
         }
         const gy = getTerrainHeight(b.x, b.z);
-        const h = 1.05;
-        const w = Math.min(10.5, Math.max(3.2, h * aspect));
-        const baseY = (typeof b.wy === 'number' ? b.wy : 4.2);
-        const yBase = gy + baseY + (b.slot || 0) * 1.22;
+        const h = 0.68;
+        const w = Math.min(4.8, Math.max(2.1, h * aspect));
+        const baseY = (typeof b.wy === 'number' ? b.wy : 3.85);
+        const yBase = gy + baseY + (b.slot || 0) * 0.86;
 
         // Clean flush wall-mounted architectural fascia sign (0.24m proud of real building face!)
         const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), [ironPostMat, ironPostMat, ironPostMat, ironPostMat, mat, mat]);
