@@ -12,6 +12,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
    ============================================================================ */
 
 const GRID_RAD = 29.4 * Math.PI / 180; // Listowel Main St / Wallace Ave grid bearing (~0.513 rad)
+const IS_MOBILE = Boolean(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 820);
+const MAX_ANISO = IS_MOBILE ? 4 : 16;
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const SEASON_META = {
   Spring: {
@@ -493,25 +495,30 @@ async function init() {
   setLoadProgress(15, 'Initializing WebGL town renderer…', 'Stage 1 of 4');
 
   const canvas = document.getElementById('viewport');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
 
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(WEATHER_META.Sunny.fog, 420, 1850);
 
-  camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, 4800);
+  camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, IS_MOBILE ? 2800 : 4800);
 
-  // Real cinema-grade post-processing pipeline (subtle bloom on sun, river glints, headlights, marquee & lit windows!)
-  composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.50, 0.90);
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
+  // Post-processing bloom on desktop only (direct WebGL render on mobile for 2-3x faster FPS!)
+  if (!IS_MOBILE) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.50, 0.90);
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  } else {
+    composer = null;
+    bloomPass = null;
+  }
 
   buildSkyAndClouds();
 
@@ -521,8 +528,9 @@ async function init() {
   sunLight = new THREE.DirectionalLight(0xfff1d6, 2.55);
   sunLight.position.set(280, 320, 210);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(4096, 4096);
-  const d = 220;
+  const smSize = IS_MOBILE ? 1024 : 4096;
+  sunLight.shadow.mapSize.set(smSize, smSize);
+  const d = IS_MOBILE ? 110 : 220;
   sunLight.shadow.camera.left = -d;
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
@@ -583,9 +591,9 @@ async function init() {
     demData.heights = cur;
   }
   aerialTex.colorSpace = THREE.SRGBColorSpace;
-  aerialTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  aerialTex.anisotropy = Math.min(MAX_ANISO, renderer.capabilities.getMaxAnisotropy());
   coreTex.colorSpace = THREE.SRGBColorSpace;
-  coreTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  coreTex.anisotropy = Math.min(MAX_ANISO, renderer.capabilities.getMaxAnisotropy());
 
   setLoadProgress(68, 'Raising heritage buildings, trees & Maitland River…', 'Stage 3 of 4');
   buildBaseWorld(aerialTex, coreTex, coreMeta, { normTex, roughTex, farmTex, coreAlphaTex, turfTex, turfNormTex, asphaltAlbTex, asphaltNormTex, swAlbTex, swNormTex });
@@ -649,7 +657,7 @@ async function init() {
 /* ---------------- Ground (Real Aerial Photo!), River, Roads, Buildings ---------------- */
 function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
   const { normTex, roughTex, farmTex, coreAlphaTex, turfTex, turfNormTex, asphaltAlbTex, asphaltNormTex, swAlbTex, swNormTex } = pbr;
-  const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  const maxAniso = Math.min(MAX_ANISO, renderer.capabilities.getMaxAnisotropy());
   if (normTex) {
     normTex.wrapS = normTex.wrapT = THREE.RepeatWrapping;
     normTex.repeat.set(110, 98);
@@ -1308,7 +1316,7 @@ function buildHeroLandmarks() {
 
 function buildRealPhotoStorefronts() {
   const loader = new THREE.TextureLoader();
-  const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  const maxAniso = Math.min(MAX_ANISO, renderer.capabilities.getMaxAnisotropy());
   const loadTex = (url) => {
     const tex = loader.load(url);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -3392,8 +3400,8 @@ function loadOvertureAndEnvLayers() {
       });
       foliageMats.push(crnMat);
       const crnIM = new THREE.InstancedMesh(crnGeo, crnMat, trees.length);
-      crnIM.castShadow = true;
-      crnIM.receiveShadow = true;
+      crnIM.castShadow = !IS_MOBILE;
+      crnIM.receiveShadow = !IS_MOBILE;
       const tCol = new THREE.Color();
       const greens = [0xffffff, 0xe6f2d4, 0xd4ebd0, 0xf2efcc, 0xcbe5c6, 0xe0edd8];
 
@@ -3532,8 +3540,8 @@ function buildTerrainClutter(lidarTrees) {
       dummy.updateMatrix();
       shrubIM.setMatrixAt(i, dummy.matrix);
     }
-    shrubIM.castShadow = true;
-    shrubIM.receiveShadow = true;
+    shrubIM.castShadow = !IS_MOBILE;
+    shrubIM.receiveShadow = !IS_MOBILE;
     scene.add(shrubIM);
   }
 
