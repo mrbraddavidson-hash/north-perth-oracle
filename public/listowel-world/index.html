@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=20261221y" />
+  <link rel="stylesheet" href="./style.css?v=20261222a" />
   <script type="importmap">
     {
       "imports": {
@@ -238,6 +238,12 @@
       <div id="joystick" class="joystick-base" aria-label="Move joystick">
         <div class="joystick-ring"></div>
         <div id="joystick-knob" class="joystick-knob"></div>
+        <span class="joy-label">Move</span>
+      </div>
+      <div id="joystick-look" class="joystick-base joystick-right" aria-label="Look joystick">
+        <div class="joystick-ring"></div>
+        <div id="joystick-look-knob" class="joystick-knob"></div>
+        <span class="joy-label">Look</span>
       </div>
       <div id="touch-actions" class="touch-actions">
         <button id="tbtn-up" class="touch-btn fly-only" data-tact="up" type="button" aria-label="Fly up">▲</button>
@@ -369,6 +375,6 @@
   <div id="season-menu" class="popover hidden"></div>
   <div id="weather-menu" class="popover hidden"></div>
 
-  <script type="module" src="./app.js?v=20261221z"></script>
+  <script type="module" src="./app.js?v=20261222a"></script>
 </body>
 </html>

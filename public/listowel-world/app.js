@@ -4014,7 +4014,8 @@ function wireUI() {
   const tcEl = document.getElementById('touch-controls');
   const joyEl = document.getElementById('joystick');
   const knobEl = document.getElementById('joystick-knob');
-  state.joyX = 0; state.joyY = 0; state.touchSprint = false; state.touchUp = false; state.touchDown = false;
+  state.joyX = 0; state.joyY = 0; state.lookJoyX = 0; state.lookJoyY = 0;
+  state.touchSprint = false; state.touchUp = false; state.touchDown = false;
   const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
   if (tcEl && isTouchDevice) tcEl.classList.remove('hidden');
 
@@ -4054,6 +4055,43 @@ function wireUI() {
     });
     joyEl.addEventListener('pointerup', (e) => { if (e.pointerId === joyTouchId) resetJoy(); });
     joyEl.addEventListener('pointercancel', (e) => { if (e.pointerId === joyTouchId) resetJoy(); });
+  }
+
+  // Right-thumb analog Look / Turn stick (smooth yaw + pitch!)
+  const lookJoyEl = document.getElementById('joystick-look');
+  const lookKnobEl = document.getElementById('joystick-look-knob');
+  if (lookJoyEl && lookKnobEl) {
+    let lookTouchId = null;
+    const maxR = 38;
+    const updateLookJoy = (clientX, clientY) => {
+      const r = lookJoyEl.getBoundingClientRect();
+      const cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
+      let dx = clientX - cx, dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      lookKnobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+      const nx = dx / maxR, ny = dy / maxR;
+      state.lookJoyX = Math.abs(nx) < 0.12 ? 0 : nx;
+      state.lookJoyY = Math.abs(ny) < 0.12 ? 0 : ny;
+    };
+    const resetLookJoy = () => {
+      lookTouchId = null;
+      state.lookJoyX = 0; state.lookJoyY = 0;
+      lookKnobEl.style.transform = 'translate(0px, 0px)';
+    };
+    lookJoyEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      lookTouchId = e.pointerId;
+      lookJoyEl.setPointerCapture?.(e.pointerId);
+      updateLookJoy(e.clientX, e.clientY);
+    });
+    lookJoyEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lookTouchId) return;
+      e.preventDefault();
+      updateLookJoy(e.clientX, e.clientY);
+    });
+    lookJoyEl.addEventListener('pointerup', (e) => { if (e.pointerId === lookTouchId) resetLookJoy(); });
+    lookJoyEl.addEventListener('pointercancel', (e) => { if (e.pointerId === lookTouchId) resetLookJoy(); });
   }
 
   document.querySelectorAll('#touch-actions [data-tact]').forEach((btn) => {
@@ -4304,6 +4342,8 @@ function animate(now) {
   const turn = (state.keys.has('arrowleft') ? 1 : 0) - (state.keys.has('arrowright') ? 1 : 0);
   const sprint = state.keys.has('shift') || Boolean(state.touchSprint);
   if (turn) state.yaw += turn * 1.9 * dt;
+  if (state.lookJoyX) state.yaw -= state.lookJoyX * 2.35 * dt;
+  if (state.lookJoyY) state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch + state.lookJoyY * 1.45 * dt));
 
   const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
   const moveSpeed = state.mode === 'walk' ? (sprint ? 14 : 7.5) : state.mode === 'cycle' ? (sprint ? 26 : 16) : state.mode === 'drive' ? (sprint ? 48 : 30) : (sprint ? 145 : 78);
