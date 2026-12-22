@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1e19" />
+  <title>Listowel 3D Tiles · Fast Streaming Town</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0d1a16; color: #f2f7f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .hud-top {
+      position: fixed; top: max(10px, env(safe-area-inset-top));
+      left: 10px; right: 10px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto;
+      background: rgba(15, 30, 25, 0.88);
+      border: 1px solid rgba(217, 237, 205, 0.24);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12.5px; font-weight: 600; color: #f2f7f0;
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none; cursor: pointer;
+    }
+    .badge { color: #b8e3a8; font-variant-numeric: tabular-nums; }
+    .hud-bottom {
+      position: fixed; bottom: calc(14px + env(safe-area-inset-bottom));
+      left: 10px; right: 10px; z-index: 10;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+      pointer-events: none;
+    }
+    .hud-bottom button {
+      pointer-events: auto;
+      background: rgba(15, 30, 25, 0.90);
+      border: 1px solid rgba(217, 237, 205, 0.28);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: #f2f7f0; font-size: 12.5px; font-weight: 600;
+      cursor: pointer;
+    }
+    .hud-bottom button.active, .hud-bottom button:active {
+      background: #c8e6b8; color: #11241d; border-color: #fff;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
+        "3d-tiles-renderer": "https://unpkg.com/3d-tiles-renderer@0.4.7/src/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="hud-top">
+    <div class="pill">
+      <span>Listowel <strong>3D Tiles</strong></span>
+      <span class="badge" id="stats">Loading…</span>
+    </div>
+    <a class="pill" href="../listowel-world/">Classic Town ↗</a>
+  </div>
+
+  <div class="hud-bottom">
+    <button type="button" data-view="downtown" class="active">Downtown</button>
+    <button type="button" data-view="park">Memorial Park</button>
+    <button type="button" data-view="north">North Wallace</button>
+    <button type="button" data-view="overview">Full Town</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TilesRenderer } from '3d-tiles-renderer';
+
+    const canvas = document.getElementById('c');
+    const statsEl = document.getElementById('stats');
+    const isMobile = Boolean(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 820);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xbcd8ec);
+    scene.fog = new THREE.Fog(0xc4dceb, 900, 3200);
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.8, 5200);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 28;
+    controls.maxDistance = 2600;
+
+    // Fast clean lighting (no shadow-map double render = silky 60 FPS on phones!)
+    scene.add(new THREE.HemisphereLight(0xdaf0ff, 0x4b5c42, 1.15));
+    const sun = new THREE.DirectionalLight(0xfff1d4, 2.2);
+    sun.position.set(420, 620, 340);
+    scene.add(sun);
+
+    // NASA-AMMOS Open-Source 3D Tiles 1.1 Streaming Engine
+    const tiles = new TilesRenderer('./tileset.json');
+    tiles.errorTarget = isMobile ? 12 : 6;
+    tiles.maxDepth = 4;
+    tiles.setCamera(camera);
+    tiles.setResolutionFromRenderer(camera, renderer);
+    scene.add(tiles.group);
+
+    const VIEWS = {
+      downtown: { pos: [-160, 145, 220], target: [15, 0, -25] },
+      park:     { pos: [520, 130, 120],  target: [705, 0, -165] },
+      north:    { pos: [140, 180, -360], target: [420, 0, -760] },
+      overview: { pos: [-680, 960, 1180], target: [0, 0, -40] },
+    };
+
+    let flyGoal = null;
+    function goTo(name) {
+      const v = VIEWS[name];
+      if (!v) return;
+      document.querySelectorAll('.hud-bottom button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      if (!flyGoal) {
+        camera.position.set(...v.pos);
+        controls.target.set(...v.target);
+        controls.update();
+      }
+      flyGoal = {
+        pos: new THREE.Vector3(...v.pos),
+        target: new THREE.Vector3(...v.target),
+      };
+    }
+    goTo('downtown');
+
+    document.querySelectorAll('.hud-bottom button').forEach(btn => {
+      btn.addEventListener('click', () => goTo(btn.dataset.view));
+    });
+    controls.addEventListener('start', () => { flyGoal = null; });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      tiles.setResolutionFromRenderer(camera, renderer);
+    });
+
+    let frames = 0, lastFpsT = performance.now(), fps = 60;
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (flyGoal) {
+        camera.position.lerp(flyGoal.pos, 0.08);
+        controls.target.lerp(flyGoal.target, 0.08);
+        if (camera.position.distanceTo(flyGoal.pos) < 2) flyGoal = null;
+      }
+      controls.update();
+      camera.updateMatrixWorld();
+      tiles.update();
+      renderer.render(scene, camera);
+
+      frames++;
+      if (now - lastFpsT >= 500) {
+        fps = Math.round(frames * 1000 / (now - lastFpsT));
+        frames = 0;
+        lastFpsT = now;
+        const vis = tiles.visibleTiles ? tiles.visibleTiles.size : 0;
+        const dl = tiles.downloadQueue ? tiles.downloadQueue.items.length : 0;
+        statsEl.textContent = `${fps} FPS · ${vis} tiles${dl ? ` (loading ${dl})` : ''}`;
+      }
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
