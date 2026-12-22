@@ -2279,19 +2279,21 @@ function buildStreetDetails() {
           faceYaw = Math.atan2(st.x - b.x, st.z - b.z);
         }
         const gy = getTerrainHeight(b.x, b.z);
-        const h = 1.15;
-        const w = Math.min(11.5, Math.max(3.6, h * aspect));
-        const yBase = gy + 4.4 + (b.slot || 0) * 1.48;
+        const h = 1.05;
+        const w = Math.min(10.5, Math.max(3.2, h * aspect));
+        const baseY = (typeof b.wy === 'number' ? b.wy : 4.2);
+        const yBase = gy + baseY + (b.slot || 0) * 1.22;
 
-        // Clean framed double-sided architectural sign mounted on wrought-iron post
+        // Clean flush wall-mounted architectural fascia sign (0.24m proud of real building face!)
         const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), [ironPostMat, ironPostMat, ironPostMat, ironPostMat, mat, mat]);
         panel.position.set(b.x, yBase, b.z);
         panel.rotation.y = faceYaw;
         panel.castShadow = true;
         signGroup.add(panel);
 
-        if ((b.slot || 0) === 0) {
-          const postH = 4.6;
+        // Only add a ground stanchion post for the 1 non-wall-snapped sign
+        if (!b.wall && (b.slot || 0) === 0) {
+          const postH = baseY + 0.2;
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, postH, 6), ironPostMat);
           post.position.set(b.x, gy + postH * 0.5, b.z);
           signGroup.add(post);
