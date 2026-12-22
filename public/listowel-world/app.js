@@ -2190,9 +2190,14 @@ function buildStreetDetails() {
         const { tex, aspect } = makeArchSignTex(b.name, b.n, bg, fg);
         const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, metalness: 0.06, side: THREE.DoubleSide });
 
-        // Aim directly perpendicular to nearest Main/Wallace street segment
-        const st = findNearestStreetPoint(b.x, b.z);
-        const faceYaw = Math.atan2(st.x - b.x, st.z - b.z);
+        // Use exact street-side normal (fx, fz) so both odd & even sides face cleanly across the road!
+        let faceYaw;
+        if (typeof b.fx === 'number' && typeof b.fz === 'number') {
+          faceYaw = Math.atan2(b.fx, b.fz);
+        } else {
+          const st = findNearestStreetPoint(b.x, b.z);
+          faceYaw = Math.atan2(st.x - b.x, st.z - b.z);
+        }
         const gy = getTerrainHeight(b.x, b.z);
         const h = 1.15;
         const w = Math.min(11.5, Math.max(3.6, h * aspect));
