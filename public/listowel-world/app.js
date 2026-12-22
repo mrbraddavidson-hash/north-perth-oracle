@@ -887,18 +887,18 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
 
   for (const r of osmData.roads) {
     if (r.t === 'primary' || r.t === 'secondary') {
-      addRibbon(r.pts, r.t === 'primary' ? 16.8 : 14.4, 0.19, sidewalkMat, false);
-      addRibbon(r.pts, r.t === 'primary' ? 10.6 : 9.0, 0.26, roadMat, false);
-      addRibbon(r.pts, 0.28, 0.30, stripeMat, false);
+      addRibbon(r.pts, r.t === 'primary' ? 16.8 : 14.4, 0.28, sidewalkMat, false);
+      addRibbon(r.pts, r.t === 'primary' ? 10.6 : 9.0, 0.36, roadMat, false);
+      addRibbon(r.pts, 0.28, 0.41, stripeMat, false);
     } else if (r.t === 'tertiary') {
-      addRibbon(r.pts, 11.4, 0.17, sidewalkMat, false);
-      addRibbon(r.pts, 8.2, 0.23, roadMat, false);
+      addRibbon(r.pts, 11.4, 0.25, sidewalkMat, false);
+      addRibbon(r.pts, 8.2, 0.32, roadMat, false);
     } else if (r.t === 'residential' || r.t === 'unclassified') {
-      addRibbon(r.pts, 9.4, 0.15, sidewalkMat, false);
-      addRibbon(r.pts, 6.6, 0.20, roadMat, false);
+      addRibbon(r.pts, 9.4, 0.23, sidewalkMat, false);
+      addRibbon(r.pts, 6.6, 0.29, roadMat, false);
     } else if (r.t === 'service') {
       // Parking-lot aisles, driveways & municipal lots across ALL of Listowel!
-      addRibbon(r.pts, 5.4, 0.18, roadMat, false);
+      addRibbon(r.pts, 5.4, 0.24, roadMat, false);
     }
   }
 
@@ -2929,11 +2929,15 @@ function loadOsmExtras() {
         geom.rotateX(-Math.PI / 2);
         const pos = geom.attributes.position;
         const uv = new Float32Array(pos.count * 2);
+        const cg = Math.cos(GRID_RAD), sg = Math.sin(GRID_RAD);
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i), z = pos.getZ(i);
-          pos.setY(i, getTerrainHeight(x, z) + 0.16);
-          uv[i * 2] = x / 22;
-          uv[i * 2 + 1] = z / 22;
+          pos.setY(i, getTerrainHeight(x, z) + 0.22);
+          // Rotate UVs by Listowel's 29.4° street grid so stall stripes sit dead square to streets & buildings!
+          const rx = x * cg - z * sg;
+          const rz = x * sg + z * cg;
+          uv[i * 2] = rx / 22;
+          uv[i * 2 + 1] = rz / 22;
         }
         geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         geom.computeVertexNormals();
@@ -3324,6 +3328,9 @@ function loadOvertureAndEnvLayers() {
           const mat = Array.isArray(srcMesh.material) ? srcMesh.material[0].clone() : srcMesh.material.clone();
           mat.roughness = Math.max(0.68, mat.roughness ?? 0.8);
           mat.metalness = Math.min(0.25, mat.metalness ?? 0.05);
+          mat.polygonOffset = true;
+          mat.polygonOffsetFactor = 2;
+          mat.polygonOffsetUnits = 2;
 
           const im = new THREE.InstancedMesh(geo, mat, list.length);
           im.castShadow = true;
