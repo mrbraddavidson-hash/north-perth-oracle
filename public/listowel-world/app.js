@@ -1019,6 +1019,13 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
 
     const name = (b.n || '').toLowerCase();
     if (name.includes('municipal') || name.includes('knox') || name.includes('trinity')) return;
+    // Skip OSM extrusions that overlap our custom hero storefronts on Wallace Ave N
+    if (
+      Math.hypot(cx - 14.5, cz - 2.8) < 16 ||
+      Math.hypot(cx - 16.5, cz + 12.0) < 11 ||
+      Math.hypot(cx - 27.2, cz + 33.5) < 11 ||
+      Math.hypot(cx - 112.7, cz + 112.2) < 18
+    ) return;
 
     const shape = new THREE.Shape();
     b.pts.forEach(([x, z], i) => i === 0 ? shape.moveTo(x - cx, -(z - cz)) : shape.lineTo(x - cx, -(z - cz)));
@@ -1263,8 +1270,8 @@ function buildHeroLandmarks() {
   // 5. North Perth Municipal Office (measured OSM: 57.8x33.8m at 164.1,-221.6) — Blender 5.2 GLB
   placeHeroGLB('./models/municipal-office.glb', 164.1, -221.6, -GRID_RAD, 1.0);
 
-  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — exact Overture civic address (3.8, -2.6), facing Wallace Ave N (-2.033 rad)
-  placeHeroGLB('./models/capitol-twin.glb', 14.5, 2.8, -2.033, 1.0);
+  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — flip +PI so Blender marquee front faces Wallace Ave N (-2.033 rad)
+  placeHeroGLB('./models/capitol-twin.glb', 14.5, 2.8, -2.033 + Math.PI, 1.0);
 
   // 7. Listowel Park Amphitheatre (742, -182) — Blender 5.2 GLB
   placeHeroGLB('./models/amphitheatre.glb', 742, -182, 2.1, 1.0);
