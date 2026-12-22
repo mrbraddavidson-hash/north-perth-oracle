@@ -112,7 +112,7 @@ let roadMat, sidewalkMat;
 let playerGroup, playerParts, playerMixer, playerWalkAction, bikeGroup, carGroup, dogGroup, dogParts, dogIsMeshy = false, dogMeshyModel = null, dogBaseY = 0;
 let npcList = [], trafficList = [], parkedCarGroups = [], streetLampGroups = [], parkBenchGroups = [], birdList = [], treeGroups = [];
 let precipDrops = [];
-let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [];
+let waterMeshes = [], livePlaneGroup = null, liveWindSpeed = 6, liveWindRad = 0, liveRiverOffset = 0, liveCameras = [], liveSignalState = null;
 let audioCtx = null, audioGain = null;
 let miniCtx, bigCtx, precipCtx;
 let frameCount = 0, lastFpsTime = performance.now();
@@ -1955,40 +1955,72 @@ function buildStreetDetails() {
     }
   }
 
-  // Real 3D Traffic Lights & Green Ontario Street-Name Signposts at Main St & Wallace Ave (29.4° grid!)
+  // Real 3D Ontario Traffic Lights & Green Street-Name Blades at Main St & Wallace Ave (29.4° grid!)
+  // Mast arms span ACROSS the street they are named for; yellow backplates & visors face approaching traffic cleanly.
   const sigPoleMat = new THREE.MeshStandardMaterial({ color: 0x262d2b, metalness: 0.72, roughness: 0.35 });
   const sigBoxMat = new THREE.MeshStandardMaterial({ color: 0x1e2122, roughness: 0.6 });
-  const lightRed = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
-  const lightAmb = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
-  const lightGrn = new THREE.MeshBasicMaterial({ color: 0x34c759 });
+  const backplateMat = new THREE.MeshStandardMaterial({ color: 0xe8b923, roughness: 0.48, metalness: 0.1 });
+  const nsRed = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+  const nsAmb = new THREE.MeshBasicMaterial({ color: 0x222528 });
+  const nsGrn = new THREE.MeshBasicMaterial({ color: 0x222528 });
+  const ewRed = new THREE.MeshBasicMaterial({ color: 0x222528 });
+  const ewAmb = new THREE.MeshBasicMaterial({ color: 0x222528 });
+  const ewGrn = new THREE.MeshBasicMaterial({ color: 0x34c759 });
+  liveSignalState = { nsRed, nsAmb, nsGrn, ewRed, ewAmb, ewGrn };
+
   const sigCorners = [
-    { u: -8.6, v: -8.6, rot: 0, st: 'MAIN ST W' },
-    { u: 8.6, v: -8.6, rot: -Math.PI / 2, st: 'WALLACE AVE N' },
-    { u: -8.6, v: 8.6, rot: Math.PI / 2, st: 'WALLACE AVE S' },
-    { u: 8.6, v: 8.6, rot: Math.PI, st: 'MAIN ST E' },
+    // NW corner: arm crosses Wallace Ave N (+u), head faces South (+v) toward Northbound Wallace Ave S traffic
+    { u: -8.6, v: -8.6, rot: 0, st: 'WALLACE AVE N', phase: 'NS' },
+    // NE corner: arm crosses Main St E (+v), head faces West (-u) toward Eastbound Main St W traffic
+    { u: 8.6, v: -8.6, rot: -Math.PI / 2, st: 'MAIN ST E', phase: 'EW' },
+    // SW corner: arm crosses Main St W (-v), head faces East (+u) toward Westbound Main St E traffic
+    { u: -8.6, v: 8.6, rot: Math.PI / 2, st: 'MAIN ST W', phase: 'EW' },
+    // SE corner: arm crosses Wallace Ave S (-u), head faces North (-v) toward Southbound Wallace Ave N traffic
+    { u: 8.6, v: 8.6, rot: Math.PI, st: 'WALLACE AVE S', phase: 'NS' },
   ];
   for (const sc of sigCorners) {
     const sx = sc.u * cu - sc.v * su;
     const sz = sc.u * su + sc.v * cu;
     const tg = new THREE.Group();
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 6.8, 8), sigPoleMat);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.21, 6.8, 8), sigPoleMat);
     pole.position.y = 3.4; pole.castShadow = true; tg.add(pole);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 0.16), sigPoleMat);
-    arm.position.set(2.5, 6.5, 0); tg.add(arm);
-    // Signal head with glowing red / amber / green lenses
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.35, 0.42), sigBoxMat);
-    head.position.set(4.5, 5.85, 0); tg.add(head);
-    const rDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lightRed); rDot.position.set(4.5, 6.22, 0.22);
-    const aDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lightAmb); aDot.position.set(4.5, 5.85, 0.22);
-    const gDot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lightGrn); gDot.position.set(4.5, 5.48, 0.22);
-    tg.add(rDot, aDot, gDot);
-    // Green Ontario street-name blade mounted on mast arm
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.17, 0.17), sigPoleMat);
+    arm.position.set(2.8, 6.5, 0); tg.add(arm);
+
+    const rMat = sc.phase === 'NS' ? nsRed : ewRed;
+    const aMat = sc.phase === 'NS' ? nsAmb : ewAmb;
+    const gMat = sc.phase === 'NS' ? nsGrn : ewGrn;
+
+    // Yellow-bordered Ontario mast-arm signal head facing +Z (straight at oncoming lane)
+    const addSignalHead = (hx, hy, hz, scale = 1.0) => {
+      const hg = new THREE.Group();
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.76 * scale, 1.66 * scale, 0.08 * scale), backplateMat);
+      plate.position.z = 0.04 * scale;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.46 * scale, 1.38 * scale, 0.34 * scale), sigBoxMat);
+      box.position.z = -0.05 * scale;
+      hg.add(plate, box);
+      for (const [ly, lMat] of [[0.38, rMat], [0.0, aMat], [-0.38, gMat]]) {
+        const lens = new THREE.Mesh(new THREE.SphereGeometry(0.125 * scale, 10, 8), lMat);
+        lens.position.set(0, ly * scale, 0.11 * scale);
+        // Dark sun visor hood projecting forward so facing direction is unmistakable
+        const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.14 * scale, 0.22 * scale, 10, 1, true, -Math.PI * 0.6, Math.PI * 1.2), sigBoxMat);
+        visor.rotation.x = Math.PI / 2;
+        visor.position.set(0, ly * scale + 0.02 * scale, 0.20 * scale);
+        hg.add(lens, visor);
+      }
+      hg.position.set(hx, hy, hz);
+      tg.add(hg);
+    };
+    addSignalHead(4.8, 5.82, 0.16, 1.05);
+    addSignalHead(0.0, 4.35, 0.26, 0.72); // secondary lower near-eye pole head
+
+    // Green Ontario street-name blade mounted on mast arm (matches exact road it spans!)
     const { tex: stTex, aspect: stAsp } = makeSignTexture(sc.st, '#006837', '#ffffff');
     const blade = new THREE.Mesh(
-      new THREE.PlaneGeometry(Math.min(3.4, 0.56 * stAsp), 0.56),
+      new THREE.PlaneGeometry(Math.min(3.6, 0.56 * stAsp), 0.56),
       new THREE.MeshBasicMaterial({ map: stTex, side: THREE.DoubleSide })
     );
-    blade.position.set(2.2, 6.85, 0);
+    blade.position.set(2.3, 6.88, 0.12);
     tg.add(blade);
     tg.position.set(sx, getTerrainHeight(sx, sz) + 0.1, sz);
     tg.rotation.y = -GRID_RAD + sc.rot;
@@ -4355,6 +4387,27 @@ function updateAmbientLife(now, dt) {
     tg.rotation.z = Math.sin(tSec + i * 0.7) * swayAmp * Math.cos(liveWindRad);
     tg.rotation.x = Math.cos(tSec * 0.8 + i * 0.5) * swayAmp * 0.6;
   }
+  // Synchronized dual-phase traffic signal cycling at Main St & Wallace Ave (14s cycle)
+  if (liveSignalState) {
+    const ph = (now * 0.001) % 14.0;
+    const OFF = 0x222528;
+    const RED = 0xff3b30, AMB = 0xffcc00, GRN = 0x34c759;
+    const { nsRed, nsAmb, nsGrn, ewRed, ewAmb, ewGrn } = liveSignalState;
+    if (ph < 5.5) {
+      ewGrn.color.setHex(GRN); ewAmb.color.setHex(OFF); ewRed.color.setHex(OFF);
+      nsGrn.color.setHex(OFF); nsAmb.color.setHex(OFF); nsRed.color.setHex(RED);
+    } else if (ph < 7.0) {
+      ewGrn.color.setHex(OFF); ewAmb.color.setHex(AMB); ewRed.color.setHex(OFF);
+      nsGrn.color.setHex(OFF); nsAmb.color.setHex(OFF); nsRed.color.setHex(RED);
+    } else if (ph < 12.5) {
+      ewGrn.color.setHex(OFF); ewAmb.color.setHex(OFF); ewRed.color.setHex(RED);
+      nsGrn.color.setHex(GRN); nsAmb.color.setHex(OFF); nsRed.color.setHex(OFF);
+    } else {
+      ewGrn.color.setHex(OFF); ewAmb.color.setHex(OFF); ewRed.color.setHex(RED);
+      nsGrn.color.setHex(OFF); nsAmb.color.setHex(AMB); nsRed.color.setHex(OFF);
+    }
+  }
+
   for (const n of npcList) {
     n.t += dt * (n.rt.speed / 120) * n.dir;
     if (n.t > 1) { n.t = 1; n.dir = -1; } if (n.t < 0) { n.t = 0; n.dir = 1; }
