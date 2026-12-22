@@ -57,7 +57,7 @@ const LANDMARKS = [
   { id: 'downtown', cat: 'Downtown', name: 'Main St & Wallace Ave', x: 0, z: 0, yaw: -0.6, desc: 'The historic crossroads of Listowel, lined with late-19th-century Wallace-brick storefronts, heritage banks, and local cafés.', jumps: ['library', 'capitol', 'park'] },
   { id: 'library', cat: 'Heritage', name: 'Carnegie Library (1907)', x: -198, z: -54, yaw: 0.0, desc: 'Designed by William E. Binning (1907) with a $10,000 Carnegie grant in rusticated stone-block, Romanesque arched entrance, and dark slate hip roof.', jumps: ['christchurch', 'downtown', 'knox'] },
   { id: 'christchurch', cat: 'Heritage', name: 'Christ Church Anglican', x: -145, z: -102, yaw: 0.0, desc: 'Old English Gothic Revival stone church (1896) featuring cruciform transepts, heavy stepped buttresses with stone copings, and a crenelated bell tower.', jumps: ['library', 'knox'] },
-  { id: 'capitol', cat: 'Downtown', name: 'Capitol Twin Theatre', x: 14.5, z: 2.8, yaw: 0.0, desc: 'Built c. 1890 in historic red-brown clay brick with cream cornice parapet and glowing marquee canopy at 120 Wallace Avenue North.', jumps: ['downtown', 'townhall'] },
+  { id: 'capitol', cat: 'Downtown', name: 'Capitol Twin Theatre', x: 15.5, z: 3.8, yaw: 0.0, desc: 'Built c. 1890 in historic red-brown clay brick with cream cornice parapet and glowing marquee canopy at 120 Wallace Avenue North.', jumps: ['downtown', 'townhall'] },
   { id: 'townhall', cat: 'Civic', name: 'North Perth Municipal Office', x: 164, z: -222, yaw: 0.4, desc: 'Civic heart of the Municipality of North Perth, serving Listowel, Elma, and Wallace.', jumps: ['park', 'calvary', 'downtown'] },
   { id: 'park', cat: 'Parks', name: 'Listowel Memorial Park', x: 705, z: -155, yaw: 1.2, desc: 'The crown jewel of Listowel’s green spaces, wrapped by the Middle Maitland River, Rotary Walkway, playgrounds, and shaded lawns.', jumps: ['amphitheatre', 'river', 'fairgrounds'] },
   { id: 'amphitheatre', cat: 'Parks', name: 'Memorial Park Amphitheatre', x: 742, z: -182, yaw: -2.0, desc: 'Scenic outdoor bandshell nestled against the naturalized banks of the Middle Maitland River for summer concerts.', jumps: ['park', 'river'] },
@@ -1270,8 +1270,8 @@ function buildHeroLandmarks() {
   // 5. North Perth Municipal Office (measured OSM: 57.8x33.8m at 164.1,-221.6) — Blender 5.2 GLB
   placeHeroGLB('./models/municipal-office.glb', 164.1, -221.6, -GRID_RAD, 1.0);
 
-  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — flip +PI so Blender marquee front faces Wallace Ave N (-2.033 rad)
-  placeHeroGLB('./models/capitol-twin.glb', 14.5, 2.8, -2.033 + Math.PI, 1.0);
+  // 6. Capitol Twin Theatre (1890, 120 Wallace Ave N) — aligned exactly with recessed marquee at -2.033 rad, zero overlap with Royal LePage
+  placeHeroGLB('./models/capitol-twin.glb', 15.5, 3.8, -2.033, 1.0);
 
   // 7. Listowel Park Amphitheatre (742, -182) — Blender 5.2 GLB
   placeHeroGLB('./models/amphitheatre.glb', 742, -182, 2.1, 1.0);
@@ -1459,7 +1459,7 @@ function buildRealPhotoStorefronts() {
       g.add(puck);
     }
 
-    g.position.set(14.5, gy, 2.8);
+    g.position.set(15.5, gy, 3.8);
     g.rotation.y = -2.033;
     scene.add(g);
   }
