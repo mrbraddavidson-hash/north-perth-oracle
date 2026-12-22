@@ -441,6 +441,7 @@ function makeSignTexture(label, bgHex = '#1c3a30', textHex = '#f5eed8') {
 }
 
 function updateEnvironmentReflection() {
+  if (IS_MOBILE) return; // Skip expensive PMREM shader env lookups on mobile GPUs
   if (!pmremGen) pmremGen = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
   const envGeo = new THREE.SphereGeometry(50, 16, 10);
@@ -498,15 +499,15 @@ async function init() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE, powerPreference: 'high-performance' });
   renderer.setPixelRatio(IS_MOBILE ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = IS_MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !IS_MOBILE;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
 
   scene = new THREE.Scene();
   scene.fog = new THREE.Fog(WEATHER_META.Sunny.fog, 420, 1850);
 
-  camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, IS_MOBILE ? 2800 : 4800);
+  camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.35, IS_MOBILE ? 1600 : 4800);
 
   // Post-processing bloom on desktop only (direct WebGL render on mobile for 2-3x faster FPS!)
   if (!IS_MOBILE) {
@@ -527,7 +528,7 @@ async function init() {
 
   sunLight = new THREE.DirectionalLight(0xfff1d6, 2.55);
   sunLight.position.set(280, 320, 210);
-  sunLight.castShadow = true;
+  sunLight.castShadow = !IS_MOBILE;
   const smSize = IS_MOBILE ? 1024 : 4096;
   sunLight.shadow.mapSize.set(smSize, smSize);
   const d = IS_MOBILE ? 110 : 220;
@@ -3428,7 +3429,7 @@ function loadOvertureAndEnvLayers() {
       if (crnIM.instanceColor) crnIM.instanceColor.needsUpdate = true;
       scene.add(trkIM, crnIM);
       console.log(`[LiDAR Canopy] Rendered ${trees.length} leafy alpha-cutout trees in 2 draw calls!`);
-      buildTerrainClutter(trees);
+      if (!IS_MOBILE) buildTerrainClutter(trees);
     })
     .catch(err => console.warn('[LiDAR Canopy] Failed to load:', err));
 
@@ -4317,9 +4318,11 @@ function animate(now) {
   if (skyMat && skyMat.uniforms.time) skyMat.uniforms.time.value = now * 0.001;
 
   // Keep dynamic shadow frustum centered on player for razor-sharp shadows everywhere!
-  const wm = WEATHER_META[state.weather];
-  sunLight.target.position.set(state.pos.x, 0, state.pos.z);
-  sunLight.position.set(state.pos.x + wm.sunPos[0] * 0.65, wm.sunPos[1], state.pos.z + wm.sunPos[2] * 0.65);
+  if (!IS_MOBILE) {
+    const wm = WEATHER_META[state.weather];
+    sunLight.target.position.set(state.pos.x, 0, state.pos.z);
+    sunLight.position.set(state.pos.x + wm.sunPos[0] * 0.65, wm.sunPos[1], state.pos.z + wm.sunPos[2] * 0.65);
+  }
 
   if (!state.entered) {
     const a = now * 0.0001;
