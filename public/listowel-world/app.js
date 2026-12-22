@@ -3193,20 +3193,31 @@ function makeBuildingFacadeTexture() {
 
 /* ---------------- Overture Maps (3,105 Buildings), NRCan 1m LiDAR Canopy (926 Trees) & Ontario LIO Env ---------------- */
 function loadOvertureAndEnvLayers() {
-  // 1. 3,105 Real Overture Building Footprints (UV-mapped facade windows + shingled roofs in 2 draw calls!)
+  // 1. 3,105 Real Overture Building Footprints -> 20-Model Cohesive Meshy Pro PBR Kit (20 GPU InstancedMesh draw calls!)
+  const KIT_MODELS = [
+    'storefront-brick-red', 'storefront-brick-buff', 'storefront-stone-corner', 'storefront-row-pair', 'bank-heritage',
+    'house-bungalow-cream', 'house-bungalow-brick', 'house-century-brick', 'house-twostorey-siding', 'house-twostorey-brick',
+    'house-victorian-gable', 'house-duplex-modern',
+    'plaza-strip-unit', 'retail-bigbox', 'civic-hall', 'church-brick',
+    'warehouse-metal', 'barn-ontario', 'garage-detached', 'shed-workshop',
+  ];
+  const DOWNTOWN_KIT = ['storefront-brick-red', 'storefront-brick-buff', 'storefront-stone-corner', 'storefront-row-pair', 'bank-heritage'];
+  const HOUSE_KIT = ['house-bungalow-cream', 'house-bungalow-brick', 'house-century-brick', 'house-twostorey-siding', 'house-twostorey-brick', 'house-victorian-gable', 'house-duplex-modern'];
+  const COM_KIT = ['plaza-strip-unit', 'retail-bigbox', 'civic-hall'];
+  const HERO_SKIP = [
+    [14.5, 2.8, 16], [16.5, -12.0, 12], [27.2, -33.5, 12], [112.7, -112.2, 18],
+    [-198, -54, 18], [-145, -102, 20], [-112.1, -218.7, 20], [-197.9, -272.1, 20],
+    [164.1, -221.6, 26], [705, -155, 12], [742, -182, 14], [-52.0, 23.4, 22],
+  ];
+
   fetch('./data/overture-buildings.json')
     .then(r => (r.ok ? r.json() : null))
-    .then(buildings => {
+    .then(async (buildings) => {
       if (!Array.isArray(buildings) || buildings.length === 0) return;
 
-      const wallPos = [], wallCol = [], wallUv = [];
-      const roofPos = [], roofCol = [], roofUv = [];
-      const c = new THREE.Color();
-
-      const resWalls = [0xdfd8cc, 0xd4c2ad, 0xc4b3a1, 0xd6d1c8, 0xc29984, 0xa8a39a];
-      const indWalls = [0xb2b8bc, 0xa3a9ad, 0x959a9e];
-      const comWalls = [0xc2997d, 0xad866d, 0x9c7966];
-      const roofShades = [0x8b8681, 0x9b9187, 0x767d84, 0xa39586, 0x847a73];
+      // Classify every real footprint into one of our 20 cohesive archetypes with exact oriented bounds
+      const buckets = {};
+      for (const nm of KIT_MODELS) buckets[nm] = [];
 
       for (let bi = 0; bi < buildings.length; bi++) {
         const b = buildings[bi];
@@ -3216,86 +3227,115 @@ function loadOvertureAndEnvLayers() {
         let cx = 0, cz = 0;
         for (let i = 0; i < pts.length; i++) { cx += pts[i][0]; cz += pts[i][1]; }
         cx /= pts.length; cz /= pts.length;
-        const gY = getTerrainHeight(cx, cz);
-        const h = Math.max(2.8, Math.min(28, Number(b.h) || 5.2));
-        const y0 = gY - 1.2; // foundation skirt prevents floating on slopes
-        const y1 = gY + h;
 
-        const cls = (b.c || '').toLowerCase();
-        const pal = cls.includes('ind') || cls.includes('ware') ? indWalls
-          : cls.includes('com') || cls.includes('ret') ? comWalls
-          : resWalls;
-        c.setHex(pal[bi % pal.length]);
-        const rBase = c.r * 0.80, gBase = c.g * 0.80, bBase = c.b * 0.80;
-        const rTop = c.r, gTop = c.g, bTop = c.b;
-        const vTop = Math.max(0.5, (y1 - y0) / 6.8);
+        // Skip footprints colliding with custom hero landmarks
+        let skip = false;
+        for (const [hx, hz, hr] of HERO_SKIP) {
+          if (Math.hypot(cx - hx, cz - hz) < hr) { skip = true; break; }
+        }
+        if (skip) continue;
 
+        // Compute longest edge bearing as building's natural street alignment
+        let bestLen = 0, bestDx = 1, bestDz = 0;
         for (let i = 0; i < pts.length; i++) {
           const [x1, z1] = pts[i];
           const [x2, z2] = pts[(i + 1) % pts.length];
-          const edgeLen = Math.hypot(x2 - x1, z2 - z1);
-          const uLen = Math.max(0.25, edgeLen / 11.5);
-          // Two triangles per wall quad with world-scaled UVs for crisp windows
-          wallPos.push(x1, y0, z1, x2, y0, z2, x2, y1, z2);
-          wallUv.push(0, 0, uLen, 0, uLen, vTop);
-          wallCol.push(rBase, gBase, bBase, rBase, gBase, bBase, rTop, gTop, bTop);
-          wallPos.push(x1, y0, z1, x2, y1, z2, x1, y1, z1);
-          wallUv.push(0, 0, uLen, vTop, 0, vTop);
-          wallCol.push(rBase, gBase, bBase, rTop, gTop, bTop, rTop, gTop, bTop);
+          const l = Math.hypot(x2 - x1, z2 - z1);
+          if (l > bestLen) { bestLen = l; bestDx = x2 - x1; bestDz = z2 - z1; }
+        }
+        if (bestLen < 2.5) continue;
+        const yaw = -Math.atan2(bestDz, bestDx);
+        const ca = Math.cos(-yaw), sa = Math.sin(-yaw);
+        let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const dx = pts[i][0] - cx, dz = pts[i][1] - cz;
+          const u = dx * ca - dz * sa;
+          const v = dx * sa + dz * ca;
+          if (u < minU) minU = u; if (u > maxU) maxU = u;
+          if (v < minV) minV = v; if (v > maxV) maxV = v;
+        }
+        const len = Math.max(3.5, maxU - minU);
+        const wid = Math.max(3.2, maxV - minV);
+        const area = len * wid;
+        const h = Math.max(3.2, Math.min(20, Number(b.h) || 5.4));
+        const distCore = Math.hypot(cx, cz);
+        const cls = (b.c || '').toLowerCase();
+
+        let pick;
+        if (cls.includes('ind') || cls.includes('ware')) {
+          pick = area > 420 ? 'warehouse-metal' : 'shed-workshop';
+        } else if (cls.includes('ag') || cls.includes('barn') || (distCore > 950 && area > 220)) {
+          pick = bi % 3 === 0 ? 'barn-ontario' : 'warehouse-metal';
+        } else if (area < 58) {
+          pick = bi % 3 === 0 ? 'shed-workshop' : 'garage-detached';
+        } else if (h >= 10.5 && area < 460 && bi % 4 === 0) {
+          pick = 'church-brick';
+        } else if (distCore < 190 && (cls.includes('com') || cls.includes('ret') || area > 140)) {
+          pick = DOWNTOWN_KIT[bi % DOWNTOWN_KIT.length];
+        } else if (cls.includes('com') || cls.includes('ret') || area > 420) {
+          pick = area > 900 ? 'retail-bigbox' : COM_KIT[bi % COM_KIT.length];
+        } else {
+          pick = HOUSE_KIT[bi % HOUSE_KIT.length];
         }
 
-        // Fan-triangulate roof polygon at y1 with world-scaled shingle UVs
-        c.setHex(roofShades[bi % roofShades.length]);
-        const [x0, z0] = pts[0];
-        for (let i = 1; i < pts.length - 1; i++) {
-          const [x1, z1] = pts[i];
-          const [x2, z2] = pts[i + 1];
-          roofPos.push(x0, y1, z0, x1, y1, z1, x2, y1, z2);
-          roofUv.push(x0 / 7, z0 / 7, x1 / 7, z1 / 7, x2 / 7, z2 / 7);
-          roofCol.push(c.r, c.g, c.b, c.r, c.g, c.b, c.r, c.g, c.b);
-        }
+        buckets[pick].push({ cx, cz, yaw, len, wid, h });
       }
 
-      const wGeo = new THREE.BufferGeometry();
-      wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
-      wGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wallUv, 2));
-      wGeo.setAttribute('color', new THREE.Float32BufferAttribute(wallCol, 3));
-      wGeo.computeVertexNormals();
-      const facadeTex = makeBuildingFacadeTexture();
-      const wMesh = new THREE.Mesh(
-        wGeo,
-        new THREE.MeshStandardMaterial({
-          map: facadeTex,
-          vertexColors: true,
-          roughness: 0.84,
-          metalness: 0.04,
-          side: THREE.DoubleSide,
-        })
-      );
-      wMesh.castShadow = true;
-      wMesh.receiveShadow = true;
-      scene.add(wMesh);
+      // Load all 20 cohesive GLBs in parallel and spawn 1 GPU InstancedMesh per archetype!
+      const gltfLoader = new GLTFLoader();
+      const dummy = new THREE.Object3D();
+      let totalInstances = 0;
 
-      const rGeo = new THREE.BufferGeometry();
-      rGeo.setAttribute('position', new THREE.Float32BufferAttribute(roofPos, 3));
-      rGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roofUv, 2));
-      rGeo.setAttribute('color', new THREE.Float32BufferAttribute(roofCol, 3));
-      rGeo.computeVertexNormals();
-      const rMesh = new THREE.Mesh(
-        rGeo,
-        new THREE.MeshStandardMaterial({
-          map: makeShingleTexture('#8d8983'),
-          vertexColors: true,
-          roughness: 0.90,
-          side: THREE.DoubleSide,
-        })
-      );
-      rMesh.castShadow = true;
-      rMesh.receiveShadow = true;
-      snowRoofMats.push(rMesh.material);
-      scene.add(rMesh);
+      await Promise.all(KIT_MODELS.map(async (name) => {
+        const list = buckets[name];
+        if (!list || list.length === 0) return;
+        try {
+          const gltf = await gltfLoader.loadAsync(`./models/kit20/${name}.glb`);
+          let srcMesh = null;
+          gltf.scene.traverse((c) => { if (!srcMesh && c.isMesh) srcMesh = c; });
+          if (!srcMesh) return;
 
-      console.log(`[Overture] Rendered ${buildings.length} textured building footprints with windows & shingles in 2 draw calls!`);
+          const geo = srcMesh.geometry.clone();
+          geo.computeBoundingBox();
+          const bb = geo.boundingBox;
+          const sx = Math.max(0.05, bb.max.x - bb.min.x);
+          const sy = Math.max(0.05, bb.max.y - bb.min.y);
+          const sz = Math.max(0.05, bb.max.z - bb.min.z);
+          // Re-center base cleanly at y=0
+          geo.translate(-(bb.min.x + bb.max.x) * 0.5, -bb.min.y, -(bb.min.z + bb.max.z) * 0.5);
+
+          const mat = Array.isArray(srcMesh.material) ? srcMesh.material[0].clone() : srcMesh.material.clone();
+          mat.roughness = Math.max(0.68, mat.roughness ?? 0.8);
+          mat.metalness = Math.min(0.25, mat.metalness ?? 0.05);
+
+          const im = new THREE.InstancedMesh(geo, mat, list.length);
+          im.castShadow = true;
+          im.receiveShadow = true;
+
+          for (let i = 0; i < list.length; i++) {
+            const it = list[i];
+            const gy = getTerrainHeight(it.cx, it.cz);
+            const scaleX = Math.max(0.5, it.len / sx);
+            const scaleZ = Math.max(0.5, it.wid / sz);
+            // Keep realistic height ratios without pancaking pitched roofs
+            const natH = sy * Math.min(scaleX, scaleZ);
+            const scaleY = Math.max(natH * 0.72, Math.min(it.h * 1.18, natH * 1.45)) / sy;
+
+            dummy.position.set(it.cx, gy - 0.12, it.cz);
+            dummy.rotation.set(0, it.yaw, 0);
+            dummy.scale.set(scaleX, scaleY, scaleZ);
+            dummy.updateMatrix();
+            im.setMatrixAt(i, dummy.matrix);
+          }
+          im.instanceMatrix.needsUpdate = true;
+          scene.add(im);
+          totalInstances += list.length;
+        } catch (err) {
+          console.warn(`[Kit20] Could not load ${name}.glb:`, err);
+        }
+      }));
+
+      console.log(`[Kit20] Placed ${totalInstances} cohesive Meshy Pro PBR buildings across 20 archetypes!`);
     })
     .catch(err => console.warn('[Overture] Failed to load buildings:', err));
 
