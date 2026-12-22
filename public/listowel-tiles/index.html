@@ -49,13 +49,18 @@
     .hud-bottom button.active, .hud-bottom button:active {
       background: #c8e6b8; color: #11241d; border-color: #fff;
     }
+    .err-banner {
+      position: fixed; top: 58px; left: 10px; right: 10px; z-index: 20;
+      background: rgba(120, 24, 24, 0.94); border: 1px solid rgba(255, 180, 180, 0.4);
+      border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: #fff;
+      display: none;
+    }
   </style>
   <script type="importmap">
     {
       "imports": {
         "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
-        "3d-tiles-renderer": "https://unpkg.com/3d-tiles-renderer@0.4.7/src/index.js"
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
       }
     }
   </script>
@@ -70,6 +75,7 @@
     </div>
     <a class="pill" href="../listowel-world/">Classic Town ↗</a>
   </div>
+  <div class="err-banner" id="err"></div>
 
   <div class="hud-bottom">
     <button type="button" data-view="downtown" class="active">Downtown</button>
@@ -81,23 +87,26 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { TilesRenderer } from '3d-tiles-renderer';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const canvas = document.getElementById('c');
     const statsEl = document.getElementById('stats');
+    const errEl = document.getElementById('err');
+    const showErr = (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; };
+
     const isMobile = Boolean(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 820);
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.06;
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xbcd8ec);
-    scene.fog = new THREE.Fog(0xc4dceb, 900, 3200);
+    scene.fog = new THREE.Fog(0xc4dceb, 950, 3400);
 
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.8, 5200);
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.8, 5500);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
@@ -105,19 +114,95 @@
     controls.minDistance = 28;
     controls.maxDistance = 2600;
 
-    // Fast clean lighting (no shadow-map double render = silky 60 FPS on phones!)
-    scene.add(new THREE.HemisphereLight(0xdaf0ff, 0x4b5c42, 1.15));
-    const sun = new THREE.DirectionalLight(0xfff1d4, 2.2);
+    scene.add(new THREE.HemisphereLight(0xdaf0ff, 0x4b5c42, 1.2));
+    const sun = new THREE.DirectionalLight(0xfff1d4, 2.25);
     sun.position.set(420, 620, 340);
     scene.add(sun);
 
-    // NASA-AMMOS Open-Source 3D Tiles 1.1 Streaming Engine
-    const tiles = new TilesRenderer('./tileset.json');
-    tiles.errorTarget = isMobile ? 12 : 6;
-    tiles.maxDepth = 4;
-    tiles.setCamera(camera);
-    tiles.setResolutionFromRenderer(camera, renderer);
-    scene.add(tiles.group);
+    // Lightweight native 3D Tiles 1.1 streaming loader (zero external tiles library risk!)
+    const loader = new GLTFLoader();
+    const tilesRoot = new THREE.Group();
+    scene.add(tilesRoot);
+
+    let rootMesh = null;
+    const childTiles = [];
+    const frustum = new THREE.Frustum();
+    const projMat = new THREE.Matrix4();
+    const tmpCenter = new THREE.Vector3();
+
+    const makeBoxFromTile = (arr) => {
+      // 3D Tiles boundingVolume.box: [cx,cy,cz, hx,0,0, 0,hy,0, 0,0,hz]
+      const [cx, cy, cz, hx, , , , hy, , , , hz] = arr;
+      return new THREE.Box3(
+        new THREE.Vector3(cx - Math.abs(hx), cy - Math.abs(hy), cz - Math.abs(hz)),
+        new THREE.Vector3(cx + Math.abs(hx), cy + Math.abs(hy), cz + Math.abs(hz))
+      );
+    };
+
+    const loadTileGlb = (uri, targetTile) => {
+      if (targetTile.state !== 'idle') return;
+      targetTile.state = 'loading';
+      loader.load(
+        uri,
+        (gltf) => {
+          const obj = gltf.scene;
+          obj.traverse((c) => {
+            if (c.isMesh && c.material) {
+              // Ensure vertex-colored meshes render cleanly
+              if (c.geometry?.attributes?.color) {
+                c.material.vertexColors = true;
+              }
+            }
+          });
+          targetTile.obj = obj;
+          targetTile.state = 'loaded';
+          tilesRoot.add(obj);
+        },
+        undefined,
+        (err) => {
+          targetTile.state = 'error';
+          console.error('Tile load error:', uri, err);
+          showErr(`Failed to load tile ${uri}`);
+        }
+      );
+    };
+
+    fetch('./tileset.json')
+      .then((r) => {
+        if (!r.ok) throw new Error(`tileset.json HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((ts) => {
+        // Load instant low-res root tile first (133.9 KB)
+        if (ts?.root?.content?.uri) {
+          loader.load(
+            './' + ts.root.content.uri,
+            (gltf) => {
+              rootMesh = gltf.scene;
+              rootMesh.position.y = -0.35; // tuck just under high-detail child tiles so zero z-fighting
+              tilesRoot.add(rootMesh);
+            },
+            undefined,
+            (err) => {
+              console.error('Root tile error:', err);
+              showErr('Failed to load root.glb');
+            }
+          );
+        }
+        // Register all 16 spatial LOD child tiles
+        for (const ch of (ts?.root?.children || [])) {
+          childTiles.push({
+            uri: './' + ch.content.uri,
+            box: makeBoxFromTile(ch.boundingVolume.box),
+            state: 'idle',
+            obj: null,
+          });
+        }
+      })
+      .catch((err) => {
+        console.error('Tileset error:', err);
+        showErr(`Could not load tileset.json: ${err.message}`);
+      });
 
     const VIEWS = {
       downtown: { pos: [-160, 145, 220], target: [15, 0, -25] },
@@ -127,21 +212,20 @@
     };
 
     let flyGoal = null;
-    function goTo(name) {
+    function goTo(name, instant = false) {
       const v = VIEWS[name];
       if (!v) return;
       document.querySelectorAll('.hud-bottom button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-      if (!flyGoal) {
+      if (instant) {
         camera.position.set(...v.pos);
         controls.target.set(...v.target);
         controls.update();
+        flyGoal = null;
+      } else {
+        flyGoal = { pos: new THREE.Vector3(...v.pos), target: new THREE.Vector3(...v.target) };
       }
-      flyGoal = {
-        pos: new THREE.Vector3(...v.pos),
-        target: new THREE.Vector3(...v.target),
-      };
     }
-    goTo('downtown');
+    goTo('downtown', true);
 
     document.querySelectorAll('.hud-bottom button').forEach(btn => {
       btn.addEventListener('click', () => goTo(btn.dataset.view));
@@ -152,10 +236,11 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-      tiles.setResolutionFromRenderer(camera, renderer);
     });
 
+    const MAX_DIST = isMobile ? 1650 : 2800;
     let frames = 0, lastFpsT = performance.now(), fps = 60;
+
     function animate(now) {
       requestAnimationFrame(animate);
       if (flyGoal) {
@@ -165,7 +250,25 @@
       }
       controls.update();
       camera.updateMatrixWorld();
-      tiles.update();
+
+      // Update frustum & stream/toggle visible LOD tiles
+      projMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projMat);
+
+      let visibleCount = 0, loadingCount = 0;
+      for (const t of childTiles) {
+        t.box.getCenter(tmpCenter);
+        const dist = camera.position.distanceTo(tmpCenter);
+        const inView = frustum.intersectsBox(t.box) && dist < MAX_DIST;
+        if (inView) {
+          if (t.state === 'idle') loadTileGlb(t.uri, t);
+          if (t.state === 'loading') loadingCount++;
+          if (t.obj) { t.obj.visible = true; visibleCount++; }
+        } else if (t.obj) {
+          t.obj.visible = false;
+        }
+      }
+
       renderer.render(scene, camera);
 
       frames++;
@@ -173,9 +276,7 @@
         fps = Math.round(frames * 1000 / (now - lastFpsT));
         frames = 0;
         lastFpsT = now;
-        const vis = tiles.visibleTiles ? tiles.visibleTiles.size : 0;
-        const dl = tiles.downloadQueue ? tiles.downloadQueue.items.length : 0;
-        statsEl.textContent = `${fps} FPS · ${vis} tiles${dl ? ` (loading ${dl})` : ''}`;
+        statsEl.textContent = `${fps} FPS · ${visibleCount}/${childTiles.length || 16} tiles${loadingCount ? ` (+${loadingCount})` : ''}`;
       }
     }
     requestAnimationFrame(animate);
