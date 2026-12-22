@@ -702,21 +702,19 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
     };
   };
 
-  // Subdivided Perth County farmland horizon skirt (eliminates the 18m cliff drop & solid-color void!)
-  if (farmTex) {
-    farmTex.colorSpace = THREE.SRGBColorSpace;
-    farmTex.wrapS = farmTex.wrapT = THREE.RepeatWrapping;
-    farmTex.repeat.set(14, 14);
-    farmTex.anisotropy = maxAniso;
-  }
+  // Unified cohesive stylized ground (zero blurry satellite cars, baked shadows, or seam mismatch!)
   outerGroundMat = new THREE.MeshStandardMaterial({
-    map: farmTex || null,
-    color: farmTex ? 0xffffff : SEASON_META.Summer.groundOuter,
-    normalMap: normTex || null,
-    normalScale: new THREE.Vector2(0.25, 0.25),
-    roughness: 0.96,
+    color: 0x5c844a,
+    map: turfTex || null,
+    normalMap: turfNormTex || normTex || null,
+    normalScale: new THREE.Vector2(0.32, 0.32),
+    roughness: 0.94,
     metalness: 0.0,
   });
+  if (turfTex) {
+    turfTex.repeat.set(260, 260);
+    turfTex.needsUpdate = true;
+  }
   const outerGeo = new THREE.PlaneGeometry(7600, 7600, 96, 96);
   {
     const { minX, maxX, minZ, maxZ } = aerialMeta;
@@ -754,18 +752,19 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
   const ah = aerialMeta.maxZ - aerialMeta.minZ;
   const cxA = (aerialMeta.minX + aerialMeta.maxX) / 2;
   const czA = (aerialMeta.minZ + aerialMeta.maxZ) / 2;
+  // Unified cohesive terrain mesh matching the outer meadow seamlessly (zero photo-collage clash!)
   aerialMat = new THREE.MeshStandardMaterial({
-    map: aerialTex,
+    map: null,
     normalMap: turfNormTex || normTex || null,
-    normalScale: new THREE.Vector2(0.68, 0.68),
+    normalScale: new THREE.Vector2(0.45, 0.45),
     roughnessMap: roughTex || null,
     bumpMap: (turfNormTex || normTex) ? null : makeMicroGrainBump(),
     bumpScale: 0.035,
-    color: 0xc8d4be,
-    roughness: 1.0,
+    color: 0x628c4e,
+    roughness: 0.94,
     metalness: 0.0,
   });
-  attachWorldDetailShader(aerialMat, turfTex, 'listowel-aerial-detail-v1');
+  attachWorldDetailShader(aerialMat, turfTex, 'listowel-aerial-detail-v2');
   const aerialGeo = new THREE.PlaneGeometry(aw, ah, demData.gridW - 1, demData.gridH - 1);
   displaceTerrainGeometry(aerialGeo, cxA, czA);
   const aerialPlane = new THREE.Mesh(aerialGeo, aerialMat);
@@ -774,41 +773,8 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
   aerialPlane.receiveShadow = true;
   scene.add(aerialPlane);
 
-  // Ultra-sharp ~28 cm/px official Ontario LIO downtown & Memorial Park patch (feathered alpha edge!)
-  if (coreTex && coreMeta) {
-    const cw = coreMeta.maxX - coreMeta.minX;
-    const ch = coreMeta.maxZ - coreMeta.minZ;
-    const cxC = (coreMeta.minX + coreMeta.maxX) / 2;
-    const czC = (coreMeta.minZ + coreMeta.maxZ) / 2;
-    const coreNorm = normTex ? normTex.clone() : null;
-    if (coreNorm) { coreNorm.needsUpdate = true; coreNorm.repeat.set(32, 12); }
-    const coreRough = roughTex ? roughTex.clone() : null;
-    if (coreRough) { coreRough.needsUpdate = true; coreRough.repeat.set(32, 12); }
-    coreOrthoMat = new THREE.MeshStandardMaterial({
-      map: coreTex,
-      alphaMap: coreAlphaTex || null,
-      transparent: Boolean(coreAlphaTex),
-      normalMap: coreNorm || turfNormTex || null,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      roughnessMap: coreRough || null,
-      bumpMap: (coreNorm || turfNormTex) ? null : makeMicroGrainBump(),
-      bumpScale: 0.025,
-      color: 0xc8d4be,
-      roughness: 1.0,
-      metalness: 0.0,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    });
-    attachWorldDetailShader(coreOrthoMat, turfTex, 'listowel-core-detail-v1');
-    const coreGeo = new THREE.PlaneGeometry(cw, ch, 140, 80);
-    displaceTerrainGeometry(coreGeo, cxC, czC);
-    const corePlane = new THREE.Mesh(coreGeo, coreOrthoMat);
-    corePlane.rotation.x = -Math.PI / 2;
-    corePlane.position.set(cxC, 0.04, czC);
-    corePlane.receiveShadow = true;
-    scene.add(corePlane);
-  }
+  // Core ortho patch intentionally omitted in unified stylized mode so the entire town shares ONE consistent ground!
+  coreOrthoMat = null;
 
   // Translucent snow blanket for Winter (blends over aerial imagery & follows real LiDAR hills!)
   snowOverlayMat = new THREE.MeshStandardMaterial({
@@ -3608,8 +3574,8 @@ function applySeasonAndWeather() {
   const s = SEASON_META[state.season];
   const w = WEATHER_META[state.weather];
 
-  aerialMat.color.setHex(s.aerialTint);
-  if (coreOrthoMat) coreOrthoMat.color.setHex(s.aerialTint);
+  aerialMat.color.setHex(s.groundOuter);
+  if (coreOrthoMat) coreOrthoMat.color.setHex(s.groundOuter);
   outerGroundMat.color.setHex(s.groundOuter);
   snowOverlayMat.opacity = state.season === 'Winter' ? 0.68 : 0.0;
   waterMat.color.setHex(s.water);
