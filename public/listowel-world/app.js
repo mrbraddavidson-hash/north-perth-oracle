@@ -3714,6 +3714,10 @@ function setMode(mode) {
   document.getElementById('radio-card').classList.toggle('hidden', mode !== 'drive');
 
   const hint = document.getElementById('hint-text');
+  document.body.classList.remove('mode-walk', 'mode-cycle', 'mode-drive', 'mode-fly');
+  document.body.classList.add(`mode-${mode}`);
+  const sprintBtn = document.getElementById('tbtn-sprint');
+  if (sprintBtn) sprintBtn.textContent = mode === 'drive' ? 'Boost' : mode === 'cycle' ? 'Fast' : mode === 'fly' ? 'Fast' : 'Run';
   if (mode === 'walk') { state.camDist = 9.5; state.pitch = 0.22; hint.innerHTML = '<strong>Mode · Walk</strong> &nbsp;WASD / ↑ move · Drag to look · Shift run · Space jump · V camera'; }
   else if (mode === 'cycle') { state.camDist = 11.5; state.pitch = 0.24; hint.innerHTML = '<strong>Mode · Cycle</strong> &nbsp;WASD / ↑ pedal · Drag to steer · Shift sprint · V camera'; }
   else if (mode === 'drive') { state.camDist = 14.5; state.pitch = 0.22; hint.innerHTML = '<strong>Mode · Drive</strong> &nbsp;W drive · S reverse · A/D steer · Shift turbo · V camera'; }
@@ -3998,13 +4002,121 @@ function wireUI() {
   document.getElementById('btn-show-hud').addEventListener('click', () => setHudHidden(false));
   document.getElementById('btn-loc-collapse').addEventListener('click', () => document.getElementById('loc-body').classList.toggle('hidden'));
   document.getElementById('compass').addEventListener('click', () => { state.yaw = 0; });
-  document.getElementById('btn-touch-move').addEventListener('click', () => document.getElementById('dpad').classList.toggle('hidden'));
-  document.querySelectorAll('#dpad button').forEach(b => {
-    const dir = b.dataset.dir;
-    b.addEventListener('pointerdown', () => state.touchDirs.add(dir));
-    b.addEventListener('pointerup', () => state.touchDirs.delete(dir));
-    b.addEventListener('pointerleave', () => state.touchDirs.delete(dir));
+  // Dual-thumb analog touch controls (joystick + action buttons + multi-touch look & pinch zoom)
+  const tcEl = document.getElementById('touch-controls');
+  const joyEl = document.getElementById('joystick');
+  const knobEl = document.getElementById('joystick-knob');
+  state.joyX = 0; state.joyY = 0; state.touchSprint = false; state.touchUp = false; state.touchDown = false;
+  const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 820;
+  if (tcEl && isTouchDevice) tcEl.classList.remove('hidden');
+
+  document.getElementById('btn-touch-move')?.addEventListener('click', () => {
+    tcEl?.classList.toggle('hidden');
   });
+
+  if (joyEl && knobEl) {
+    let joyTouchId = null;
+    const maxR = 38;
+    const updateJoy = (clientX, clientY) => {
+      const r = joyEl.getBoundingClientRect();
+      const cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
+      let dx = clientX - cx, dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+      const nx = dx / maxR, ny = dy / maxR;
+      state.joyX = Math.abs(nx) < 0.12 ? 0 : nx;
+      state.joyY = Math.abs(ny) < 0.12 ? 0 : -ny;
+    };
+    const resetJoy = () => {
+      joyTouchId = null;
+      state.joyX = 0; state.joyY = 0;
+      knobEl.style.transform = 'translate(0px, 0px)';
+    };
+    joyEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      joyTouchId = e.pointerId;
+      joyEl.setPointerCapture?.(e.pointerId);
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyTouchId) return;
+      e.preventDefault();
+      updateJoy(e.clientX, e.clientY);
+    });
+    joyEl.addEventListener('pointerup', (e) => { if (e.pointerId === joyTouchId) resetJoy(); });
+    joyEl.addEventListener('pointercancel', (e) => { if (e.pointerId === joyTouchId) resetJoy(); });
+  }
+
+  document.querySelectorAll('#touch-actions [data-tact]').forEach((btn) => {
+    const act = btn.dataset.tact;
+    const onDown = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      btn.classList.add('active');
+      if (act === 'sprint') state.touchSprint = true;
+      else if (act === 'up') state.touchUp = true;
+      else if (act === 'down') state.touchDown = true;
+      else if (act === 'jump' && state.mode === 'walk' && state.grounded) {
+        state.verticalVel = 8.4; state.grounded = false;
+      }
+    };
+    const onUp = (e) => {
+      e.preventDefault();
+      btn.classList.remove('active');
+      if (act === 'sprint') state.touchSprint = false;
+      else if (act === 'up') state.touchUp = false;
+      else if (act === 'down') state.touchDown = false;
+    };
+    btn.addEventListener('pointerdown', onDown);
+    btn.addEventListener('pointerup', onUp);
+    btn.addEventListener('pointercancel', onUp);
+    btn.addEventListener('pointerleave', onUp);
+  });
+
+  // Independent multi-touch look-around + two-finger pinch-to-zoom on #viewport
+  const vpEl = document.getElementById('viewport');
+  if (vpEl) {
+    let lookId = null, lastX = 0, lastY = 0, pinchDist = 0;
+    const activeTouches = new Map();
+    vpEl.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+      if (activeTouches.size === 1) {
+        const t = e.changedTouches[0];
+        lookId = t.identifier; lastX = t.clientX; lastY = t.clientY;
+      } else if (activeTouches.size === 2) {
+        const [a, b] = Array.from(activeTouches.values());
+        pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    }, { passive: false });
+    vpEl.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+      if (activeTouches.size === 2) {
+        const [a, b] = Array.from(activeTouches.values());
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchDist > 0) {
+          const delta = (pinchDist - d) * 0.08;
+          if (state.mode === 'fly') state.flyAlt = Math.max(18, Math.min(340, state.flyAlt + delta * 2.2));
+          else state.camDist = Math.max(4.5, Math.min(34, state.camDist + delta));
+        }
+        pinchDist = d;
+      } else if (activeTouches.size === 1 && lookId !== null && activeTouches.has(lookId)) {
+        const p = activeTouches.get(lookId);
+        state.yaw -= (p.x - lastX) * 0.0065;
+        state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch + (p.y - lastY) * 0.0055));
+        lastX = p.x; lastY = p.y;
+      }
+    }, { passive: false });
+    const endTouch = (e) => {
+      for (const t of e.changedTouches) {
+        activeTouches.delete(t.identifier);
+        if (t.identifier === lookId) lookId = null;
+      }
+      if (activeTouches.size < 2) pinchDist = 0;
+    };
+    vpEl.addEventListener('touchend', endTouch);
+    vpEl.addEventListener('touchcancel', endTouch);
+  }
   document.getElementById('btn-places').addEventListener('click', () => { closePopovers(); renderPlaces(); document.getElementById('places-drawer').classList.toggle('hidden'); });
   const openBig = () => { closePopovers(); drawBigMap(); document.getElementById('map-modal').classList.remove('hidden'); };
   document.getElementById('btn-map').addEventListener('click', openBig);
@@ -4176,12 +4288,13 @@ function animate(now) {
     return;
   }
 
-  const fwd = (state.keys.has('w') || state.keys.has('arrowup') || state.touchDirs.has('up') ? 1 : 0)
-            - (state.keys.has('s') || state.keys.has('arrowdown') || state.touchDirs.has('down') ? 1 : 0);
-  const strafe = (state.keys.has('d') || state.touchDirs.has('right') ? 1 : 0)
-               - (state.keys.has('a') || state.touchDirs.has('left') ? 1 : 0);
+  const kbFwd = (state.keys.has('w') || state.keys.has('arrowup') ? 1 : 0)
+              - (state.keys.has('s') || state.keys.has('arrowdown') ? 1 : 0);
+  const kbStrafe = (state.keys.has('d') ? 1 : 0) - (state.keys.has('a') ? 1 : 0);
+  const fwd = Math.max(-1, Math.min(1, kbFwd + (state.joyY || 0)));
+  const strafe = Math.max(-1, Math.min(1, kbStrafe + (state.joyX || 0)));
   const turn = (state.keys.has('arrowleft') ? 1 : 0) - (state.keys.has('arrowright') ? 1 : 0);
-  const sprint = state.keys.has('shift');
+  const sprint = state.keys.has('shift') || Boolean(state.touchSprint);
   if (turn) state.yaw += turn * 1.9 * dt;
 
   const sinY = Math.sin(state.yaw), cosY = Math.cos(state.yaw);
@@ -4204,7 +4317,7 @@ function animate(now) {
     state.verticalVel -= 20 * dt; state.pos.y += state.verticalVel * dt;
     if (state.pos.y <= 0) { state.pos.y = 0; state.verticalVel = 0; state.grounded = true; }
   } else if (state.mode === 'fly') {
-    const up = (state.keys.has('r') || state.keys.has('q') ? 1 : 0) - (state.keys.has('f') || state.keys.has('e') ? 1 : 0);
+    const up = (state.keys.has('r') || state.keys.has('q') || state.touchUp ? 1 : 0) - (state.keys.has('f') || state.keys.has('e') || state.touchDown ? 1 : 0);
     state.flyAlt = Math.max(18, Math.min(340, state.flyAlt + up * 55 * dt));
     state.pos.y = 0;
   } else state.pos.y = 0;

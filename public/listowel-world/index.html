@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=20261221y" />
   <script type="importmap">
     {
       "imports": {
@@ -233,13 +233,17 @@
       </div>
     </section>
 
-    <!-- On-screen directional pad (toggled) -->
-    <div id="dpad" class="dpad hidden" aria-label="Movement controls">
-      <button data-dir="up" type="button">▲</button>
-      <div class="dpad-mid">
-        <button data-dir="left" type="button">◀</button>
-        <button data-dir="down" type="button">▼</button>
-        <button data-dir="right" type="button">▶</button>
+    <!-- Dual-thumb Mobile Touch Controls (auto-shown on touch devices & phones) -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Touch movement controls">
+      <div id="joystick" class="joystick-base" aria-label="Move joystick">
+        <div class="joystick-ring"></div>
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+      <div id="touch-actions" class="touch-actions">
+        <button id="tbtn-up" class="touch-btn fly-only" data-tact="up" type="button" aria-label="Fly up">▲</button>
+        <button id="tbtn-down" class="touch-btn fly-only" data-tact="down" type="button" aria-label="Fly down">▼</button>
+        <button id="tbtn-jump" class="touch-btn walk-only" data-tact="jump" type="button" aria-label="Jump">Jump</button>
+        <button id="tbtn-sprint" class="touch-btn touch-sprint" data-tact="sprint" type="button" aria-label="Sprint or boost">Run</button>
       </div>
     </div>
 
@@ -365,6 +369,6 @@
   <div id="season-menu" class="popover hidden"></div>
   <div id="weather-menu" class="popover hidden"></div>
 
-  <script type="module" src="./app.js?v=20261221x"></script>
+  <script type="module" src="./app.js?v=20261221y"></script>
 </body>
 </html>
