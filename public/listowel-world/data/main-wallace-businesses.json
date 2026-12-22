@@ -1,0 +1,1432 @@
+[
+  {
+    "x": 418.6,
+    "z": -737.7,
+    "n": "750",
+    "s": "Wallace Ave N",
+    "name": "Rossi Dentistry",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 438.1,
+    "z": -771.5,
+    "n": "780",
+    "s": "Wallace Ave N",
+    "name": "True North Cannabis Co.",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 475.3,
+    "z": -835.4,
+    "n": "836",
+    "s": "Wallace Ave N",
+    "name": "Tim Hortons",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 490.5,
+    "z": -861.3,
+    "n": "850",
+    "s": "Wallace Ave N",
+    "name": "The Beer Store",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 527.7,
+    "z": -925.0,
+    "n": "890",
+    "s": "Wallace Ave N",
+    "name": "Hudson Listowel Kia",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 538.4,
+    "z": -943.4,
+    "n": "910",
+    "s": "Wallace Ave N",
+    "name": "Stop 23 Auto Sales",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 556.6,
+    "z": -1022.3,
+    "n": "935",
+    "s": "Wallace Ave N",
+    "name": "Midas Listowel",
+    "cat": "auto",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 609.9,
+    "z": -1067.9,
+    "n": "944",
+    "s": "Wallace Ave N",
+    "name": "North Town Car Wash",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 608.4,
+    "z": -1112.2,
+    "n": "957",
+    "s": "Wallace Ave N",
+    "name": "Farmhouse Table",
+    "cat": "food",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 652.0,
+    "z": -1141.1,
+    "n": "970",
+    "s": "Wallace Ave N",
+    "name": "McDonald's",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 637.0,
+    "z": -1161.9,
+    "n": "975",
+    "s": "Wallace Ave N",
+    "name": "Food Basics",
+    "cat": "grocery",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 637.0,
+    "z": -1161.9,
+    "n": "975",
+    "s": "Wallace Ave N",
+    "name": "M&M Food Market",
+    "cat": "grocery",
+    "slot": 1,
+    "odd": true
+  },
+  {
+    "x": 637.0,
+    "z": -1161.9,
+    "n": "975",
+    "s": "Wallace Ave N",
+    "name": "Listowel Care Pharmacy",
+    "cat": "health",
+    "slot": 2,
+    "odd": true
+  },
+  {
+    "x": 637.0,
+    "z": -1161.9,
+    "n": "975",
+    "s": "Wallace Ave N",
+    "name": "ServiceOntario",
+    "cat": "civic",
+    "slot": 3,
+    "odd": true
+  },
+  {
+    "x": 637.0,
+    "z": -1161.9,
+    "n": "975",
+    "s": "Wallace Ave N",
+    "name": "Magic Wok Buffet",
+    "cat": "food",
+    "slot": 4,
+    "odd": true
+  },
+  {
+    "x": 637.0,
+    "z": -1161.9,
+    "n": "975",
+    "s": "Wallace Ave N",
+    "name": "Mister Beer U Brew",
+    "cat": "retail",
+    "slot": 5,
+    "odd": true
+  },
+  {
+    "x": 668.7,
+    "z": -1217.2,
+    "n": "995",
+    "s": "Wallace Ave N",
+    "name": "RE/MAX Midwestern Realty",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 689.1,
+    "z": -1205.6,
+    "n": "1000",
+    "s": "Wallace Ave N",
+    "name": "Larry Hudson Chevrolet Buick GMC",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 681.2,
+    "z": -1194.3,
+    "n": "1020",
+    "s": "Wallace Ave N",
+    "name": "Listowel Honda",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1025",
+    "s": "Wallace Ave N",
+    "name": "St. Joseph's Church",
+    "cat": "worship",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1045",
+    "s": "Wallace Ave N",
+    "name": "Ideal Supply Inc.",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1065",
+    "s": "Wallace Ave N",
+    "name": "NAPA Auto Parts",
+    "cat": "auto",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 649.6,
+    "z": -1149.2,
+    "n": "1100",
+    "s": "Wallace Ave N",
+    "name": "Hard Knocks Gym",
+    "cat": "service",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1105",
+    "s": "Wallace Ave N",
+    "name": "UPI Energy",
+    "cat": "auto",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 629.9,
+    "z": -1121.1,
+    "n": "1150",
+    "s": "Wallace Ave N",
+    "name": "LongHaul Trailer Sales",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 624.6,
+    "z": -1114.4,
+    "n": "1180",
+    "s": "Wallace Ave N",
+    "name": "Edee's Place",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1195",
+    "s": "Wallace Ave N",
+    "name": "Service Canada",
+    "cat": "civic",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1195",
+    "s": "Wallace Ave N",
+    "name": "Farm Credit Canada",
+    "cat": "bank",
+    "slot": 1,
+    "odd": true
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1195",
+    "s": "Wallace Ave N",
+    "name": "HearingLife",
+    "cat": "health",
+    "slot": 2,
+    "odd": true
+  },
+  {
+    "x": 676.5,
+    "z": -1230.8,
+    "n": "1199",
+    "s": "Wallace Ave N",
+    "name": "Listowel Ford",
+    "cat": "auto",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 95.6,
+    "z": -223.0,
+    "n": "325",
+    "s": "Wallace Ave N",
+    "name": "MNP Debt",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 131.1,
+    "z": -237.4,
+    "n": "330",
+    "s": "Wallace Ave N",
+    "name": "Municipality of North Perth",
+    "cat": "civic",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 131.1,
+    "z": -237.4,
+    "n": "330",
+    "s": "Wallace Ave N",
+    "name": "OPP Detachment",
+    "cat": "civic",
+    "slot": 1,
+    "odd": false
+  },
+  {
+    "x": 118.4,
+    "z": -262.5,
+    "n": "345",
+    "s": "Wallace Ave N",
+    "name": "Dollarama",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 149.5,
+    "z": -269.3,
+    "n": "360",
+    "s": "Wallace Ave N",
+    "name": "Spectrum Graphics",
+    "cat": "service",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 149.5,
+    "z": -269.3,
+    "n": "360",
+    "s": "Wallace Ave N",
+    "name": "Wellness Haven",
+    "cat": "health",
+    "slot": 1,
+    "odd": false
+  },
+  {
+    "x": 149.5,
+    "z": -269.3,
+    "n": "360",
+    "s": "Wallace Ave N",
+    "name": "TJ's Break Barn",
+    "cat": "retail",
+    "slot": 2,
+    "odd": false
+  },
+  {
+    "x": 197.3,
+    "z": -352.0,
+    "n": "420",
+    "s": "Wallace Ave N",
+    "name": "Stilleto Salon & Glow",
+    "cat": "service",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 202.3,
+    "z": -360.7,
+    "n": "430",
+    "s": "Wallace Ave N",
+    "name": "Northstar Clinic",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 187.3,
+    "z": -381.7,
+    "n": "445",
+    "s": "Wallace Ave N",
+    "name": "Absm Bookkeeping",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 237.2,
+    "z": -470.0,
+    "n": "505",
+    "s": "Wallace Ave N",
+    "name": "St. Paul's Lutheran Church",
+    "cat": "worship",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 269.4,
+    "z": -524.6,
+    "n": "535",
+    "s": "Wallace Ave N",
+    "name": "Lidia Photography",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 377.2,
+    "z": -712.9,
+    "n": "685",
+    "s": "Wallace Ave N",
+    "name": "Andrews Property Maintenance",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 3.8,
+    "z": -2.6,
+    "n": "120",
+    "s": "Wallace Ave N",
+    "name": "Capitol Twin Cinema",
+    "cat": "service",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -17.1,
+    "z": -13.1,
+    "n": "125",
+    "s": "Wallace Ave N",
+    "name": "Stone Silo Counselling",
+    "cat": "health",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 2.6,
+    "z": -35.8,
+    "n": "128",
+    "s": "Wallace Ave N",
+    "name": "Sleep Culture",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 10.2,
+    "z": -15.4,
+    "n": "132",
+    "s": "Wallace Ave N",
+    "name": "Royal LePage RCR Realty",
+    "cat": "office",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -12.1,
+    "z": -23.2,
+    "n": "135",
+    "s": "Wallace Ave N",
+    "name": "Oranje Grove Dutch Shoppe",
+    "cat": "grocery",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 12.6,
+    "z": -20.2,
+    "n": "136",
+    "s": "Wallace Ave N",
+    "name": "Moore Hemsworth Insurance",
+    "cat": "office",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 15.2,
+    "z": -25.4,
+    "n": "140",
+    "s": "Wallace Ave N",
+    "name": "Pyramid Pizza & Wings",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -6.1,
+    "z": -35.2,
+    "n": "145",
+    "s": "Wallace Ave N",
+    "name": "King Ki",
+    "cat": "food",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 20.9,
+    "z": -36.9,
+    "n": "148",
+    "s": "Wallace Ave N",
+    "name": "Town & Country Decorating",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 31.4,
+    "z": -58.0,
+    "n": "162",
+    "s": "Wallace Ave N",
+    "name": "Pear Tree Cabinets",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 8.2,
+    "z": -63.9,
+    "n": "165",
+    "s": "Wallace Ave N",
+    "name": "Knapp's Shoes & Clothing",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 36.7,
+    "z": -68.6,
+    "n": "170",
+    "s": "Wallace Ave N",
+    "name": "Listowel Florist",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 15.0,
+    "z": -76.5,
+    "n": "175",
+    "s": "Wallace Ave N",
+    "name": "RBC Royal Bank",
+    "cat": "bank",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 21.7,
+    "z": -89.1,
+    "n": "185",
+    "s": "Wallace Ave N",
+    "name": "Listowel Banner",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 21.7,
+    "z": -89.1,
+    "n": "185",
+    "s": "Wallace Ave N",
+    "name": "100.1 The Ranch",
+    "cat": "service",
+    "slot": 1,
+    "odd": true
+  },
+  {
+    "x": 46.5,
+    "z": -87.9,
+    "n": "188",
+    "s": "Wallace Ave N",
+    "name": "Kempston & Werth Realty",
+    "cat": "office",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 28.5,
+    "z": -101.6,
+    "n": "195",
+    "s": "Wallace Ave N",
+    "name": "Peak Premier Realty",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 57.7,
+    "z": -109.8,
+    "n": "210",
+    "s": "Wallace Ave N",
+    "name": "Shoppers Drug Mart",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 48.8,
+    "z": -139.4,
+    "n": "225",
+    "s": "Wallace Ave N",
+    "name": "Gangl Chiropractic",
+    "cat": "health",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 62.4,
+    "z": -164.6,
+    "n": "245",
+    "s": "Wallace Ave N",
+    "name": "Fairstone",
+    "cat": "bank",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 82.7,
+    "z": -202.3,
+    "n": "275",
+    "s": "Wallace Ave N",
+    "name": "Shell / Circle K",
+    "cat": "auto",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -48.5,
+    "z": 101.2,
+    "n": "160",
+    "s": "Wallace Ave S",
+    "name": "Little Shop of Heroes",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -48.5,
+    "z": 101.2,
+    "n": "170",
+    "s": "Wallace Ave S",
+    "name": "Coghlin Health",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -105.2,
+    "z": 202.2,
+    "n": "280",
+    "s": "Wallace Ave S",
+    "name": "Centre for Education",
+    "cat": "civic",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -105.2,
+    "z": 202.2,
+    "n": "280",
+    "s": "Wallace Ave S",
+    "name": "Upper Deck Youth Centre",
+    "cat": "civic",
+    "slot": 1,
+    "odd": false
+  },
+  {
+    "x": -341.1,
+    "z": 570.3,
+    "n": "620",
+    "s": "Wallace Ave S",
+    "name": "North Perth Fire Dept.",
+    "cat": "civic",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -22.6,
+    "z": 0.7,
+    "n": "100",
+    "s": "Main St W",
+    "name": "Easy Plumbing Co.",
+    "cat": "service",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -22.6,
+    "z": 0.7,
+    "n": "102",
+    "s": "Main St W",
+    "name": "TELUS Store",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -30.4,
+    "z": 6.1,
+    "n": "105",
+    "s": "Main St W",
+    "name": "CIBC",
+    "cat": "bank",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -33.8,
+    "z": 4.2,
+    "n": "110",
+    "s": "Main St W",
+    "name": "Chuck's Roadhouse",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -45.3,
+    "z": -2.4,
+    "n": "125",
+    "s": "Main St W",
+    "name": "Jetts Juice",
+    "cat": "food",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -47.0,
+    "z": -3.4,
+    "n": "127",
+    "s": "Main St W",
+    "name": "Mainly You",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -54.1,
+    "z": -7.4,
+    "n": "135",
+    "s": "Main St W",
+    "name": "North Perth Hospice",
+    "cat": "health",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -58.7,
+    "z": -10.0,
+    "n": "140",
+    "s": "Main St W",
+    "name": "BMO Bank of Montreal",
+    "cat": "bank",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -58.7,
+    "z": -10.0,
+    "n": "140",
+    "s": "Main St W",
+    "name": "The Back 9 Sports Bar",
+    "cat": "food",
+    "slot": 1,
+    "odd": false
+  },
+  {
+    "x": -63.6,
+    "z": -12.8,
+    "n": "145",
+    "s": "Main St W",
+    "name": "Juliet's Sweet Shoppe",
+    "cat": "food",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -68.7,
+    "z": -15.7,
+    "n": "150",
+    "s": "Main St W",
+    "name": "Naina's Indian Kitchen",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -60.4,
+    "z": -14.8,
+    "n": "151",
+    "s": "Main St W",
+    "name": "Impressions Bakery Cafe",
+    "cat": "food",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -72.9,
+    "z": -18.1,
+    "n": "154",
+    "s": "Main St W",
+    "name": "Zinger Chick",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -79.0,
+    "z": -21.6,
+    "n": "160",
+    "s": "Main St W",
+    "name": "Bakelaar Jewellers",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -16.9,
+    "z": -13.2,
+    "n": "163",
+    "s": "Main St W",
+    "name": "Noah's Pizza",
+    "cat": "food",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -16.9,
+    "z": -13.2,
+    "n": "163",
+    "s": "Main St W",
+    "name": "Pita Pit",
+    "cat": "food",
+    "slot": 1,
+    "odd": true
+  },
+  {
+    "x": -56.8,
+    "z": -22.3,
+    "n": "171",
+    "s": "Main St W",
+    "name": "Powell Printing",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -90.2,
+    "z": -27.9,
+    "n": "172",
+    "s": "Main St W",
+    "name": "BK's Clothing",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -86.8,
+    "z": -29.1,
+    "n": "177",
+    "s": "Main St W",
+    "name": "Divine Wellness Spa",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -98.6,
+    "z": -32.8,
+    "n": "182",
+    "s": "Main St W",
+    "name": "Corley Sports",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -96.9,
+    "z": -33.3,
+    "n": "185",
+    "s": "Main St W",
+    "name": "Pins & Needles",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -104.9,
+    "z": -36.3,
+    "n": "190",
+    "s": "Main St W",
+    "name": "Crumbs & Cream",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -110.1,
+    "z": -39.2,
+    "n": "195",
+    "s": "Main St W",
+    "name": "Shoes In Motion",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -110.5,
+    "z": -39.5,
+    "n": "198",
+    "s": "Main St W",
+    "name": "CMHA Listowel Outreach",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -113.1,
+    "z": -41.0,
+    "n": "202",
+    "s": "Main St W",
+    "name": "Legge Fitness",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -133.0,
+    "z": -52.2,
+    "n": "208",
+    "s": "Main St W",
+    "name": "Loco Ink Pusher",
+    "cat": "service",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -137.9,
+    "z": -54.9,
+    "n": "212",
+    "s": "Main St W",
+    "name": "House of Romanoff",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -145.2,
+    "z": -58.9,
+    "n": "218",
+    "s": "Main St W",
+    "name": "Listowel Physiotherapy",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -164.2,
+    "z": -69.5,
+    "n": "230",
+    "s": "Main St W",
+    "name": "Partners in Employment",
+    "cat": "service",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -187.8,
+    "z": -82.6,
+    "n": "245",
+    "s": "Main St W",
+    "name": "A Dollar Stop",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -208.1,
+    "z": -93.8,
+    "n": "260",
+    "s": "Main St W",
+    "name": "North Perth Library",
+    "cat": "civic",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -214.2,
+    "z": -112.3,
+    "n": "295",
+    "s": "Main St W",
+    "name": "Christ Anglican Church",
+    "cat": "worship",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -219.5,
+    "z": -118.2,
+    "n": "305",
+    "s": "Main St W",
+    "name": "H&R Block",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -225.2,
+    "z": -103.4,
+    "n": "306",
+    "s": "Main St W",
+    "name": "Amplifon Hearing",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -235.4,
+    "z": -136.0,
+    "n": "335",
+    "s": "Main St W",
+    "name": "The Co-operators",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -251.4,
+    "z": -145.0,
+    "n": "355",
+    "s": "Main St W",
+    "name": "Dietz Financial",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -275.3,
+    "z": -158.4,
+    "n": "385",
+    "s": "Main St W",
+    "name": "Eaton Funeral Home",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -286.7,
+    "z": -137.9,
+    "n": "390",
+    "s": "Main St W",
+    "name": "Ennio's Pasta House",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -296.3,
+    "z": -170.5,
+    "n": "405",
+    "s": "Main St W",
+    "name": "Victorian Inn & Spa",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -376.3,
+    "z": -216.9,
+    "n": "469",
+    "s": "Main St W",
+    "name": "Listowel Fine Living",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -415.9,
+    "z": -212.8,
+    "n": "480",
+    "s": "Main St W",
+    "name": "Livingstone Manor",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -557.9,
+    "z": -294.7,
+    "n": "570",
+    "s": "Main St W",
+    "name": "Huron-Perth Centre",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -574.3,
+    "z": -304.1,
+    "n": "580",
+    "s": "Main St W",
+    "name": "Listowel BIA",
+    "cat": "civic",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -654.3,
+    "z": -349.8,
+    "n": "650",
+    "s": "Main St W",
+    "name": "TarBush Dickey Giller",
+    "cat": "office",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -810.1,
+    "z": -438.3,
+    "n": "770",
+    "s": "Main St W",
+    "name": "Listowel Vision Care",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -792.1,
+    "z": -455.0,
+    "n": "791",
+    "s": "Main St W",
+    "name": "Dentist4U Listowel",
+    "cat": "health",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -829.4,
+    "z": -476.1,
+    "n": "813",
+    "s": "Main St W",
+    "name": "Cross Heating & A/C",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -988.5,
+    "z": -539.3,
+    "n": "880",
+    "s": "Main St W",
+    "name": "Petro-Canada",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": -977.1,
+    "z": -559.7,
+    "n": "885",
+    "s": "Main St W",
+    "name": "Listowel Automotive",
+    "cat": "auto",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": -927.6,
+    "z": -712.4,
+    "n": "915",
+    "s": "Main St W",
+    "name": "Allan Johnston Ltd.",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 5.2,
+    "z": 25.4,
+    "n": "102",
+    "s": "Main St E",
+    "name": "The Lounge Cafe",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 5.2,
+    "z": 25.4,
+    "n": "102",
+    "s": "Main St E",
+    "name": "Shaboba Shawarma",
+    "cat": "food",
+    "slot": 1,
+    "odd": false
+  },
+  {
+    "x": 5.2,
+    "z": 25.4,
+    "n": "102",
+    "s": "Main St E",
+    "name": "Blonde Design Co.",
+    "cat": "service",
+    "slot": 2,
+    "odd": false
+  },
+  {
+    "x": 6.9,
+    "z": 26.3,
+    "n": "122",
+    "s": "Main St E",
+    "name": "TenPas Decor Centre",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 23.0,
+    "z": 34.9,
+    "n": "140",
+    "s": "Main St E",
+    "name": "Watson's Home Hardware",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 22.9,
+    "z": 8.2,
+    "n": "145",
+    "s": "Main St E",
+    "name": "Ward & Uptigrove",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 67.8,
+    "z": 58.6,
+    "n": "190",
+    "s": "Main St E",
+    "name": "Scotiabank",
+    "cat": "bank",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 90.6,
+    "z": 44.1,
+    "n": "195",
+    "s": "Main St E",
+    "name": "TD Canada Trust",
+    "cat": "bank",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 120.2,
+    "z": 60.5,
+    "n": "201",
+    "s": "Main St E",
+    "name": "Giant Tiger",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 108.8,
+    "z": 81.0,
+    "n": "210",
+    "s": "Main St E",
+    "name": "Canada Post",
+    "cat": "civic",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 149.3,
+    "z": 78.5,
+    "n": "233",
+    "s": "Main St E",
+    "name": "Listowel Books & Basics",
+    "cat": "retail",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 160.2,
+    "z": 85.2,
+    "n": "245",
+    "s": "Main St E",
+    "name": "Veky's Cuisine",
+    "cat": "food",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 155.0,
+    "z": 107.1,
+    "n": "256",
+    "s": "Main St E",
+    "name": "Peak Realty Ltd.",
+    "cat": "office",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 171.8,
+    "z": 116.6,
+    "n": "272",
+    "s": "Main St E",
+    "name": "Salvation Army Thrift",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 196.6,
+    "z": 107.7,
+    "n": "285",
+    "s": "Main St E",
+    "name": "Desjardins Insurance",
+    "cat": "office",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 187.0,
+    "z": 125.2,
+    "n": "290",
+    "s": "Main St E",
+    "name": "Hemingway Chiropractic",
+    "cat": "health",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 202.8,
+    "z": 134.1,
+    "n": "308",
+    "s": "Main St E",
+    "name": "New Orleans Pizza",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 235.4,
+    "z": 152.9,
+    "n": "326",
+    "s": "Main St E",
+    "name": "2nd Chances",
+    "cat": "retail",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 269.9,
+    "z": 168.8,
+    "n": "360",
+    "s": "Main St E",
+    "name": "Monteith Ritsma Phillips",
+    "cat": "office",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 599.1,
+    "z": 359.2,
+    "n": "625",
+    "s": "Main St E",
+    "name": "Salvation Army Church",
+    "cat": "worship",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 680.5,
+    "z": 405.5,
+    "n": "720",
+    "s": "Main St E",
+    "name": "KFC",
+    "cat": "food",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 742.6,
+    "z": 414.1,
+    "n": "754",
+    "s": "Main St E",
+    "name": "Listowel Chrysler",
+    "cat": "auto",
+    "slot": 0,
+    "odd": false
+  },
+  {
+    "x": 776.0,
+    "z": 433.3,
+    "n": "785",
+    "s": "Main St E",
+    "name": "Bender's Auto Sales",
+    "cat": "auto",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 742.6,
+    "z": 414.1,
+    "n": "820",
+    "s": "Main St E",
+    "name": "Community Living NP",
+    "cat": "civic",
+    "slot": 0,
+    "odd": false
+  }
+]

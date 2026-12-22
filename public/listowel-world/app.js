@@ -2093,10 +2093,112 @@ function buildStreetDetails() {
   addRealSign('CHRIST CHURCH', -145.0, 11.8, -102.0, 'place_of_worship');
   addRealSign('CAPITOL TWIN', 14.5, 13.6, 2.8, 'theatre');
   addRealSign('MUNICIPAL OFFICE', 164.1, 11.4, -221.6, 'townhall');
-  // Every single named OSM business, bank, church, school & shop across ALL of Listowel!
-  for (const p of (osmData.places || [])) {
-    addRealSign(p.name, p.x, 9.2, p.z, p.amenity);
-  }
+
+  // Load ALL 143 verified real Main St (W/E) & Wallace Ave (N/S) businesses mapped to exact Overture civic addresses!
+  // Clean architectural signage: NO logos, ZERO truncation, stacked neatly for multi-tenant plazas, always facing the street!
+  fetch('./data/main-wallace-businesses.json')
+    .then(r => (r.ok ? r.json() : []))
+    .then(list => {
+      if (!Array.isArray(list)) return;
+      const catStyle = {
+        bank:    ['#183148', '#f6f2e8'],
+        food:    ['#4a231b', '#f8ebd0'],
+        retail:  ['#1d3d32', '#f0f5ea'],
+        grocery: ['#1f4b32', '#f4f7ec'],
+        health:  ['#1f4254', '#eef5f8'],
+        civic:   ['#24352c', '#e6f0de'],
+        worship: ['#32323a', '#f2ead9'],
+        auto:    ['#2b2f36', '#f2e8cf'],
+        office:  ['#252c36', '#f0f2f5'],
+        service: ['#2e3338', '#ecebe4'],
+      };
+      const makeArchSignTex = (name, num, bg, fg) => {
+        const c = document.createElement('canvas');
+        const tmp = c.getContext('2d');
+        const title = name.toUpperCase();
+        const sub = `#${num}`;
+        tmp.font = 'bold 54px Inter, sans-serif';
+        const tw = Math.ceil(tmp.measureText(title).width);
+        c.width = Math.max(420, tw + 110);
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        // Clean heritage matte plate with crisp inner hairline border (NO logos!)
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = 'rgba(255,248,230,0.65)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(8, 8, c.width - 16, c.height - 16);
+        // Street number tag pill on left
+        ctx.fillStyle = 'rgba(255,248,230,0.16)';
+        ctx.fillRect(18, 20, 74, 88);
+        ctx.fillStyle = fg;
+        ctx.font = '600 26px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sub, 55, 65);
+        // Full untruncated business name
+        ctx.font = 'bold 50px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(title, 108, 66);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        return { tex, aspect: c.width / c.height };
+      };
+
+      const signGroup = new THREE.Group();
+      scene.add(signGroup);
+      const ironPostMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, metalness: 0.72, roughness: 0.35 });
+      const skipDupes = new Set(['capitol twin cinema', 'royal lepage rcr realty', 'town & country decorating', 'shoppers drug mart', 'christ anglican church', 'north perch library', 'municipality of north perth']);
+
+      let placed = 0;
+      for (const b of list) {
+        const lk = (b.name || '').toLowerCase();
+        if (!lk || placedSignKeys.has(lk) || skipDupes.has(lk)) continue;
+        // Skip partial duplicate matches against already-placed hero signs
+        if (lk.includes('shoppers drug mart') || lk.includes('capitol twin') || lk.includes('carnegie')) continue;
+        placedSignKeys.add(lk);
+
+        const [bg, fg] = catStyle[b.cat] || ['#1e332b', '#eef2ea'];
+        const { tex, aspect } = makeArchSignTex(b.name, b.n, bg, fg);
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, metalness: 0.06, side: THREE.DoubleSide });
+
+        // Aim directly perpendicular to nearest Main/Wallace street segment
+        const st = findNearestStreetPoint(b.x, b.z);
+        const faceYaw = Math.atan2(st.x - b.x, st.z - b.z);
+        const gy = getTerrainHeight(b.x, b.z);
+        const h = 1.15;
+        const w = Math.min(11.5, Math.max(3.6, h * aspect));
+        const yBase = gy + 4.4 + (b.slot || 0) * 1.48;
+
+        // Clean framed double-sided architectural sign mounted on wrought-iron post
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.14), [ironPostMat, ironPostMat, ironPostMat, ironPostMat, mat, mat]);
+        panel.position.set(b.x, yBase, b.z);
+        panel.rotation.y = faceYaw;
+        panel.castShadow = true;
+        signGroup.add(panel);
+
+        if ((b.slot || 0) === 0) {
+          const postH = 4.6;
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, postH, 6), ironPostMat);
+          post.position.set(b.x, gy + postH * 0.5, b.z);
+          signGroup.add(post);
+        }
+        placed++;
+      }
+      console.log(`[Main & Wallace Signage] Placed ${placed} crisp untruncated street-facing signs (zero logos)!`);
+
+      // Add any remaining OSM places outside Main/Wallace that weren't already placed
+      for (const p of (osmData.places || [])) {
+        addRealSign(p.name, p.x, 9.2, p.z, p.amenity);
+      }
+    })
+    .catch(err => {
+      console.warn('[Main & Wallace Signage] Failed to load JSON, falling back to OSM:', err);
+      for (const p of (osmData.places || [])) {
+        addRealSign(p.name, p.x, 9.2, p.z, p.amenity);
+      }
+    });
 }
 
 function makeLeafClusterTexture() {
