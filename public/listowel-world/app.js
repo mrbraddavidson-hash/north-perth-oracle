@@ -537,7 +537,7 @@ async function init() {
   setLoadProgress(38, 'Loading official Ontario LIO orthophotos & DEM LiDAR…', 'Stage 2 of 4');
   const texLoader = new THREE.TextureLoader();
   const loadOptTex = (url) => texLoader.loadAsync(url).catch(() => null);
-  const [osmRes, aerialRes, coreMetaRes, demRes, aerialTex, coreTex, normTex, roughTex, farmTex, coreAlphaTex] = await Promise.all([
+  const [osmRes, aerialRes, coreMetaRes, demRes, aerialTex, coreTex, normTex, roughTex, farmTex, coreAlphaTex, turfTex, turfNormTex, asphaltAlbTex, asphaltNormTex, swAlbTex, swNormTex] = await Promise.all([
     fetch('./data/osm-listowel.json'),
     fetch('./data/aerial-meta.json'),
     fetch('./data/core-ortho-meta.json'),
@@ -548,6 +548,12 @@ async function init() {
     loadOptTex('./textures/terrain-detail-roughness.png'),
     loadOptTex('./textures/farmland-horizon.jpg'),
     loadOptTex('./textures/core-edge-alpha.png'),
+    loadOptTex('./textures/ground/detail-turf.jpg'),
+    loadOptTex('./textures/ground/detail-turf-normal.png'),
+    loadOptTex('./textures/ground/asphalt-albedo.jpg'),
+    loadOptTex('./textures/ground/asphalt-normal.png'),
+    loadOptTex('./textures/ground/sidewalk-albedo.jpg'),
+    loadOptTex('./textures/ground/sidewalk-normal.png'),
   ]);
   osmData = await osmRes.json();
   aerialMeta = await aerialRes.json();
@@ -582,7 +588,7 @@ async function init() {
   coreTex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
   setLoadProgress(68, 'Raising heritage buildings, trees & Maitland River…', 'Stage 3 of 4');
-  buildBaseWorld(aerialTex, coreTex, coreMeta, { normTex, roughTex, farmTex, coreAlphaTex });
+  buildBaseWorld(aerialTex, coreTex, coreMeta, { normTex, roughTex, farmTex, coreAlphaTex, turfTex, turfNormTex, asphaltAlbTex, asphaltNormTex, swAlbTex, swNormTex });
   buildHeroLandmarks();
   buildStreetDetails();
   loadOsmExtras();
@@ -642,7 +648,7 @@ async function init() {
 
 /* ---------------- Ground (Real Aerial Photo!), River, Roads, Buildings ---------------- */
 function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
-  const { normTex, roughTex, farmTex, coreAlphaTex } = pbr;
+  const { normTex, roughTex, farmTex, coreAlphaTex, turfTex, turfNormTex, asphaltAlbTex, asphaltNormTex, swAlbTex, swNormTex } = pbr;
   const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
   if (normTex) {
     normTex.wrapS = normTex.wrapT = THREE.RepeatWrapping;
@@ -654,6 +660,47 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
     roughTex.repeat.set(110, 98);
     roughTex.anisotropy = maxAniso;
   }
+  if (turfTex) {
+    turfTex.colorSpace = THREE.SRGBColorSpace;
+    turfTex.wrapS = turfTex.wrapT = THREE.RepeatWrapping;
+    turfTex.anisotropy = maxAniso;
+  }
+  if (turfNormTex) {
+    turfNormTex.wrapS = turfNormTex.wrapT = THREE.RepeatWrapping;
+    turfNormTex.repeat.set(220, 196);
+    turfNormTex.anisotropy = maxAniso;
+  }
+
+  // World-space dual-scale detail texture shader: turns blurry aerial ground into crisp tactile grass/soil up close!
+  const attachWorldDetailShader = (mat, detailTex, cacheKey) => {
+    if (!detailTex) return;
+    mat.customProgramCacheKey = () => cacheKey;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uDetailMap = { value: detailTex };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vDetailWorldPos;')
+        .replace(
+          '#include <worldpos_vertex>',
+          '#include <worldpos_vertex>\nvDetailWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uDetailMap;\nvarying vec3 vDetailWorldPos;')
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          float _dCam = length(cameraPosition - vDetailWorldPos);
+          float _dBlend = 1.0 - smoothstep(22.0, 130.0, _dCam);
+          vec2 _uvFine = vDetailWorldPos.xz * 0.21;
+          vec2 _uvMacro = mat2(0.80, -0.60, 0.60, 0.80) * (vDetailWorldPos.xz * 0.058);
+          vec3 _dFine = texture2D(uDetailMap, _uvFine).rgb;
+          vec3 _dMacro = texture2D(uDetailMap, _uvMacro).rgb;
+          vec3 _dMix = mix(_dMacro, _dFine, 0.68);
+          // Luminance-preserving crisp detail modulation (zero color drift!)
+          vec3 _dFactor = clamp(_dMix * 1.42 + 0.29, 0.56, 1.38);
+          diffuseColor.rgb *= mix(vec3(1.0), _dFactor, _dBlend * 0.82);`
+        );
+    };
+  };
 
   // Subdivided Perth County farmland horizon skirt (eliminates the 18m cliff drop & solid-color void!)
   if (farmTex) {
@@ -709,15 +756,16 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
   const czA = (aerialMeta.minZ + aerialMeta.maxZ) / 2;
   aerialMat = new THREE.MeshStandardMaterial({
     map: aerialTex,
-    normalMap: normTex || null,
-    normalScale: new THREE.Vector2(0.45, 0.45),
+    normalMap: turfNormTex || normTex || null,
+    normalScale: new THREE.Vector2(0.68, 0.68),
     roughnessMap: roughTex || null,
-    bumpMap: normTex ? null : makeMicroGrainBump(),
+    bumpMap: (turfNormTex || normTex) ? null : makeMicroGrainBump(),
     bumpScale: 0.035,
     color: 0xc8d4be,
     roughness: 1.0,
     metalness: 0.0,
   });
+  attachWorldDetailShader(aerialMat, turfTex, 'listowel-aerial-detail-v1');
   const aerialGeo = new THREE.PlaneGeometry(aw, ah, demData.gridW - 1, demData.gridH - 1);
   displaceTerrainGeometry(aerialGeo, cxA, czA);
   const aerialPlane = new THREE.Mesh(aerialGeo, aerialMat);
@@ -740,10 +788,10 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
       map: coreTex,
       alphaMap: coreAlphaTex || null,
       transparent: Boolean(coreAlphaTex),
-      normalMap: coreNorm || null,
-      normalScale: new THREE.Vector2(0.38, 0.38),
+      normalMap: coreNorm || turfNormTex || null,
+      normalScale: new THREE.Vector2(0.55, 0.55),
       roughnessMap: coreRough || null,
-      bumpMap: coreNorm ? null : makeMicroGrainBump(),
+      bumpMap: (coreNorm || turfNormTex) ? null : makeMicroGrainBump(),
       bumpScale: 0.025,
       color: 0xc8d4be,
       roughness: 1.0,
@@ -752,6 +800,7 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
+    attachWorldDetailShader(coreOrthoMat, turfTex, 'listowel-core-detail-v1');
     const coreGeo = new THREE.PlaneGeometry(cw, ch, 140, 80);
     displaceTerrainGeometry(coreGeo, cxC, czC);
     const corePlane = new THREE.Mesh(coreGeo, coreOrthoMat);
@@ -825,13 +874,44 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
     tex.anisotropy = maxAniso;
     return tex;
   };
-  const asphaltTex = makeAsphaltTexture();
+  // Crisp seamless PBR asphalt roads & brushed concrete sidewalks (albedo + tangent-space normal maps!)
+  if (asphaltAlbTex) {
+    asphaltAlbTex.colorSpace = THREE.SRGBColorSpace;
+    asphaltAlbTex.wrapS = asphaltAlbTex.wrapT = THREE.RepeatWrapping;
+    asphaltAlbTex.anisotropy = maxAniso;
+  }
+  if (asphaltNormTex) {
+    asphaltNormTex.wrapS = asphaltNormTex.wrapT = THREE.RepeatWrapping;
+    asphaltNormTex.anisotropy = maxAniso;
+  }
+  if (swAlbTex) {
+    swAlbTex.colorSpace = THREE.SRGBColorSpace;
+    swAlbTex.wrapS = swAlbTex.wrapT = THREE.RepeatWrapping;
+    swAlbTex.anisotropy = maxAniso;
+  }
+  if (swNormTex) {
+    swNormTex.wrapS = swNormTex.wrapT = THREE.RepeatWrapping;
+    swNormTex.anisotropy = maxAniso;
+  }
+  const asphaltTex = asphaltAlbTex || makeAsphaltTexture();
   roadMat = new THREE.MeshStandardMaterial({
-    map: asphaltTex, color: 0xffffff, roughness: 0.88, side: THREE.DoubleSide,
+    map: asphaltTex,
+    normalMap: asphaltNormTex || null,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    color: 0xffffff,
+    roughness: 0.86,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
   });
   sidewalkMat = new THREE.MeshStandardMaterial({
-    map: makeSidewalkTexture(), color: 0xffffff, roughness: 0.90, side: THREE.DoubleSide,
+    map: swAlbTex || makeSidewalkTexture(),
+    normalMap: swNormTex || null,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    color: 0xffffff,
+    roughness: 0.88,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
   const stripeMat = new THREE.MeshBasicMaterial({
