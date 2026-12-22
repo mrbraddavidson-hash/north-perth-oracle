@@ -2642,9 +2642,11 @@ function loadMeshyVehicles() {
         templates[idx] = root;
         loadedCount++;
         const avail = templates.slice(0, 3).filter(Boolean);
-        // Swap player Drive mode vehicle to the real Meshy pickup truck!
+        // Swap player Drive mode vehicle to the real Meshy pickup truck (rotate 180° so nose faces -Z forward!)
         if (idx === 0 && carGroup) {
           swapGroup(carGroup, root);
+          const truckChild = carGroup.children[carGroup.children.length - 1];
+          if (truckChild) truckChild.rotation.y = Math.PI;
         }
         if (avail.length > 0) {
           parkedCarGroups.forEach((cg, i) => {
@@ -2835,7 +2837,7 @@ function loadMeshyVehicles() {
     (gltf) => {
       flyPlaneGroup = new THREE.Group();
       const planeRoot = gltf.scene;
-      planeRoot.rotation.y = Math.PI;
+      planeRoot.rotation.y = -Math.PI / 2; // nose is along -X, tail fin +X -> align nose to -Z forward!
       planeRoot.traverse((c) => {
         if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; }
       });
