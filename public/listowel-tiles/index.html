@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1e19" />
-  <title>Listowel 3D Tiles · Fast Streaming Town</title>
+  <title>Listowel World · 3D Tiles &amp; Heritage Explorer</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -14,46 +14,137 @@
       user-select: none; -webkit-user-select: none;
     }
     #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .hidden { display: none !important; }
+
+    /* Top bar — zero backdrop-filter blur for silky 60 FPS on phones */
     .hud-top {
       position: fixed; top: max(10px, env(safe-area-inset-top));
-      left: 10px; right: 10px; z-index: 10;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      pointer-events: none;
+      left: 10px; right: 10px; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      pointer-events: none; flex-wrap: wrap;
     }
+    .top-left, .top-right { display: flex; align-items: center; gap: 6px; pointer-events: none; }
     .pill {
       pointer-events: auto;
-      background: rgba(15, 30, 25, 0.88);
-      border: 1px solid rgba(217, 237, 205, 0.24);
+      background: rgba(15, 30, 25, 0.90);
+      border: 1px solid rgba(217, 237, 205, 0.26);
       border-radius: 999px;
-      padding: 7px 13px;
-      font-size: 12.5px; font-weight: 600; color: #f2f7f0;
-      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 12px;
+      font-size: 12px; font-weight: 600; color: #f2f7f0;
+      display: inline-flex; align-items: center; gap: 7px;
       text-decoration: none; cursor: pointer;
     }
+    .pill.active { background: #c8e6b8; color: #11241d; border-color: #fff; }
     .badge { color: #b8e3a8; font-variant-numeric: tabular-nums; }
+
+    /* Projected HTML business & heritage pins (zero WebGL draw calls!) */
+    #pins-layer {
+      position: fixed; inset: 0; z-index: 5;
+      pointer-events: none; overflow: hidden;
+    }
+    .pin {
+      position: absolute; left: 0; top: 0;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      cursor: pointer; will-change: transform;
+      background: rgba(20, 44, 34, 0.92); color: #f4f9f1;
+    }
+    .pin.hero { background: rgba(196, 134, 42, 0.95); color: #111; border-color: #fff4cc; }
+    .pin.bank { background: rgba(24, 52, 82, 0.94); }
+    .pin.food { background: rgba(96, 36, 28, 0.94); }
+    .pin.health { background: rgba(28, 72, 92, 0.94); }
+    .pin.civic { background: rgba(34, 62, 46, 0.94); }
+
+    /* Bottom preset bar */
     .hud-bottom {
-      position: fixed; bottom: calc(14px + env(safe-area-inset-bottom));
-      left: 10px; right: 10px; z-index: 10;
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+      position: fixed; bottom: calc(12px + env(safe-area-inset-bottom));
+      left: 10px; right: 10px; z-index: 20;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
       pointer-events: none;
     }
     .hud-bottom button {
       pointer-events: auto;
-      background: rgba(15, 30, 25, 0.90);
+      background: rgba(15, 30, 25, 0.92);
       border: 1px solid rgba(217, 237, 205, 0.28);
-      border-radius: 999px;
-      padding: 9px 14px;
-      color: #f2f7f0; font-size: 12.5px; font-weight: 600;
-      cursor: pointer;
+      border-radius: 999px; padding: 8px 13px;
+      color: #f2f7f0; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .hud-bottom button.active, .hud-bottom button:active {
       background: #c8e6b8; color: #11241d; border-color: #fff;
     }
+
+    /* Info card / Search drawer / Heritage modal */
+    .sheet {
+      position: fixed; left: 12px; right: 12px; bottom: calc(62px + env(safe-area-inset-bottom));
+      max-width: 460px; margin: 0 auto; z-index: 30;
+      background: rgba(14, 28, 23, 0.96);
+      border: 1px solid rgba(217, 237, 205, 0.28);
+      border-radius: 16px; padding: 14px 16px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.52);
+    }
+    .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #b8e3a8; }
+    .sheet h3 { margin: 2px 0 4px; font-size: 17px; color: #fff; }
+    .sheet p { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(235, 244, 232, 0.88); }
+    .xbtn {
+      background: rgba(255, 255, 255, 0.12); border: 0; color: #fff;
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 14px; flex-shrink: 0;
+    }
+    .sheet-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .act-btn {
+      flex: 1; padding: 9px 12px; border-radius: 10px; border: 0;
+      background: #c8e6b8; color: #11241d; font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    .act-btn.ghost { background: rgba(255,255,255,0.12); color: #fff; }
+
+    .drawer {
+      position: fixed; top: calc(56px + env(safe-area-inset-top));
+      left: 10px; right: 10px; max-width: 420px; max-height: 68vh;
+      z-index: 35; background: rgba(13, 27, 22, 0.97);
+      border: 1px solid rgba(217, 237, 205, 0.28); border-radius: 16px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.56);
+    }
+    .search-in {
+      width: 100%; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid rgba(217, 237, 205, 0.28); background: rgba(0, 0, 0, 0.35);
+      color: #fff; font-size: 13.5px; outline: none;
+    }
+    .list-scroll { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; max-height: 52vh; }
+    .list-item {
+      text-align: left; padding: 9px 10px; border-radius: 10px;
+      border: 1px solid rgba(217, 237, 205, 0.14); background: rgba(255, 255, 255, 0.04);
+      color: #f2f7f0; cursor: pointer;
+    }
+    .list-item:active, .list-item:hover { background: rgba(200, 230, 184, 0.16); }
+    .list-sub { font-size: 11px; color: #b8e3a8; font-weight: 600; }
+    .list-name { font-size: 13.5px; font-weight: 650; }
+
+    /* Heritage Gallery Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50; background: rgba(6, 14, 11, 0.86);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal {
+      width: 100%; max-width: 780px; max-height: 88vh; overflow-y: auto;
+      background: #10201a; border: 1px solid rgba(217, 237, 205, 0.28);
+      border-radius: 18px; padding: 16px;
+    }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+    .gcard { background: rgba(255,255,255,0.05); border: 1px solid rgba(217,237,205,0.16); border-radius: 12px; overflow: hidden; }
+    .gcard img { width: 100%; height: 140px; object-fit: cover; display: block; }
+    .gmeta { padding: 8px 10px; font-size: 11.5px; line-height: 1.4; }
+    .gmeta strong { display: block; font-size: 12.5px; color: #fff; margin-bottom: 2px; }
+    .gmeta a { color: #b8e3a8; }
+
     .err-banner {
-      position: fixed; top: 58px; left: 10px; right: 10px; z-index: 20;
+      position: fixed; top: 58px; left: 10px; right: 10px; z-index: 25;
       background: rgba(120, 24, 24, 0.94); border: 1px solid rgba(255, 180, 180, 0.4);
-      border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: #fff;
-      display: none;
+      border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: #fff; display: none;
     }
   </style>
   <script type="importmap">
@@ -67,15 +158,66 @@
 </head>
 <body>
   <canvas id="c"></canvas>
+  <div id="pins-layer"></div>
 
   <div class="hud-top">
-    <div class="pill">
-      <span>Listowel <strong>3D Tiles</strong></span>
-      <span class="badge" id="stats">Loading…</span>
+    <div class="top-left">
+      <div class="pill">
+        <span>Listowel <strong>World</strong></span>
+        <span class="badge" id="stats">Loading…</span>
+      </div>
     </div>
-    <a class="pill" href="../listowel-world/">Classic Town ↗</a>
+    <div class="top-right">
+      <button type="button" class="pill active" id="btn-pins">Pins</button>
+      <button type="button" class="pill" id="btn-search">Search</button>
+      <button type="button" class="pill" id="btn-heritage">Heritage</button>
+    </div>
   </div>
   <div class="err-banner" id="err"></div>
+
+  <!-- Search / Directory Drawer -->
+  <div id="search-drawer" class="drawer hidden">
+    <div class="sheet-head">
+      <div>
+        <span class="kicker">Main &amp; Wallace Directory</span>
+        <h3 style="margin:2px 0 0;font-size:16px">147 Businesses + Landmarks</h3>
+      </div>
+      <button type="button" class="xbtn" id="close-search">✕</button>
+    </div>
+    <input id="dir-q" class="search-in" type="search" placeholder="Search bakery, bank, Capitol, Shoppers…" />
+    <div id="dir-list" class="list-scroll"></div>
+  </div>
+
+  <!-- Selected Pin Bottom Sheet -->
+  <div id="pin-sheet" class="sheet hidden">
+    <div class="sheet-head">
+      <div>
+        <span class="kicker" id="ps-cat">Category</span>
+        <h3 id="ps-title">Business</h3>
+        <p id="ps-desc"></p>
+      </div>
+      <button type="button" class="xbtn" id="close-sheet">✕</button>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="act-btn" id="ps-fly">Fly Closer</button>
+      <button type="button" class="act-btn ghost" id="ps-wiki">Heritage Photos</button>
+    </div>
+  </div>
+
+  <!-- Wikimedia Open-Source Heritage Gallery Modal -->
+  <div id="heritage-modal" class="modal-bg hidden">
+    <div class="modal">
+      <div class="sheet-head">
+        <div>
+          <span class="kicker">Open-Source Wikimedia Commons</span>
+          <h3 style="margin:2px 0 4px;font-size:20px">Listowel Heritage Gallery</h3>
+          <p style="font-size:12.5px;color:#b8e3a8">All photos below are CC-licensed open-source images used with attribution. Our 3D Main &amp; Wallace Victorian block model was built directly from Photo #1.</p>
+        </div>
+        <button type="button" class="xbtn" id="close-heritage">✕</button>
+      </div>
+      <div id="heritage-grid" class="gallery"></div>
+    </div>
+  </div>
 
   <div class="hud-bottom">
     <button type="button" data-view="downtown" class="active">Downtown</button>
@@ -90,11 +232,13 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const canvas = document.getElementById('c');
+    const pinsLayer = document.getElementById('pins-layer');
     const statsEl = document.getElementById('stats');
     const errEl = document.getElementById('err');
     const showErr = (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; };
 
     const isMobile = Boolean(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 || window.innerWidth <= 820);
+    const GRID_RAD = 29.4 * Math.PI / 180;
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2));
@@ -111,27 +255,50 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI * 0.485;
-    controls.minDistance = 28;
+    controls.minDistance = 24;
     controls.maxDistance = 2600;
 
-    scene.add(new THREE.HemisphereLight(0xdaf0ff, 0x4b5c42, 1.2));
+    scene.add(new THREE.HemisphereLight(0xdaf0ff, 0x4b5c42, 1.22));
     const sun = new THREE.DirectionalLight(0xfff1d4, 2.25);
     sun.position.set(420, 620, 340);
     scene.add(sun);
 
-    // Lightweight native 3D Tiles 1.1 streaming loader (zero external tiles library risk!)
     const loader = new GLTFLoader();
     const tilesRoot = new THREE.Group();
     scene.add(tilesRoot);
 
-    let rootMesh = null;
+    const HEROES = [
+      { id: 'library', name: 'Carnegie Library (1907)', cat: 'Heritage', x: -198, z: -54, y: 12, glb: '../listowel-world/models/carnegie-library.glb', rotY: -GRID_RAD, desc: 'Built 1907 with a $10,000 Carnegie grant in rusticated stone blocks with a Romanesque arched entrance.' },
+      { id: 'christ', name: 'Christ Church Anglican', cat: 'Heritage', x: -145, z: -102, y: 14, glb: '../listowel-world/models/christ-church.glb', rotY: -GRID_RAD, desc: 'Old English Gothic Revival stone church (1896) featuring cruciform transepts and a crenelated bell tower.' },
+      { id: 'capitol', name: 'Capitol Twin Cinema', cat: 'Downtown', x: 15.5, z: 3.8, y: 13, glb: '../listowel-world/models/capitol-twin.glb', rotY: -2.033, desc: 'Historic red-brick twin movie house at 120 Wallace Ave N with its classic projecting marquee.' },
+      { id: 'wikiblock', name: 'Main & Wallace Victorian Block', cat: 'Heritage', x: -38, z: -14, y: 12, glb: '../listowel-world/models/wiki-main-block.glb', rotY: -GRID_RAD, desc: 'Built directly from the open-source CC BY-SA 4.0 Wikimedia Commons photo (Andre Carrotflower) via Meshy Pro Image-to-3D.' },
+      { id: 'townhall', name: 'North Perth Municipal Office', cat: 'Civic', x: 164.1, z: -221.6, y: 12, glb: '../listowel-world/models/municipal-office.glb', rotY: -GRID_RAD, desc: 'Civic heart of the Municipality of North Perth, serving Listowel, Elma, and Wallace.' },
+      { id: 'knox', name: 'Knox Presbyterian Church', cat: 'Heritage', x: -112.1, z: -218.7, y: 15, glb: '../listowel-world/models/knox-presbyterian.glb', rotY: -GRID_RAD, desc: 'Landmark historic Listowel church overlooking the downtown residential grid.' },
+      { id: 'trinity', name: 'Trinity United Church', cat: 'Heritage', x: -197.9, z: -272.1, y: 14, glb: '../listowel-world/models/trinity-united.glb', rotY: -GRID_RAD, desc: 'Historic brick church anchoring the northwest heritage district.' },
+      { id: 'park', name: 'Listowel Memorial Park', cat: 'Parks', x: 705, z: -155, y: 10, glb: null, rotY: 0, desc: 'Crown jewel of Listowel’s green spaces along the Middle Maitland River and Rotary Walkway.' },
+    ];
+
+    let demData = null;
+    const sampleH = (x, z) => {
+      if (!demData) return 0;
+      const { gridW: gw, gridH: gh, minX, maxX, minZ, maxZ, heights, refElev } = demData;
+      const u = Math.max(0, Math.min(1, (x - minX) / (maxX - minX)));
+      const v = Math.max(0, Math.min(1, (z - minZ) / (maxZ - minZ)));
+      const fx = u * (gw - 1), fz = v * (gh - 1);
+      const ix = Math.min(gw - 2, Math.floor(fx)), iz = Math.min(gh - 2, Math.floor(fz));
+      const tx = fx - ix, tz = fz - iz;
+      const h00 = heights[iz * gw + ix], h10 = heights[iz * gw + ix + 1];
+      const h01 = heights[(iz + 1) * gw + ix], h11 = heights[(iz + 1) * gw + ix + 1];
+      return (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz - refElev;
+    };
+
     const childTiles = [];
     const frustum = new THREE.Frustum();
     const projMat = new THREE.Matrix4();
     const tmpCenter = new THREE.Vector3();
+    const tmpProj = new THREE.Vector3();
 
     const makeBoxFromTile = (arr) => {
-      // 3D Tiles boundingVolume.box: [cx,cy,cz, hx,0,0, 0,hy,0, 0,0,hz]
       const [cx, cy, cz, hx, , , , hy, , , , hz] = arr;
       return new THREE.Box3(
         new THREE.Vector3(cx - Math.abs(hx), cy - Math.abs(hy), cz - Math.abs(hz)),
@@ -142,67 +309,161 @@
     const loadTileGlb = (uri, targetTile) => {
       if (targetTile.state !== 'idle') return;
       targetTile.state = 'loading';
-      loader.load(
-        uri,
-        (gltf) => {
-          const obj = gltf.scene;
-          obj.traverse((c) => {
-            if (c.isMesh && c.material) {
-              // Ensure vertex-colored meshes render cleanly
-              if (c.geometry?.attributes?.color) {
-                c.material.vertexColors = true;
-              }
-            }
-          });
-          targetTile.obj = obj;
-          targetTile.state = 'loaded';
-          tilesRoot.add(obj);
-        },
-        undefined,
-        (err) => {
-          targetTile.state = 'error';
-          console.error('Tile load error:', uri, err);
-          showErr(`Failed to load tile ${uri}`);
-        }
-      );
+      loader.load(uri, (gltf) => {
+        const obj = gltf.scene;
+        obj.traverse((c) => {
+          if (c.isMesh && c.material && c.geometry?.attributes?.color) c.material.vertexColors = true;
+        });
+        targetTile.obj = obj;
+        targetTile.state = 'loaded';
+        tilesRoot.add(obj);
+      }, undefined, (err) => {
+        targetTile.state = 'error';
+        console.error('Tile error:', uri, err);
+        showErr(`Failed to load tile ${uri}`);
+      });
     };
 
+    // Pin management (pure HTML overlays — razor sharp on phone, 0 WebGL draw calls!)
+    let pinsEnabled = true;
+    let allEntries = [];
+    let activePin = null;
+    const pinEls = [];
+
+    function openPinSheet(entry) {
+      activePin = entry;
+      document.getElementById('ps-cat').textContent = entry.isHero ? `Landmark · ${entry.cat}` : `${entry.cat} · ${entry.s}`;
+      document.getElementById('ps-title').textContent = entry.name;
+      document.getElementById('ps-desc').textContent = entry.desc || `Located at #${entry.n} ${entry.s}, Listowel, Ontario.`;
+      document.getElementById('pin-sheet').classList.remove('hidden');
+    }
+
+    function flyToPoint(x, z, dist = 120) {
+      const gy = sampleH(x, z);
+      flyGoal = {
+        pos: new THREE.Vector3(x - dist * 0.65, gy + dist * 0.72, z + dist * 0.85),
+        target: new THREE.Vector3(x, gy + 4, z),
+      };
+    }
+
+    function registerPins(entries) {
+      allEntries = entries;
+      pinsLayer.innerHTML = '';
+      pinEls.length = 0;
+      for (const e of entries) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = `pin ${e.isHero ? 'hero' : (e.cat || '')}`;
+        el.textContent = e.isHero ? e.name : e.name;
+        el.style.display = 'none';
+        el.addEventListener('click', (ev) => { ev.stopPropagation(); openPinSheet(e); });
+        pinsLayer.appendChild(el);
+        pinEls.push({ entry: e, el, pos: new THREE.Vector3(e.x, sampleH(e.x, e.z) + (e.y || 9), e.z) });
+      }
+      renderDirectory('');
+    }
+
+    function renderDirectory(q) {
+      const box = document.getElementById('dir-list');
+      box.innerHTML = '';
+      const ql = q.trim().toLowerCase();
+      const hits = allEntries.filter(e => !ql || `${e.name} ${e.s || ''} ${e.n || ''} ${e.cat || ''}`.toLowerCase().includes(ql)).slice(0, 60);
+      for (const e of hits) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'list-item';
+        btn.innerHTML = `<div class="list-sub">${e.isHero ? '★ LANDMARK' : `#${e.n} ${e.s}`} · ${(e.cat || '').toUpperCase()}</div><div class="list-name">${e.name}</div>`;
+        btn.addEventListener('click', () => {
+          document.getElementById('search-drawer').classList.add('hidden');
+          flyToPoint(e.x, e.z, e.isHero ? 95 : 75);
+          openPinSheet(e);
+        });
+        box.appendChild(btn);
+      }
+    }
+
+    // Load tileset, DEM (tiny 155 KB), 147 businesses, and hero GLBs asynchronously after instant frame 1!
     fetch('./tileset.json')
-      .then((r) => {
-        if (!r.ok) throw new Error(`tileset.json HTTP ${r.status}`);
-        return r.json();
-      })
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((ts) => {
-        // Load instant low-res root tile first (133.9 KB)
         if (ts?.root?.content?.uri) {
-          loader.load(
-            './' + ts.root.content.uri,
-            (gltf) => {
-              rootMesh = gltf.scene;
-              rootMesh.position.y = -0.35; // tuck just under high-detail child tiles so zero z-fighting
-              tilesRoot.add(rootMesh);
-            },
-            undefined,
-            (err) => {
-              console.error('Root tile error:', err);
-              showErr('Failed to load root.glb');
-            }
-          );
-        }
-        // Register all 16 spatial LOD child tiles
-        for (const ch of (ts?.root?.children || [])) {
-          childTiles.push({
-            uri: './' + ch.content.uri,
-            box: makeBoxFromTile(ch.boundingVolume.box),
-            state: 'idle',
-            obj: null,
+          loader.load('./' + ts.root.content.uri, (gltf) => {
+            const rm = gltf.scene;
+            rm.position.y = -0.35;
+            tilesRoot.add(rm);
           });
         }
+        for (const ch of (ts?.root?.children || [])) {
+          childTiles.push({ uri: './' + ch.content.uri, box: makeBoxFromTile(ch.boundingVolume.box), state: 'idle', obj: null });
+        }
       })
-      .catch((err) => {
-        console.error('Tileset error:', err);
-        showErr(`Could not load tileset.json: ${err.message}`);
-      });
+      .catch((err) => showErr(`tileset.json error: ${err.message}`));
+
+    Promise.all([
+      fetch('../listowel-world/data/listowel-dem.json').then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('../listowel-world/data/main-wallace-businesses.json').then(r => r.ok ? r.json() : []).catch(() => []),
+    ]).then(([dem, businesses]) => {
+      demData = dem;
+      const entries = HEROES.map(h => ({ ...h, isHero: true }));
+      for (const b of businesses) entries.push({ ...b, isHero: false, y: 8.5 });
+      registerPins(entries);
+
+      // Lazy-load lightweight hero landmark GLBs (including CC BY-SA 4.0 wiki-main-block.glb!)
+      for (const h of HEROES) {
+        if (!h.glb) continue;
+        loader.load(h.glb, (gltf) => {
+          const obj = gltf.scene;
+          const bb = new THREE.Box3().setFromObject(obj);
+          if (isFinite(bb.min.y)) obj.position.y -= bb.min.y;
+          const wrap = new THREE.Group();
+          wrap.add(obj);
+          wrap.position.set(h.x, sampleH(h.x, h.z), h.z);
+          wrap.rotation.y = h.rotY || 0;
+          scene.add(wrap);
+        }, undefined, () => console.warn('Hero GLB skipped:', h.glb));
+      }
+    });
+
+    // Heritage gallery (Wikimedia Commons CC-licensed photos + attribution)
+    let heritageLoaded = false;
+    async function openHeritage() {
+      document.getElementById('heritage-modal').classList.remove('hidden');
+      if (heritageLoaded) return;
+      heritageLoaded = true;
+      const grid = document.getElementById('heritage-grid');
+      try {
+        const items = await fetch('../listowel-world/textures/wiki/attribution.json').then(r => r.json());
+        grid.innerHTML = items.map(it => `
+          <div class="gcard">
+            <img src="../listowel-world/textures/wiki/${it.file}" loading="lazy" alt="${it.title}" />
+            <div class="gmeta">
+              <strong>${it.title.replace(/^File:/, '').replace(/\.jpg$/i, '')}</strong>
+              ${it.author} · <a href="${it.sourceUrl}" target="_blank" rel="noopener">${it.license} ↗</a>
+            </div>
+          </div>
+        `).join('');
+      } catch {
+        grid.innerHTML = '<p style="font-size:13px;color:#ccc">Could not load Wikimedia attribution gallery.</p>';
+      }
+    }
+
+    // UI wiring
+    document.getElementById('btn-pins').addEventListener('click', (e) => {
+      pinsEnabled = !pinsEnabled;
+      e.currentTarget.classList.toggle('active', pinsEnabled);
+      pinsLayer.classList.toggle('hidden', !pinsEnabled);
+    });
+    document.getElementById('btn-search').addEventListener('click', () => {
+      document.getElementById('search-drawer').classList.toggle('hidden');
+      document.getElementById('dir-q').focus();
+    });
+    document.getElementById('close-search').addEventListener('click', () => document.getElementById('search-drawer').classList.add('hidden'));
+    document.getElementById('dir-q').addEventListener('input', (e) => renderDirectory(e.target.value));
+    document.getElementById('close-sheet').addEventListener('click', () => document.getElementById('pin-sheet').classList.add('hidden'));
+    document.getElementById('ps-fly').addEventListener('click', () => { if (activePin) flyToPoint(activePin.x, activePin.z, 72); });
+    document.getElementById('ps-wiki').addEventListener('click', openHeritage);
+    document.getElementById('btn-heritage').addEventListener('click', openHeritage);
+    document.getElementById('close-heritage').addEventListener('click', () => document.getElementById('heritage-modal').classList.add('hidden'));
 
     const VIEWS = {
       downtown: { pos: [-160, 145, 220], target: [15, 0, -25] },
@@ -216,20 +477,11 @@
       const v = VIEWS[name];
       if (!v) return;
       document.querySelectorAll('.hud-bottom button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-      if (instant) {
-        camera.position.set(...v.pos);
-        controls.target.set(...v.target);
-        controls.update();
-        flyGoal = null;
-      } else {
-        flyGoal = { pos: new THREE.Vector3(...v.pos), target: new THREE.Vector3(...v.target) };
-      }
+      if (instant) { camera.position.set(...v.pos); controls.target.set(...v.target); controls.update(); flyGoal = null; }
+      else flyGoal = { pos: new THREE.Vector3(...v.pos), target: new THREE.Vector3(...v.target) };
     }
     goTo('downtown', true);
-
-    document.querySelectorAll('.hud-bottom button').forEach(btn => {
-      btn.addEventListener('click', () => goTo(btn.dataset.view));
-    });
+    document.querySelectorAll('.hud-bottom button').forEach(btn => btn.addEventListener('click', () => goTo(btn.dataset.view)));
     controls.addEventListener('start', () => { flyGoal = null; });
 
     window.addEventListener('resize', () => {
@@ -239,7 +491,41 @@
     });
 
     const MAX_DIST = isMobile ? 1650 : 2800;
+    const MAX_PINS = isMobile ? 14 : 26;
     let frames = 0, lastFpsT = performance.now(), fps = 60;
+
+    function updatePins() {
+      if (!pinsEnabled || pinEls.length === 0) return;
+      const w = window.innerWidth, h = window.innerHeight;
+      // Sort heroes first, then closest to camera
+      const cands = [];
+      for (const p of pinEls) {
+        const d = camera.position.distanceTo(p.pos);
+        if (d > (p.entry.isHero ? 1800 : 480)) { p.el.style.display = 'none'; continue; }
+        tmpProj.copy(p.pos).project(camera);
+        if (tmpProj.z < -1 || tmpProj.z > 1) { p.el.style.display = 'none'; continue; }
+        const sx = (tmpProj.x * 0.5 + 0.5) * w;
+        const sy = (-tmpProj.y * 0.5 + 0.5) * h;
+        if (sx < 10 || sx > w - 10 || sy < 52 || sy > h - 68) { p.el.style.display = 'none'; continue; }
+        cands.push({ p, sx, sy, d, prio: p.entry.isHero ? d * 0.35 : d });
+      }
+      cands.sort((a, b) => a.prio - b.prio);
+      const placed = [];
+      let shown = 0;
+      for (const c of cands) {
+        if (shown >= MAX_PINS) { c.p.el.style.display = 'none'; continue; }
+        // Simple screen-space overlap decluttering so pills never pile up!
+        let clash = false;
+        for (const q of placed) {
+          if (Math.abs(c.sx - q.sx) < 96 && Math.abs(c.sy - q.sy) < 26) { clash = true; break; }
+        }
+        if (clash) { c.p.el.style.display = 'none'; continue; }
+        placed.push(c);
+        c.p.el.style.display = 'block';
+        c.p.el.style.transform = `translate(${c.sx.toFixed(0)}px, ${c.sy.toFixed(0)}px) translate(-50%, -100%)`;
+        shown++;
+      }
+    }
 
     function animate(now) {
       requestAnimationFrame(animate);
@@ -251,7 +537,6 @@
       controls.update();
       camera.updateMatrixWorld();
 
-      // Update frustum & stream/toggle visible LOD tiles
       projMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(projMat);
 
@@ -270,13 +555,13 @@
       }
 
       renderer.render(scene, camera);
+      updatePins();
 
       frames++;
       if (now - lastFpsT >= 500) {
         fps = Math.round(frames * 1000 / (now - lastFpsT));
-        frames = 0;
-        lastFpsT = now;
-        statsEl.textContent = `${fps} FPS · ${visibleCount}/${childTiles.length || 16} tiles${loadingCount ? ` (+${loadingCount})` : ''}`;
+        frames = 0; lastFpsT = now;
+        statsEl.textContent = `${fps} FPS · ${visibleCount}/${childTiles.length || 16}${loadingCount ? ` (+${loadingCount})` : ''}`;
       }
     }
     requestAnimationFrame(animate);
