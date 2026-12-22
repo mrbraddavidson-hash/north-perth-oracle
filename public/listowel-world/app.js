@@ -1008,16 +1008,7 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
   const roofMats = [roofDarkMat, roofBrownMat, roofSlateMat];
   snowRoofMats.push(roofDarkMat, roofBrownMat, roofSlateMat, roofFlatMat);
 
-  // Real Ontario LIO orthophoto roof material!
-  // Projects every building's TRUE real-world shingles, skylights, HVAC units & roof color onto its 3D roof cap!
-  const orthoRoofMat = new THREE.MeshStandardMaterial({
-    map: aerialTex,
-    color: 0xffffff,
-    roughness: 0.86,
-    metalness: 0.05,
-  });
-  snowRoofMats.push(orthoRoofMat);
-
+  // Crisp shingle & flat roof materials only (removed orthoRoofMat aerial terrain cap!)
   const occupied = [];
 
   // Extrude real OSM building footprints with matched materials, deep LiDAR skirts & accurate roofs!
@@ -1053,24 +1044,6 @@ function buildBaseWorld(aerialTex, coreTex, coreMeta, pbr = {}) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
-
-    const capGeom = new THREE.ShapeGeometry(shape);
-    capGeom.rotateX(-Math.PI / 2);
-    // Project real Ontario LIO aerial orthophoto UV coordinates onto this building's roof!
-    const capPos = capGeom.attributes.position;
-    const capUv = capGeom.attributes.uv;
-    for (let i = 0; i < capPos.count; i++) {
-      const wx = cx + capPos.getX(i);
-      const wz = cz + capPos.getZ(i);
-      const u = Math.max(0, Math.min(1, (wx - aerialMeta.minX) / (aerialMeta.maxX - aerialMeta.minX)));
-      const v = Math.max(0, Math.min(1, 1.0 - (wz - aerialMeta.minZ) / (aerialMeta.maxZ - aerialMeta.minZ)));
-      capUv.setXY(i, u, v);
-    }
-    capUv.needsUpdate = true;
-    const cap = new THREE.Mesh(capGeom, orthoRoofMat);
-    cap.position.set(cx, gY + h + 0.06, cz);
-    cap.receiveShadow = true;
-    scene.add(cap);
 
     // Real NRCan 1m LiDAR pitched gable roof ONLY on simple 4-5 corner rectangular buildings
     // (Prevents giant floating rectangular slabs overhanging L-shaped / complex footprints!)
