@@ -2120,13 +2120,8 @@ function buildStreetDetails() {
     scene.add(post);
   };
 
-  // Hero & manually-verified landmark signs first
-  addRealSign('CARNEGIE LIBRARY', -198.0, 11.4, -54.0, 'library');
-  addRealSign('CHRIST CHURCH', -145.0, 11.8, -102.0, 'place_of_worship');
-  addRealSign('CAPITOL TWIN', 14.5, 13.6, 2.8, 'theatre');
-  addRealSign('MUNICIPAL OFFICE', 164.1, 11.4, -221.6, 'townhall');
-
-  // Load ALL 143 verified real Main St (W/E) & Wallace Ave (N/S) businesses mapped to exact Overture civic addresses!
+  // All original rooftop pole billboards (addRealSign) removed per user request.
+  // Load ALL verified real Main St (W/E) & Wallace Ave (N/S) businesses (both odd & even sides!)
   // Clean architectural signage: NO logos, ZERO truncation, stacked neatly for multi-tenant plazas, always facing the street!
   fetch('./data/main-wallace-businesses.json')
     .then(r => (r.ok ? r.json() : []))
@@ -2218,18 +2213,10 @@ function buildStreetDetails() {
         }
         placed++;
       }
-      console.log(`[Main & Wallace Signage] Placed ${placed} crisp untruncated street-facing signs (zero logos)!`);
-
-      // Add any remaining OSM places outside Main/Wallace that weren't already placed
-      for (const p of (osmData.places || [])) {
-        addRealSign(p.name, p.x, 9.2, p.z, p.amenity);
-      }
+      console.log(`[Main & Wallace Signage] Placed ${placed} crisp untruncated street-facing signs across both sides (zero logos, old rooftop signs removed)!`);
     })
     .catch(err => {
-      console.warn('[Main & Wallace Signage] Failed to load JSON, falling back to OSM:', err);
-      for (const p of (osmData.places || [])) {
-        addRealSign(p.name, p.x, 9.2, p.z, p.amenity);
-      }
+      console.warn('[Main & Wallace Signage] Failed to load JSON:', err);
     });
 }
 

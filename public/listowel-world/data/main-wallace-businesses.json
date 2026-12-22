@@ -1428,5 +1428,45 @@
     "cat": "civic",
     "slot": 0,
     "odd": false
+  },
+  {
+    "x": 156.6,
+    "z": 83.0,
+    "n": "241",
+    "s": "Main St E",
+    "name": "EWYN Weight Loss Studios",
+    "cat": "health",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 220.2,
+    "z": 122.3,
+    "n": "311",
+    "s": "Main St E",
+    "name": "Ouendake Centre",
+    "cat": "civic",
+    "slot": 0,
+    "odd": true
+  },
+  {
+    "x": 776.0,
+    "z": 433.3,
+    "n": "785",
+    "s": "Main St E",
+    "name": "Top Valu",
+    "cat": "auto",
+    "slot": 1,
+    "odd": true
+  },
+  {
+    "x": -168.6,
+    "z": 266.9,
+    "n": "365",
+    "s": "Wallace Ave S",
+    "name": "CZM Contracting Services",
+    "cat": "service",
+    "slot": 0,
+    "odd": true
   }
 ]
