@@ -3691,9 +3691,7 @@ function setMode(mode) {
     b.classList.toggle('active', active);
     b.setAttribute('aria-selected', String(active));
   });
-  const isStreet = mode === 'street';
-  document.getElementById('sv-world').classList.toggle('hidden', !isStreet);
-  document.getElementById('weather-overlay').classList.toggle('hidden', isStreet);
+  document.getElementById('weather-overlay')?.classList.remove('hidden');
   playerGroup.visible = mode === 'walk' || mode === 'cycle';
   bikeGroup.visible = mode === 'cycle';
   if (flyPlaneGroup) flyPlaneGroup.visible = mode === 'fly';
@@ -3705,10 +3703,7 @@ function setMode(mode) {
   if (mode === 'walk') { state.camDist = 9.5; state.pitch = 0.22; hint.innerHTML = '<strong>Mode · Walk</strong> &nbsp;WASD / ↑ move · Drag to look · Shift run · Space jump · V camera'; }
   else if (mode === 'cycle') { state.camDist = 11.5; state.pitch = 0.24; hint.innerHTML = '<strong>Mode · Cycle</strong> &nbsp;WASD / ↑ pedal · Drag to steer · Shift sprint · V camera'; }
   else if (mode === 'drive') { state.camDist = 14.5; state.pitch = 0.22; hint.innerHTML = '<strong>Mode · Drive</strong> &nbsp;W drive · S reverse · A/D steer · Shift turbo · V camera'; }
-  else if (mode === 'street') {
-    hint.innerHTML = '<strong>Mode · Street View</strong> &nbsp;Click road arrows to walk · Drag to look 360° · Places to jump';
-    activateFullStreetView();
-  } else { state.flyAlt = Math.max(state.flyAlt, 96); hint.innerHTML = '<strong>Mode · Fly</strong> &nbsp;WASD fly · R / Q up · F / E down · Drag to look around'; }
+  else { state.flyAlt = Math.max(state.flyAlt, 96); hint.innerHTML = '<strong>Mode · Fly</strong> &nbsp;WASD fly · R / Q up · F / E down · Drag to look around'; }
   updateLocationCard();
 }
 
@@ -4001,20 +3996,7 @@ function wireUI() {
   document.getElementById('btn-map').addEventListener('click', openBig);
   document.getElementById('btn-expand-map').addEventListener('click', openBig);
   document.getElementById('btn-routes').addEventListener('click', () => { closePopovers(); renderRoutes(); document.getElementById('routes-modal').classList.remove('hidden'); });
-  document.getElementById('btn-streetview').addEventListener('click', () => setMode('street'));
-  document.getElementById('btn-loc-sv').addEventListener('click', () => setMode('street'));
   document.getElementById('btn-loc-biz')?.addEventListener('click', openGoogleBusinessInfo);
-  document.getElementById('btn-sv-world-load').addEventListener('click', () => {
-    const key = document.getElementById('sv-world-key').value.trim();
-    if (key) localStorage.setItem('GOOGLE_MAPS_API_KEY', key);
-    activateFullStreetView();
-  });
-  document.getElementById('btn-sv-save').addEventListener('click', () => {
-    const key = document.getElementById('sv-api-key').value.trim();
-    if (key) localStorage.setItem('GOOGLE_MAPS_API_KEY', key);
-    else localStorage.removeItem('GOOGLE_MAPS_API_KEY');
-    openStreetViewModal();
-  });
   document.getElementById('btn-about').addEventListener('click', () => { closePopovers(); document.getElementById('about-modal').classList.remove('hidden'); });
   document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.add('hidden')));
   document.getElementById('bigmap').addEventListener('click', e => {

@@ -22,23 +22,6 @@
   <!-- Full-viewport 3D WebGL scene -->
   <canvas id="viewport" aria-label="Interactive 3D map of Listowel, Ontario"></canvas>
 
-  <!-- Full-screen Google Street View layer (when in Street View mode) -->
-  <div id="sv-world" class="sv-world hidden" aria-label="Interactive Google Street View of Listowel">
-    <div id="sv-pano" class="sv-pano"></div>
-    <div id="sv-world-setup" class="sv-world-setup hidden">
-      <div class="sv-setup-card glass-panel">
-        <span class="drawer-kicker">LIVE 360° STREET VIEW MODE</span>
-        <h3>Walk real Listowel in Street View</h3>
-        <p>Paste your free <strong>Maps Demo Key</strong> (or Google Cloud key with <strong>Maps JavaScript API</strong> enabled) below to walk around Main Street, Wallace Ave, Carnegie Library, and more with live synced mini-map &amp; compass.</p>
-        <div class="sv-key-row">
-          <input id="sv-world-key" class="search-input" type="password" placeholder="Paste Maps Demo Key (stored only in your browser)" autocomplete="off" />
-          <button id="btn-sv-world-load" class="mini-pill sv-save-btn" type="button">Start walking</button>
-        </div>
-        <p class="modal-foot-note">Need a key? <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Get a Maps Demo Key</a> · Subject to the <a href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Google Maps Platform ToS</a>.</p>
-      </div>
-    </div>
-  </div>
-
   <!-- Rain / snow screen overlay -->
   <canvas id="weather-overlay" aria-hidden="true"></canvas>
 
@@ -115,10 +98,6 @@
         <button class="icon-btn" id="btn-routes" type="button" title="Walks &amp; routes" aria-label="Routes">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H13a3 3 0 003-3V9a3 3 0 00-3-3h-2"/></svg>
           <span class="nav-label">Routes</span>
-        </button>
-        <button class="icon-btn" id="btn-streetview" type="button" title="Open Google Street View here" aria-label="Google Street View">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5.5" r="2.5"/><path d="M8 14a4 4 0 018 0v4H8v-4z"/><path d="M4.5 19.5c2.2 1.2 4.8 1.8 7.5 1.8s5.3-.6 7.5-1.8"/></svg>
-          <span class="nav-label">Street View</span>
         </button>
         <button class="icon-btn" id="btn-about" type="button" title="About Listowel World" aria-label="About">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 016.5 3H12v17H6.5A2.5 2.5 0 004 22V5.5zM20 5.5A2.5 2.5 0 0017.5 3H12v17h5.5a2.5 2.5 0 012.5 2V5.5z"/></svg>
@@ -240,10 +219,6 @@
       <div class="loc-body" id="loc-body">
         <p class="loc-desc" id="loc-desc">The historic crossroads of Listowel, lined with late-19th-century Wallace-brick storefronts, banks, and cafés.</p>
         <div class="loc-jumps" id="loc-jumps"></div>
-        <button id="btn-loc-sv" class="sv-inline-btn" type="button">
-          <span>Open Street View here</span>
-          <span>↗</span>
-        </button>
         <button id="btn-loc-biz" class="sv-inline-btn" type="button">
           <span>Google business info</span>
           <span>ⓘ</span>
@@ -292,10 +267,6 @@
           <button class="mode-btn" data-mode="fly" type="button" role="tab" aria-selected="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 5l-9 7-3 7-2-5-5-2 19-7z"/></svg>
             <span>Fly</span>
-          </button>
-          <button class="mode-btn" data-mode="street" type="button" role="tab" aria-selected="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="5.5" r="2.3"/><path d="M8.5 13.5a3.5 3.5 0 017 0V17h-7v-3.5z"/><path d="M5 19.5c2 1 4.4 1.6 7 1.6s5-.6 7-1.6"/></svg>
-            <span>Street</span>
           </button>
         </div>
 
@@ -390,37 +361,10 @@
     </div>
   </div>
 
-  <!-- Google Street View Modal (Maps Embed API) -->
-  <div id="streetview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sv-modal-title">
-    <div class="modal-card modal-wide">
-      <div class="drawer-head">
-        <div>
-          <span class="drawer-kicker" id="sv-coords">GOOGLE STREET VIEW · 43.7316, -80.9529</span>
-          <h3 id="sv-modal-title">Main St &amp; Wallace Ave</h3>
-        </div>
-        <button class="close-btn" data-close="streetview-modal" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="sv-key-row">
-        <input id="sv-api-key" class="search-input" type="password" placeholder="Paste Google Maps Embed API key (or free Maps Demo Key) to embed Street View live" autocomplete="off" />
-        <button id="btn-sv-save" class="mini-pill sv-save-btn" type="button">Load</button>
-        <a id="sv-external-link" class="mini-pill sv-ext-link" href="https://www.google.com/maps/" target="_blank" rel="noopener">Open in Google Maps ↗</a>
-      </div>
-      <div class="sv-frame-wrap" id="sv-frame-wrap">
-        <div class="sv-placeholder" id="sv-placeholder">
-          <h4>Embed live Google Street View</h4>
-          <p>Paste a Google Maps Platform key (with <strong>Maps Embed API</strong> enabled) above to view interactive 360° Street View right inside Listowel Explorer, or use <strong>Open in Google Maps ↗</strong> immediately with no key.</p>
-          <p class="modal-foot-note">Need a free prototyping key? <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Get a Maps Demo Key</a> (stored only in your browser).</p>
-        </div>
-        <iframe id="sv-iframe" class="sv-iframe hidden" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade" title="Google Street View panorama"></iframe>
-      </div>
-      <p class="modal-foot-note">Street View imagery is provided via the official Google Maps Embed API and is subject to the <a href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Google Maps Platform Terms of Service</a>.</p>
-    </div>
-  </div>
-
   <!-- Season / Weather Popover Menus -->
   <div id="season-menu" class="popover hidden"></div>
   <div id="weather-menu" class="popover hidden"></div>
 
-  <script type="module" src="./app.js?v=20261221s"></script>
+  <script type="module" src="./app.js?v=20261221t"></script>
 </body>
 </html>
