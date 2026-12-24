@@ -1,7 +1,7 @@
 // Persistent block layout across all 4 tabs (Today, Local, Radar, Prices).
 // Lets users reorder blocks, move any block to any of the 4 pages, toggle half/full width, or hide/restore blocks.
 
-export type FarmerTab = 'today' | 'local' | 'radar' | 'prices';
+export type FarmerTab = 'today' | 'local' | 'radar' | 'prices' | 'telemetry';
 
 export type BlockId =
   | 'weather-hero'
@@ -41,27 +41,28 @@ export interface BlockMeta {
 export const BLOCK_CATALOG: BlockMeta[] = [
   // Today
   { id: 'weather-hero', title: 'Weather, 3-Day & Status', defaultTab: 'today', defaultSpan: 'full' },
-  { id: 'spraying', title: 'Spraying Conditions', defaultTab: 'today', defaultSpan: 'half' },
-  { id: 'livestock', title: 'Livestock & Barn', defaultTab: 'today', defaultSpan: 'half' },
-  { id: 'soil-rain', title: 'Soil & Rain', defaultTab: 'today', defaultSpan: 'half' },
-  { id: 'daylight', title: 'Daylight & Burn Cutoff', defaultTab: 'today', defaultSpan: 'half' },
   // Local
   { id: 'outages', title: 'Power Outages', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'buses', title: 'School Buses (HPSTS)', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'skating', title: 'Public Skating Schedule', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'newsletter', title: 'Events, Drop-In & Seniors (Jan/Feb)', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'opportunities', title: 'Town & Farm Opportunities (Live)', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'garbage', title: 'Garbage & Recycling', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'landfill', title: 'Elma Landfill', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'river', title: 'Maitland River Levels', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'municipal', title: 'Roads & Town Notices', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'quick-call', title: 'Quick-Call Numbers', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'news', title: 'North Perth & County News', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'sports', title: 'Listowel Cyclones & Sports', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'community', title: 'Arenas, Events & Local Links', defaultTab: 'local', defaultSpan: 'full' },
+  // Telemetry (all live sensors, gauges, spraying, soil, daylight, AQHI & cameras)
+  { id: 'spraying', title: 'Spraying Conditions', defaultTab: 'telemetry', defaultSpan: 'half' },
+  { id: 'livestock', title: 'Livestock & Barn', defaultTab: 'telemetry', defaultSpan: 'half' },
+  { id: 'soil-rain', title: 'Soil & Rain', defaultTab: 'telemetry', defaultSpan: 'half' },
+  { id: 'daylight', title: 'Daylight & Burn Cutoff', defaultTab: 'telemetry', defaultSpan: 'half' },
+  { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'telemetry', defaultSpan: 'half' },
+  { id: 'river', title: 'Maitland River Levels', defaultTab: 'telemetry', defaultSpan: 'half' },
+  { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'telemetry', defaultSpan: 'full' },
   // Radar
   { id: 'radar-map', title: 'Live Exeter Weather Radar', defaultTab: 'radar', defaultSpan: 'full' },
   // Prices
@@ -81,7 +82,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v1';
+const STORAGE_KEY = 'np_dashboard_layout_v2';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
@@ -89,6 +90,7 @@ export function getDefaultLayout(): DashboardLayout {
     local: [],
     radar: [],
     prices: [],
+    telemetry: [],
   };
   const spans = {} as Record<BlockId, 'full' | 'half'>;
   for (const b of BLOCK_CATALOG) {
@@ -109,8 +111,8 @@ export function loadLayout(): DashboardLayout {
     const validIds = new Set<BlockId>(BLOCK_CATALOG.map((b) => b.id));
     const seen = new Set<BlockId>();
 
-    const tabs: Record<FarmerTab, BlockId[]> = { today: [], local: [], radar: [], prices: [] };
-    for (const t of ['today', 'local', 'radar', 'prices'] as FarmerTab[]) {
+    const tabs: Record<FarmerTab, BlockId[]> = { today: [], local: [], radar: [], prices: [], telemetry: [] };
+    for (const t of ['today', 'local', 'radar', 'prices', 'telemetry'] as FarmerTab[]) {
       const list = Array.isArray(parsed.tabs[t]) ? parsed.tabs[t] : [];
       for (const id of list) {
         if (validIds.has(id) && !seen.has(id)) {

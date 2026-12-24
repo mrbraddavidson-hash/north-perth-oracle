@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import {
+  Activity,
   Sprout,
   CloudSun,
   CloudRain,
@@ -208,6 +209,7 @@ const TABS: { id: FarmerTab; label: string; icon: React.ComponentType<{ classNam
   { id: 'today', label: 'Today', icon: CloudSun },
   { id: 'local', label: 'Local', icon: MapPin },
   { id: 'prices', label: 'Prices', icon: Wheat },
+  { id: 'telemetry', label: 'Telemetry', icon: Activity },
 ];
 
 export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
@@ -1253,6 +1255,38 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               />
             )}
 
+            {tab === 'telemetry' && (
+              <div
+                className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3"
+                style={{
+                  backgroundColor: 'var(--np-surface)',
+                  borderColor: 'var(--np-border)',
+                }}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight">
+                    <Activity className="w-5 h-5" style={{ color: 'var(--np-accent)' }} />
+                    <span>Live North Perth Telemetry</span>
+                  </div>
+                  <p className="text-xs sm:text-sm" style={{ color: 'var(--np-muted)' }}>
+                    Spraying &amp; Delta-T • Livestock Wind Chill • Soil &amp; Rainfall • Daylight • AQHI • Maitland River Gauges • Highway Cameras
+                  </p>
+                </div>
+                {weather && (
+                  <div
+                    className="px-3 py-1.5 rounded-lg border text-xs font-semibold"
+                    style={{
+                      backgroundColor: 'var(--np-surface-2)',
+                      borderColor: 'var(--np-border)',
+                      color: 'var(--np-ink)',
+                    }}
+                  >
+                    {weather.temperatureC.toFixed(1)}°C • {weather.humidityPercent}% RH • {weather.windSpeedKmh} km/h wind
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Today's Free Sponsored Public Skating Highlight Banner */}
             {tab === 'today' && (
               <TodayFreeSkateBanner
@@ -1363,6 +1397,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                             <option value="local">Page: Local</option>
                             <option value="radar">Page: Radar</option>
                             <option value="prices">Page: Prices</option>
+                            <option value="telemetry">Page: Telemetry</option>
                           </select>
 
                           <button
@@ -1429,7 +1464,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       {/* Mobile Bottom Tab Bar (< md) */}
       <nav
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-5' : 'grid-cols-4'} border-t`}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-6' : 'grid-cols-5'} border-t`}
         style={{
           backgroundColor: 'var(--np-surface)',
           borderColor: 'var(--np-border)',
