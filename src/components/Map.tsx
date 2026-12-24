@@ -520,16 +520,16 @@ export const MapView: React.FC<MapProps> = ({
       const badgeHtml = isHQ
         ? `
           <div class="town-badge flex items-center gap-1.5 cursor-pointer pointer-events-auto select-none group">
-            <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_6px_#00f2fe] ring-2 ring-cyan-400/30"></span>
-            <span class="font-mono text-[11px] font-bold tracking-widest uppercase text-cyan-200 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-cyan-300 transition-colors">
+            <span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_6px_#ef4444] ring-2 ring-red-500/40"></span>
+            <span class="font-mono text-[11px] font-bold tracking-widest uppercase text-red-500 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-red-400 transition-colors">
               ${town.name}
             </span>
           </div>
         `
         : `
-          <div class="town-badge flex items-center gap-1.5 cursor-pointer pointer-events-auto select-none group opacity-85 hover:opacity-100 transition-opacity">
-            <span class="w-1.5 h-1.5 rounded-full bg-slate-400/80 group-hover:bg-cyan-400 transition-colors"></span>
-            <span class="font-mono text-[10px] font-medium tracking-wider text-slate-200 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-white transition-colors">
+          <div class="town-badge flex items-center gap-1.5 cursor-pointer pointer-events-auto select-none group opacity-95 hover:opacity-100 transition-opacity">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 group-hover:bg-red-400 transition-colors"></span>
+            <span class="font-mono text-[10px] font-semibold tracking-wider text-red-500 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-red-400 transition-colors">
               ${town.name}
             </span>
           </div>
