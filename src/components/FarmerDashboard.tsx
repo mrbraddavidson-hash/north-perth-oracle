@@ -1287,6 +1287,77 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               </div>
             )}
 
+            {/* Today's Morning Briefing Strip (Quick 4-tile glance) */}
+            {tab === 'today' && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <button
+                  onClick={() => setTab('telemetry')}
+                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+                    Weather &amp; Wind
+                  </div>
+                  <div className="text-base font-extrabold mt-0.5 truncate">
+                    {weather ? `${weather.temperatureC.toFixed(1)}°C • ${weather.windSpeedKmh} km/h` : 'Loading…'}
+                  </div>
+                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
+                    View full telemetry →
+                  </div>
+                </button>
+                <button
+                  onClick={onOpenRoadsModal}
+                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+                    Alerts &amp; Roads
+                  </div>
+                  <div className="text-base font-extrabold mt-0.5 truncate">
+                    {(ecccAlerts?.length ?? 0) > 0
+                      ? `${ecccAlerts!.length} Active Alert${ecccAlerts!.length === 1 ? '' : 's'}`
+                      : 'Clear'}
+                  </div>
+                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
+                    Check road status →
+                  </div>
+                </button>
+                <button
+                  onClick={() => setTab('prices')}
+                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+                    Markets Snapshot
+                  </div>
+                  <div className="text-base font-extrabold mt-0.5 truncate">
+                    {usdCadRate ? `CAD $${(1 / usdCadRate).toFixed(2)} USD` : 'Live Feeds'}
+                  </div>
+                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
+                    Fuel &amp; grain prices →
+                  </div>
+                </button>
+                <button
+                  onClick={() => {
+                    setEditMode(false);
+                    setExtraView('news');
+                  }}
+                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+                    News &amp; Scores
+                  </div>
+                  <div className="text-base font-extrabold mt-0.5 truncate">
+                    {liveScoreGames.length > 0 ? `${liveScoreGames.length} Games Live/Today` : 'Latest Headlines'}
+                  </div>
+                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
+                    Open news portal →
+                  </div>
+                </button>
+              </div>
+            )}
+
             {/* Today's Free Sponsored Public Skating Highlight Banner */}
             {tab === 'today' && (
               <TodayFreeSkateBanner

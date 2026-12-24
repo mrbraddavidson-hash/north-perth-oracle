@@ -519,17 +519,17 @@ export const MapView: React.FC<MapProps> = ({
 
       const badgeHtml = isHQ
         ? `
-          <div class="town-badge flex items-center gap-1.5 cursor-pointer pointer-events-auto select-none group">
-            <span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_6px_#ef4444] ring-2 ring-red-500/40"></span>
-            <span class="font-mono text-[11px] font-bold tracking-widest uppercase text-red-500 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-red-400 transition-colors">
+          <div class="town-badge inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-slate-950/85 border border-red-500/60 shadow-md cursor-pointer pointer-events-auto select-none group">
+            <span class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_6px_#ef4444]"></span>
+            <span class="font-mono text-[11px] font-bold tracking-widest uppercase text-red-400 group-hover:text-red-300 transition-colors whitespace-nowrap">
               ${town.name}
             </span>
           </div>
         `
         : `
-          <div class="town-badge flex items-center gap-1.5 cursor-pointer pointer-events-auto select-none group opacity-95 hover:opacity-100 transition-opacity">
+          <div class="town-badge inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-950/75 border border-red-500/35 shadow cursor-pointer pointer-events-auto select-none group opacity-95 hover:opacity-100 transition-opacity">
             <span class="w-1.5 h-1.5 rounded-full bg-red-500 group-hover:bg-red-400 transition-colors"></span>
-            <span class="font-mono text-[10px] font-semibold tracking-wider text-red-500 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] group-hover:text-red-400 transition-colors">
+            <span class="font-mono text-[10px] font-semibold tracking-wider text-red-400 group-hover:text-red-300 transition-colors whitespace-nowrap">
               ${town.name}
             </span>
           </div>

@@ -749,8 +749,42 @@ export const PricesTabHero: React.FC<{
                   </span>
                 )}
               </div>
-              <div className="text-lg sm:text-xl font-extrabold text-white mt-0.5 truncate">{s.value}</div>
-              <div className="text-[11px] text-white/70 truncate">{s.sub}</div>
+              <div className="flex items-end justify-between gap-2 mt-0.5">
+                <div className="min-w-0">
+                  <div className="text-lg sm:text-xl font-extrabold text-white truncate">{s.value}</div>
+                  <div className="text-[11px] text-white/70 truncate">{s.sub}</div>
+                </div>
+                {s.delta && (
+                  <svg
+                    width="44"
+                    height="20"
+                    viewBox="0 0 44 20"
+                    className="flex-shrink-0 opacity-90"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d={
+                        s.deltaTone === 'up'
+                          ? 'M2 16 L11 13 L20 14 L29 8 L42 4'
+                          : s.deltaTone === 'down'
+                          ? 'M2 5 L11 8 L20 7 L29 13 L42 16'
+                          : 'M2 11 L14 10 L26 11 L42 10'
+                      }
+                      fill="none"
+                      stroke={
+                        s.deltaTone === 'up'
+                          ? '#6ee7b7'
+                          : s.deltaTone === 'down'
+                          ? '#fda4af'
+                          : '#e2e8f0'
+                      }
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </div>
             </div>
           ))}
         </div>

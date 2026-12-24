@@ -112,7 +112,19 @@ export function App() {
   const [isAgriModalOpen, setIsAgriModalOpen] = useState<boolean>(false);
   const [isRoadsModalOpen, setIsRoadsModalOpen] = useState<boolean>(false);
   const closeRoadsModal = useCallback(() => setIsRoadsModalOpen(false), []);
-  const [mapMode, setMapMode] = useState<'2d' | '3d' | 'town'>(SHARED_VIEW?.view === '3d' ? '3d' : '2d');
+  const [mapMode, setMapMode] = useState<'2d' | '3d' | 'town'>(() => {
+    if (SHARED_VIEW?.view === '3d') return '3d';
+    try {
+      const saved = localStorage.getItem('np_maps_submode_v1');
+      if (saved === '2d' || saved === '3d' || saved === 'town') return saved;
+    } catch {}
+    return '2d';
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('np_maps_submode_v1', mapMode);
+    } catch {}
+  }, [mapMode]);
   const townIframeRef = React.useRef<HTMLIFrameElement | null>(null);
 
   // Desktop sidebars visibility state (Right panel defaults to true for Agricultural operations!)
