@@ -205,11 +205,21 @@ const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
 );
 
-const TABS: { id: FarmerTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'today', label: 'Today', icon: CloudSun },
-  { id: 'local', label: 'Local', icon: MapPin },
-  { id: 'prices', label: 'Prices', icon: Wheat },
-  { id: 'telemetry', label: 'Telemetry', icon: Activity },
+const NAV_ORDER: {
+  key: string;
+  label: string;
+  mobileLabel?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  kind: 'tab' | 'news' | 'maps';
+  tabId?: FarmerTab;
+  dividerBefore?: boolean;
+}[] = [
+  { key: 'today', label: 'Today', icon: CloudSun, kind: 'tab', tabId: 'today' },
+  { key: 'news', label: 'News', icon: Newspaper, kind: 'news' },
+  { key: 'maps', label: 'Maps', icon: Globe, kind: 'maps' },
+  { key: 'prices', label: 'Prices', icon: Wheat, kind: 'tab', tabId: 'prices', dividerBefore: true },
+  { key: 'local', label: 'Local', icon: MapPin, kind: 'tab', tabId: 'local' },
+  { key: 'telemetry', label: 'Telemetry', mobileLabel: 'Sensors', icon: Activity, kind: 'tab', tabId: 'telemetry' },
 ];
 
 export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
@@ -957,64 +967,54 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </div>
         </div>
 
-        {/* Desktop Segmented Navigation */}
+        {/* Desktop Segmented Navigation (Unified order: Daily | Reference & Data) */}
         <nav
           className="hidden md:flex items-center gap-1 p-1 rounded-xl border"
           style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
         >
-          {TABS.map(({ id, label, icon: Icon }) => {
-            const active = extraView === 'none' && tab === id;
+          {NAV_ORDER.filter((it) => it.kind !== 'maps' || Boolean(mapsSlot)).map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.kind === 'news'
+                ? showNews
+                : item.kind === 'maps'
+                  ? showMaps
+                  : extraView === 'none' && tab === item.tabId;
             return (
-              <button
-                key={id}
-                onClick={() => {
-                  setExtraView('none');
-                  setTab(id);
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
-                style={
-                  active
-                    ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
-                    : { color: 'var(--np-muted)' }
-                }
-              >
-                <Icon className="w-4 h-4" />
-                <span>{label}</span>
-              </button>
+              <React.Fragment key={item.key}>
+                {item.dividerBefore && (
+                  <span
+                    className="h-5 w-px mx-0.5 flex-shrink-0"
+                    style={{ backgroundColor: 'var(--np-border)' }}
+                    aria-hidden="true"
+                  />
+                )}
+                <button
+                  onClick={() => {
+                    if (item.kind === 'news') {
+                      setEditMode(false);
+                      setExtraView('news');
+                    } else if (item.kind === 'maps') {
+                      setEditMode(false);
+                      setExtraView('maps');
+                    } else if (item.tabId) {
+                      setExtraView('none');
+                      setTab(item.tabId);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap"
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
+                      : { color: 'var(--np-muted)' }
+                  }
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </button>
+              </React.Fragment>
             );
           })}
-          <button
-            onClick={() => {
-              setEditMode(false);
-              setExtraView('news');
-            }}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
-            style={
-              showNews
-                ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
-                : { color: 'var(--np-muted)' }
-            }
-          >
-            <Newspaper className="w-4 h-4" />
-            <span>News</span>
-          </button>
-          {mapsSlot && (
-            <button
-              onClick={() => {
-                setEditMode(false);
-                setExtraView('maps');
-              }}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all"
-              style={
-                showMaps
-                  ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
-                  : { color: 'var(--np-muted)' }
-              }
-            >
-              <Globe className="w-4 h-4" />
-              <span>Maps</span>
-            </button>
-          )}
         </nav>
 
         {/* Right Utility Actions */}
@@ -1394,9 +1394,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                             aria-label={`Move ${meta.title} to page`}
                           >
                             <option value="today">Page: Today</option>
-                            <option value="local">Page: Local</option>
-                            <option value="radar">Page: Radar</option>
                             <option value="prices">Page: Prices</option>
+                            <option value="local">Page: Local</option>
                             <option value="telemetry">Page: Telemetry</option>
                           </select>
 
@@ -1437,7 +1436,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             {editMode && layout.hidden.length > 0 && (
               <section className="np-card p-5 space-y-3">
                 <h3 className="text-sm font-bold">
-                  Hidden Blocks — click to add to &ldquo;{TABS.find((t) => t.id === tab)?.label}&rdquo;
+                  Hidden Blocks — click to add to &ldquo;{NAV_ORDER.find((t) => t.tabId === tab)?.label ?? tab}&rdquo;
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {layout.hidden.map((id) => (
@@ -1471,47 +1470,37 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         }}
       >
-        {TABS.map(({ id, label, icon: Icon }) => {
-          const active = extraView === 'none' && tab === id;
+        {NAV_ORDER.filter((it) => it.kind !== 'maps' || Boolean(mapsSlot)).map((item) => {
+          const Icon = item.icon;
+          const active =
+            item.kind === 'news'
+              ? showNews
+              : item.kind === 'maps'
+                ? showMaps
+                : extraView === 'none' && tab === item.tabId;
           return (
             <button
-              key={id}
+              key={item.key}
               onClick={() => {
-                setExtraView('none');
-                setTab(id);
+                if (item.kind === 'news') {
+                  setEditMode(false);
+                  setExtraView('news');
+                } else if (item.kind === 'maps') {
+                  setEditMode(false);
+                  setExtraView('maps');
+                } else if (item.tabId) {
+                  setExtraView('none');
+                  setTab(item.tabId);
+                }
               }}
-              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold cursor-pointer transition-colors"
+              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
               style={{ color: active ? 'var(--np-accent)' : 'var(--np-muted)' }}
             >
               <Icon className="w-4 h-4" />
-              <span>{label}</span>
+              <span className="truncate max-w-full px-0.5">{item.mobileLabel ?? item.label}</span>
             </button>
           );
         })}
-        <button
-          onClick={() => {
-            setEditMode(false);
-            setExtraView('news');
-          }}
-          className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold cursor-pointer transition-colors"
-          style={{ color: showNews ? 'var(--np-accent)' : 'var(--np-muted)' }}
-        >
-          <Newspaper className="w-4 h-4" />
-          <span>News</span>
-        </button>
-        {mapsSlot && (
-          <button
-            onClick={() => {
-              setEditMode(false);
-              setExtraView('maps');
-            }}
-            className="flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold cursor-pointer transition-colors"
-            style={{ color: showMaps ? 'var(--np-accent)' : 'var(--np-muted)' }}
-          >
-            <Globe className="w-4 h-4" />
-            <span>Maps</span>
-          </button>
-        )}
       </nav>
     </div>
   );
