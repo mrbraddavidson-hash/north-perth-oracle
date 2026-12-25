@@ -27,8 +27,22 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     });
   }
 
-  // Inject the site's 511 key server-side so it never ships in the client bundle
-  if (targetPath.startsWith('/api/') && !url.searchParams.has('key') && context.env.ONTARIO_511_KEY) {
+  // Inject the site's 511 key server-side so it never ships in the client bundle.
+  // When no key is configured, return an empty JSON array (200) instead of forwarding
+  // an unauthenticated request that triggers upstream HTTP 400 console errors;
+  // callers cleanly fall back to the bundled camera catalog while CCTV snapshots stay live.
+  if (targetPath.startsWith('/api/') && !url.searchParams.has('key')) {
+    if (!context.env.ONTARIO_511_KEY) {
+      return new Response('[]', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, max-age=300',
+          'X-Ontario511-Mode': 'fallback-no-key',
+          ...cors,
+        },
+      });
+    }
     url.searchParams.set('key', context.env.ONTARIO_511_KEY);
   }
   const targetUrl = `https://511on.ca${targetPath}${url.search}`;
