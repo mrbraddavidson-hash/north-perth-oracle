@@ -17,6 +17,7 @@ export const TAB_LABELS: Record<FarmerTab, string> = {
 
 export type BlockId =
   | 'weather-hero'
+  | 'ontario-511'
   | 'news-portal'
   | 'prices-markets'
   | 'fuel'
@@ -48,6 +49,7 @@ export interface BlockMeta {
 export const BLOCK_CATALOG: BlockMeta[] = [
   // Today — Morning check: weather, alerts & daily service status
   { id: 'weather-hero', title: 'Weather & 3-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'ontario-511', title: 'Ontario 511 — Local Highways', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'outages', title: 'Power Outages (Hydro One)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'buses', title: 'School Buses (HPSTS)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
