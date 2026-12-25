@@ -57,10 +57,13 @@ import {
   BlockId,
   BLOCK_BY_ID,
   DashboardLayout,
-  DashboardSection,
+  FarmerTab,
+  TAB_LABELS,
+  TAB_ORDER,
   getDefaultLayout,
   hideBlock,
   loadLayout,
+  moveBlockToTab,
   moveBlockWithinTab,
   restoreBlock,
   saveLayout,
@@ -155,16 +158,19 @@ function plainSprayHeadline(status: string): { title: string; tone: 'good' | 'wa
   }
 }
 
-const SECTION_JUMPS: {
-  section: DashboardSection;
+const NAV_ITEMS: {
+  key: FarmerTab | 'maps';
   label: string;
-  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  mobileLabel?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  dividerBefore?: boolean;
 }[] = [
-  { section: 'weather', label: 'Weather', icon: CloudSun },
-  { section: 'news', label: 'News', icon: Newspaper },
-  { section: 'prices', label: 'Prices', icon: Wheat },
-  { section: 'telemetry', label: 'Telemetry', icon: Activity },
-  { section: 'local', label: 'Local', icon: MapPin },
+  { key: 'today', label: 'Today', icon: CloudSun },
+  { key: 'news', label: 'News', icon: Newspaper },
+  { key: 'markets', label: 'Markets', icon: Wheat },
+  { key: 'telemetry', label: 'Telemetry', mobileLabel: 'Sensors', icon: Activity },
+  { key: 'local', label: 'Local', icon: MapPin },
+  { key: 'maps', label: 'Maps', icon: Globe, dividerBefore: true },
 ];
 
 export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
@@ -179,6 +185,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   initialView = 'dashboard',
   onMapsActiveChange,
 }) => {
+  const [activeTab, setActiveTab] = useState<FarmerTab>(initialView === 'news' ? 'news' : 'today');
   const [showMaps, setShowMaps] = useState<boolean>(initialView === 'maps');
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -296,15 +303,16 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
     if (num === null || Number.isFinite(num)) saveBasis(selectedCrop, num);
   };
 
-  const tabBlocks = layout.tabs.today;
+  const tabBlocks = layout.tabs[activeTab];
+  const visibleNavItems = NAV_ITEMS.filter((item) => item.key !== 'maps' || Boolean(mapsSlot));
 
-  const scrollToSection = (sec: DashboardSection) => {
-    const targetId = tabBlocks.find((id) => BLOCK_BY_ID[id]?.section === sec);
-    if (targetId) {
-      document.getElementById(`np-block-${targetId}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      });
+  const handleSelectNav = (key: FarmerTab | 'maps') => {
+    if (key === 'maps') {
+      setEditMode(false);
+      setShowMaps(true);
+    } else {
+      setShowMaps(false);
+      setActiveTab(key);
     }
   };
 
@@ -332,10 +340,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                       </button>
                       {mapsSlot && (
                         <button
-                          onClick={() => {
-                            setEditMode(false);
-                            setShowMaps(true);
-                          }}
+                          onClick={() => handleSelectNav('maps')}
                           className="font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
                         >
                           Live Radar &amp; 3D Maps →
@@ -702,7 +707,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
   return (
     <div className={`np-app ${darkMode ? 'np-dark' : ''} flex flex-col h-[100dvh] w-screen overflow-hidden select-text`}>
-      {/* Clean Top Bar — Only 2 Top-Level Views: Unified Dashboard ("Today") & "Maps" */}
+      {/* Clean Top Bar */}
       <header
         className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-16 border-b flex-shrink-0"
         style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
@@ -724,41 +729,39 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </div>
         </div>
 
-        {/* Desktop 2-Tab Segmented Switcher: Everything (Today) vs Maps */}
-        {mapsSlot && (
-          <nav
-            className="hidden md:flex items-center gap-1 p-1 rounded-xl border"
-            style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
-          >
-            <button
-              onClick={() => setShowMaps(false)}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap"
-              style={
-                !showMaps
-                  ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
-                  : { color: 'var(--np-muted)' }
-              }
-            >
-              <CloudSun className="w-4 h-4" />
-              <span>Overview</span>
-            </button>
-            <button
-              onClick={() => {
-                setEditMode(false);
-                setShowMaps(true);
-              }}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap"
-              style={
-                showMaps
-                  ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
-                  : { color: 'var(--np-muted)' }
-              }
-            >
-              <Globe className="w-4 h-4" />
-              <span>Maps</span>
-            </button>
-          </nav>
-        )}
+        {/* Desktop 6-Tab Segmented Switcher: Today | News | Markets | Telemetry | Local || Maps */}
+        <nav
+          className="hidden md:flex items-center gap-1 p-1 rounded-xl border"
+          style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+        >
+          {visibleNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = item.key === 'maps' ? showMaps : !showMaps && activeTab === item.key;
+            return (
+              <React.Fragment key={item.key}>
+                {item.dividerBefore && (
+                  <span
+                    className="h-5 w-px mx-0.5 flex-shrink-0"
+                    style={{ backgroundColor: 'var(--np-border)' }}
+                    aria-hidden="true"
+                  />
+                )}
+                <button
+                  onClick={() => handleSelectNav(item.key)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap"
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
+                      : { color: 'var(--np-muted)' }
+                  }
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </nav>
 
         {/* Right Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
@@ -773,7 +776,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
                   : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
               }
-              title="Rearrange, resize, or hide dashboard blocks"
+              title="Rearrange, move between tabs, resize, or hide blocks"
             >
               {editMode ? <Check className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
               <span>{editMode ? 'Done' : 'Arrange'}</span>
@@ -803,8 +806,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       </header>
 
-      {/* Unique Live Sports Scores Scroller (the only ticker — zero duplicate weather/price scrollers) */}
-      {!showMaps && <SportsScoresTicker games={liveScoreGames} />}
+      {/* Live Sports Scores Scroller — shown on the News tab only for zero duplication */}
+      {!showMaps && activeTab === 'news' && <SportsScoresTicker games={liveScoreGames} />}
 
       {/* Customize Banner when Arrange Mode is active */}
       {!showMaps && editMode && (
@@ -817,7 +820,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           }}
         >
           <span className="font-medium">
-            Drag blocks to reorder, use arrows, toggle Half / Full width, or hide blocks you don&apos;t need. Saved automatically.
+            Drag blocks to reorder, move any block to another tab, toggle Half / Full width, or hide blocks you don&apos;t need. Saved automatically.
           </span>
           <button
             onClick={() => updateLayout(getDefaultLayout())}
@@ -834,80 +837,52 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       )}
 
-      {/* Main Content: Either Maps OR the Unified Zero-Duplication Overview */}
+      {/* Main Content */}
       {showMaps && mapsSlot ? (
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-14 md:pb-0">
           {mapsSlot}
         </div>
       ) : (
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-5 pb-24 md:pb-12">
-            {/* Non-duplicating Quick Section Jump Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-              <span
-                className="text-[11px] font-bold uppercase tracking-wider mr-1 flex-shrink-0"
-                style={{ color: 'var(--np-muted)' }}
-              >
-                Jump to:
-              </span>
-              {SECTION_JUMPS.map(({ section, label, icon: Icon }) => {
-                const hasVisible = tabBlocks.some((id) => BLOCK_BY_ID[id]?.section === section);
-                if (!hasVisible) return null;
-                return (
-                  <button
-                    key={section}
-                    onClick={() => scrollToSection(section)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-85 flex-shrink-0"
-                    style={{
-                      backgroundColor: 'var(--np-surface)',
-                      borderColor: 'var(--np-border)',
-                      color: 'var(--np-ink)',
-                    }}
-                  >
-                    <Icon className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Active Environment Canada Weather Alert Banner (only shown when active) */}
-            {((ecccAlerts && ecccAlerts.length > 0) ||
-              localAlerts.some((a) => a.severity === 'CRITICAL')) && (
-              <div
-                className="p-4 rounded-2xl border space-y-1"
-                style={{
-                  backgroundColor: 'var(--np-danger-soft)',
-                  borderColor: 'var(--np-danger-border)',
-                  color: 'var(--np-danger-ink)',
-                }}
-              >
-                <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
-                  <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-                  <span>Active Weather Alert — Perth County</span>
-                </div>
-                {ecccAlerts?.map((a, idx) => (
-                  <div key={idx} className="text-sm">
-                    <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
-                      {a.title}
-                    </a>
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-5 pb-24 md:pb-12">
+            {/* Active Environment Canada Weather Alert Banner (pinned on Today when active) */}
+            {activeTab === 'today' &&
+              ((ecccAlerts && ecccAlerts.length > 0) ||
+                localAlerts.some((a) => a.severity === 'CRITICAL')) && (
+                <div
+                  className="p-4 rounded-2xl border space-y-1"
+                  style={{
+                    backgroundColor: 'var(--np-danger-soft)',
+                    borderColor: 'var(--np-danger-border)',
+                    color: 'var(--np-danger-ink)',
+                  }}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
+                    <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+                    <span>Active Weather Alert — Perth County</span>
                   </div>
-                ))}
-              </div>
-            )}
+                  {ecccAlerts?.map((a, idx) => (
+                    <div key={idx} className="text-sm">
+                      <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
+                        {a.title}
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-            {/* Empty dashboard notice */}
+            {/* Empty tab notice */}
             {tabBlocks.length === 0 && (
               <div className="np-card p-8 text-center space-y-2">
-                <p className="text-base font-semibold">All dashboard blocks are hidden.</p>
+                <p className="text-base font-semibold">No blocks on &ldquo;{TAB_LABELS[activeTab]}&rdquo; yet.</p>
                 <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                  Tap <strong>Arrange</strong> to restore hidden blocks or reset the default layout.
+                  Tap <strong>Arrange</strong> to move blocks here from another tab or restore hidden blocks.
                 </p>
               </div>
             )}
 
-            {/* Unified Repositionable 2-Column Block Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch np-animate-in">
+            {/* Dynamic Repositionable 2-Column Block Grid */}
+            <div key={activeTab} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch np-animate-in">
               {tabBlocks.map((blockId, idx) => {
                 const span = layout.spans[blockId] ?? 'full';
                 const meta = BLOCK_BY_ID[blockId];
@@ -931,7 +906,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                     onDrop={(e) => {
                       if (!editMode || !dragId) return;
                       e.preventDefault();
-                      updateLayout(moveBlockWithinTab(layout, 'today', dragId, idx));
+                      updateLayout(moveBlockWithinTab(layout, activeTab, dragId, idx));
                       setDragId(null);
                       setDragOverId(null);
                     }}
@@ -966,7 +941,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
                         <div className="flex flex-wrap items-center gap-1">
                           <button
-                            onClick={() => updateLayout(moveBlockWithinTab(layout, 'today', blockId, idx - 1))}
+                            onClick={() => updateLayout(moveBlockWithinTab(layout, activeTab, blockId, idx - 1))}
                             disabled={idx === 0}
                             className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
                             style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
@@ -977,7 +952,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                           </button>
 
                           <button
-                            onClick={() => updateLayout(moveBlockWithinTab(layout, 'today', blockId, idx + 1))}
+                            onClick={() => updateLayout(moveBlockWithinTab(layout, activeTab, blockId, idx + 1))}
                             disabled={idx === tabBlocks.length - 1}
                             className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
                             style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
@@ -986,6 +961,26 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
+
+                          <select
+                            value={activeTab}
+                            onChange={(e) =>
+                              updateLayout(moveBlockToTab(layout, blockId, activeTab, e.target.value as FarmerTab))
+                            }
+                            className="px-2 py-1 rounded-lg border text-xs font-semibold cursor-pointer"
+                            style={{
+                              backgroundColor: 'var(--np-surface-2)',
+                              borderColor: 'var(--np-border)',
+                              color: 'var(--np-ink)',
+                            }}
+                            aria-label={`Move ${meta.title} to tab`}
+                          >
+                            {TAB_ORDER.map((t) => (
+                              <option key={t} value={t}>
+                                Tab: {TAB_LABELS[t]}
+                              </option>
+                            ))}
+                          </select>
 
                           <button
                             onClick={() => updateLayout(toggleBlockSpan(layout, blockId))}
@@ -998,7 +993,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                           </button>
 
                           <button
-                            onClick={() => updateLayout(hideBlock(layout, 'today', blockId))}
+                            onClick={() => updateLayout(hideBlock(layout, activeTab, blockId))}
                             className="p-1.5 rounded-lg border cursor-pointer"
                             style={{
                               backgroundColor: 'var(--np-danger-soft)',
@@ -1023,12 +1018,14 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             {/* Hidden Blocks Restore Tray (visible in Arrange mode) */}
             {editMode && layout.hidden.length > 0 && (
               <section className="np-card p-5 space-y-3">
-                <h3 className="text-sm font-bold">Hidden Blocks — click to restore</h3>
+                <h3 className="text-sm font-bold">
+                  Hidden Blocks — click to add to &ldquo;{TAB_LABELS[activeTab]}&rdquo;
+                </h3>
                 <div className="flex flex-wrap gap-2">
                   {layout.hidden.map((id) => (
                     <button
                       key={id}
-                      onClick={() => updateLayout(restoreBlock(layout, id, 'today'))}
+                      onClick={() => updateLayout(restoreBlock(layout, id, activeTab))}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer"
                       style={{
                         backgroundColor: 'var(--np-surface-2)',
@@ -1047,37 +1044,31 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </main>
       )}
 
-      {/* Mobile Bottom 2-Tab Bar (< md): Overview vs Maps */}
-      {mapsSlot && (
-        <nav
-          className="md:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-2 border-t"
-          style={{
-            backgroundColor: 'var(--np-surface)',
-            borderColor: 'var(--np-border)',
-            paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          }}
-        >
-          <button
-            onClick={() => setShowMaps(false)}
-            className="flex items-center justify-center gap-2 py-3 text-xs font-bold cursor-pointer transition-colors"
-            style={{ color: !showMaps ? 'var(--np-accent)' : 'var(--np-muted)' }}
-          >
-            <CloudSun className="w-4 h-4" />
-            <span>Overview</span>
-          </button>
-          <button
-            onClick={() => {
-              setEditMode(false);
-              setShowMaps(true);
-            }}
-            className="flex items-center justify-center gap-2 py-3 text-xs font-bold cursor-pointer transition-colors"
-            style={{ color: showMaps ? 'var(--np-accent)' : 'var(--np-muted)' }}
-          >
-            <Globe className="w-4 h-4" />
-            <span>Maps</span>
-          </button>
-        </nav>
-      )}
+      {/* Mobile Bottom Tab Bar (< md) */}
+      <nav
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-6' : 'grid-cols-5'} border-t`}
+        style={{
+          backgroundColor: 'var(--np-surface)',
+          borderColor: 'var(--np-border)',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        }}
+      >
+        {visibleNavItems.map((item) => {
+          const Icon = item.icon;
+          const active = item.key === 'maps' ? showMaps : !showMaps && activeTab === item.key;
+          return (
+            <button
+              key={item.key}
+              onClick={() => handleSelectNav(item.key)}
+              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
+              style={{ color: active ? 'var(--np-accent)' : 'var(--np-muted)' }}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="truncate max-w-full px-0.5">{item.mobileLabel ?? item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 };
