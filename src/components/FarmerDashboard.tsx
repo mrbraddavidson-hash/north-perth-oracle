@@ -201,6 +201,8 @@ function plainSprayHeadline(status: string): { title: string; tone: 'good' | 'wa
   }
 }
 
+import { DeepTelemetryPanel } from './DeepTelemetryPanel';
+
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
 );
@@ -1256,35 +1258,11 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             )}
 
             {tab === 'telemetry' && (
-              <div
-                className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3"
-                style={{
-                  backgroundColor: 'var(--np-surface)',
-                  borderColor: 'var(--np-border)',
-                }}
-              >
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight">
-                    <Activity className="w-5 h-5" style={{ color: 'var(--np-accent)' }} />
-                    <span>Live North Perth Telemetry</span>
-                  </div>
-                  <p className="text-xs sm:text-sm" style={{ color: 'var(--np-muted)' }}>
-                    Spraying &amp; Delta-T • Livestock Wind Chill • Soil &amp; Rainfall • Daylight • AQHI • Maitland River Gauges • Highway Cameras
-                  </p>
-                </div>
-                {weather && (
-                  <div
-                    className="px-3 py-1.5 rounded-lg border text-xs font-semibold"
-                    style={{
-                      backgroundColor: 'var(--np-surface-2)',
-                      borderColor: 'var(--np-border)',
-                      color: 'var(--np-ink)',
-                    }}
-                  >
-                    {weather.temperatureC.toFixed(1)}°C • {weather.humidityPercent}% RH • {weather.windSpeedKmh} km/h wind
-                  </div>
-                )}
-              </div>
+              <DeepTelemetryPanel
+                weather={weather}
+                soil={soil}
+                riverGauges={riverGauges}
+              />
             )}
 
             {/* Today's Morning Briefing Strip (Quick 4-tile glance) */}
