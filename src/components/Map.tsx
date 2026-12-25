@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   FlightData,
@@ -239,7 +239,7 @@ export const MapView: React.FC<MapProps> = ({
       opacity: radarOpacity,
       zIndex: 20,
       maxZoom: 19,
-      attribution: '© Environment Canada GeoMet Radar',
+      attribution: 'Â© Environment Canada GeoMet Radar',
     });
     ecccRadarLayerRef.current = ecccRadar;
 
@@ -377,7 +377,7 @@ export const MapView: React.FC<MapProps> = ({
           maxNativeZoom: 7, // RainViewer free tier caps native zoom at 7; Leaflet smoothly upscales
           opacity: 0,
           zIndex: 20,
-          attribution: '© RainViewer',
+          attribution: 'Â© RainViewer',
         });
         radarTileLayersRef.current[key] = layer;
       }
@@ -555,7 +555,7 @@ export const MapView: React.FC<MapProps> = ({
             <span class="text-[10px] text-slate-400 font-bold">${town.population ?? ''}</span>
           </div>
           <div class="text-[11px] text-slate-300 pt-1">Sector: <span class="text-white">${town.sector}</span></div>
-          <div class="text-[10px] text-cyan-400 pt-1">Coordinates: ${town.coords[0].toFixed(4)}°N, ${Math.abs(town.coords[1]).toFixed(4)}°W</div>
+          <div class="text-[10px] text-cyan-400 pt-1">Coordinates: ${town.coords[0].toFixed(4)}Â°N, ${Math.abs(town.coords[1]).toFixed(4)}Â°W</div>
         </div>
       `);
     });
@@ -621,7 +621,7 @@ export const MapView: React.FC<MapProps> = ({
           <div class="text-[10px] text-amber-300 font-bold">${hub.category.replace('_', ' ')} // ${hub.town}</div>
           <p class="text-[11px] text-slate-300 leading-relaxed">${hub.description}</p>
           <div class="pt-1 border-t border-slate-800 text-[10px] text-slate-400">
-            ${hub.address}${hub.approximatePin ? ' · pin approximate' : ''}
+            ${hub.address}${hub.approximatePin ? ' Â· pin approximate' : ''}
           </div>
         </div>
       `);
@@ -708,13 +708,13 @@ export const MapView: React.FC<MapProps> = ({
           <div class="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-slate-300">
             <div>ALT: <span class="text-white font-bold">${flight.altitudeFeet?.toLocaleString() ?? 'Ground'} ft</span></div>
             <div>SPD: <span class="text-white font-bold">${flight.velocityKmh ?? 'N/A'} km/h</span></div>
-            <div>HDG: <span class="text-white">${flight.trackHeading ?? 'N/A'}°</span></div>
+            <div>HDG: <span class="text-white">${flight.trackHeading ?? 'N/A'}Â°</span></div>
             <div>SQUAWK: <span class="text-amber-400 font-bold">${flight.squawk ?? '1200'}</span></div>
             <div class="col-span-2 pt-1 border-t border-slate-800 text-cyan-300">
               DIST TO LISTOWEL: <span class="font-bold text-white">${flight.distanceKmToListowel} km</span>
             </div>
             <div class="col-span-2 text-[9px] text-emerald-400 font-bold">
-              • LIVE ADS-B TRANSPONDER
+              â€¢ LIVE ADS-B TRANSPONDER
             </div>
           </div>
         </div>
@@ -778,16 +778,16 @@ export const MapView: React.FC<MapProps> = ({
           <div class="text-[10px] text-slate-300 font-tactical">${vessel.vesselType}</div>
           <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1 text-[10px] text-slate-300">
             <div>SPD: <span class="text-white font-bold">${vessel.speedKnots} kts</span></div>
-            <div>HDG: <span class="text-white font-bold">${vessel.headingDeg}°</span></div>
+            <div>HDG: <span class="text-white font-bold">${vessel.headingDeg}Â°</span></div>
             <div>MMSI: <span class="text-slate-400">${vessel.mmsi}</span></div>
             <div>DEST: <span class="text-slate-400">${vessel.destination || 'LAKE HURON'}</span></div>
           </div>
           <div class="flex items-center justify-between text-[10px] text-cyan-300 pt-1 border-t border-slate-800">
             <span>Range: ${vessel.distanceKmToListowel} km (${Math.round(vessel.distanceKmToListowel * 0.54)} NM)</span>
-            <span>Brg: ${vessel.bearingFromListowelDeg}°</span>
+            <span>Brg: ${vessel.bearingFromListowelDeg}Â°</span>
           </div>
           <div class="text-[9px] text-emerald-400 font-bold pt-0.5">
-            • LIVE OPENWATERS AIS STREAM
+            â€¢ LIVE OPENWATERS AIS STREAM
           </div>
         </div>
       `);
@@ -826,10 +826,10 @@ export const MapView: React.FC<MapProps> = ({
           </div>
           <div class="text-[11px] text-slate-300">Station ID: <span class="text-white font-bold">${gauge.stationId}</span></div>
           <div class="text-[11px] text-slate-300">Water Level: <span class="text-emerald-300 font-bold">${gauge.waterLevelMeters.toFixed(3)} m</span></div>
-          <div class="text-[11px] text-slate-300">Discharge Flow: <span class="text-cyan-300 font-bold">${gauge.dischargeM3s.toFixed(3)} m³/s</span></div>
+          <div class="text-[11px] text-slate-300">Discharge Flow: <span class="text-cyan-300 font-bold">${gauge.dischargeM3s.toFixed(3)} mÂ³/s</span></div>
           <div class="text-[11px] text-slate-300">Trend: <span class="text-emerald-400 font-semibold">${gauge.trend}</span></div>
           <div class="text-[11px] text-slate-300">Reading: <span class="text-white">${formatUpdated(gauge.timestamp)}</span></div>
-          <div class="text-[10px] text-emerald-400 pt-1 font-semibold">• LIVE WATEROFFICE TELEMETRY</div>
+          <div class="text-[10px] text-emerald-400 pt-1 font-semibold">â€¢ LIVE WATEROFFICE TELEMETRY</div>
         </div>
       `);
     });
@@ -875,7 +875,7 @@ export const MapView: React.FC<MapProps> = ({
         </div>
         <div class="text-[11px] text-slate-300">ICAO / Identifier: <span class="text-white font-bold">CPN5 (Heliport)</span></div>
         <div class="text-[11px] text-slate-300">Primary Operator: <span class="text-rose-300 font-semibold">Ornge Air Ambulance (Rotary 793)</span></div>
-        <div class="text-[11px] text-slate-300">Coordinates: <span class="text-white">43.7372°N, 80.9568°W</span></div>
+        <div class="text-[11px] text-slate-300">Coordinates: <span class="text-white">43.7372Â°N, 80.9568Â°W</span></div>
         <div class="text-[10px] text-slate-400 pt-1">Critical Care Trauma Rendezvous & Landing Zone</div>
       </div>
     `);
@@ -1122,7 +1122,7 @@ export const MapView: React.FC<MapProps> = ({
             <div>REG: <span class="text-white font-bold">${ac.registration || ac.hex}</span></div>
             <div>ALT: <span class="text-white font-bold">${ac.altitudeFeet ? ac.altitudeFeet.toLocaleString() + ' ft' : 'N/A'}</span></div>
             <div>SPEED: <span class="text-white font-bold">${ac.speedKnots ? ac.speedKnots + ' kts' : 'N/A'}</span></div>
-            <div>HEADING: <span class="text-white font-bold">${ac.headingDeg ?? 0}°</span></div>
+            <div>HEADING: <span class="text-white font-bold">${ac.headingDeg ?? 0}Â°</span></div>
             <div>SQUAWK: <span class="text-amber-300 font-bold">${ac.squawk || 'AUTO'}</span></div>
           </div>
           <div class="pt-1.5 border-t border-slate-800 text-cyan-300 text-[10px]">
@@ -1209,250 +1209,6 @@ export const MapView: React.FC<MapProps> = ({
               {cameraTrackLock ? 'TRACK LOCK: ENGAGED' : 'CAMERA TRACK LOCK'}
             </button>
             <span className="text-[9px] text-slate-500 font-mono">NORTH PERTH SENSOR MESH</span>
-          </div>
-        </div>
-      )}
-
-      {/* Live Weather Radar Player HUD (Visible when Radar Layer is Active) */}
-      {layers.radar && radarData && radarData.frames.length > 0 && (
-        <div className={`absolute bottom-36 sm:bottom-16 left-3 right-3 sm:right-auto sm:left-5 z-20 bg-slate-950/95 border border-cyan-500/50 rounded-lg p-2 font-mono shadow-[0_0_25px_rgba(0,242,254,0.15)] backdrop-blur-md transition-all ${
-          isRadarMinimized ? 'max-w-xs' : 'max-w-sm sm:max-w-md p-2.5'
-        }`}>
-          {isRadarMinimized ? (
-            /* Compact / Minimized Single-Row Mode */
-            <div className="flex items-center justify-between gap-2 text-[10px]">
-              <div className="flex items-center gap-1.5 font-bold text-white">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="text-[10px] tracking-wider text-cyan-200">
-                  {radarEngine === 'loop' ? 'RADAR' : 'ECCC'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setIsPlayingRadar(!isPlayingRadar)}
-                  className="flex items-center justify-center w-5 h-5 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition-all shadow-[0_0_8px_#00f2fe] cursor-pointer"
-                  title={isPlayingRadar ? 'Pause Radar Loop' : 'Play Radar Loop'}
-                >
-                  {isPlayingRadar ? (
-                    <Pause className="w-2.5 h-2.5 fill-current" />
-                  ) : (
-                    <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
-                  )}
-                </button>
-                <span className="text-[9px] font-bold text-cyan-300 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-500/30">
-                  {radarFrameIndex >= 0 && radarData.frames[radarFrameIndex]
-                    ? radarData.frames[radarFrameIndex].formattedTime
-                    : 'LIVE'}
-                </span>
-                <button
-                  onClick={() => setIsRadarMinimized(false)}
-                  className="p-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 cursor-pointer ml-0.5"
-                  title="Expand Radar Loop Controls & Storm View"
-                >
-                  <Maximize2 className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* Full Expanded Mode */
-            <>
-              {/* Header */}
-              <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-800">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <CloudRain className="w-3.5 h-3.5 text-cyan-400" />
-                  <span className="text-[11px] font-tactical font-bold text-white tracking-wider">
-                    {radarEngine === 'loop' ? 'EXETER COMPOSITE LOOP' : 'ECCC 1KM NATIVE RADAR'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="flex items-center bg-black/60 rounded border border-slate-800 p-0.5">
-                    <button
-                      onClick={() => setRadarEngine('loop')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer transition-colors ${
-                        radarEngine === 'loop'
-                          ? 'bg-cyan-500 text-black'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      LOOP
-                    </button>
-                    <button
-                      onClick={() => setRadarEngine('eccc')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold cursor-pointer transition-colors ${
-                        radarEngine === 'eccc'
-                          ? 'bg-cyan-500 text-black'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      ECCC 1KM
-                    </button>
-                  </div>
-
-                  {radarEngine === 'loop' && (
-                    <span
-                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                        isPlayingRadar
-                          ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-amber-950/60 text-amber-300 border border-amber-500/40'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isPlayingRadar ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-                        }`}
-                      />
-                      {isPlayingRadar ? 'LOOPING' : 'PAUSED'}
-                    </span>
-                  )}
-
-                  <span className="text-[10px] font-bold text-cyan-400 bg-cyan-950/40 px-1.5 py-0.5 rounded border border-cyan-500/30">
-                    {radarEngine === 'loop'
-                      ? radarFrameIndex >= 0 && radarData.frames[radarFrameIndex]
-                        ? `${radarData.frames[radarFrameIndex].formattedTime} (${radarFrameIndex + 1}/${radarData.frames.length})`
-                        : 'LIVE'
-                      : 'NATIVE ECCC'}
-                  </span>
-
-                  <button
-                    onClick={() => setIsRadarMinimized(true)}
-                    className="p-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 cursor-pointer ml-0.5"
-                    title="Minimize Radar HUD to compact bar"
-                  >
-                    <Minimize2 className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-
-              {/* North Perth Radar Atmospheric Status */}
-              <div className="flex items-center justify-between text-[9px] bg-slate-900/80 rounded px-2 py-1 mb-2 border border-slate-800">
-                <span className="flex items-center gap-1.5 text-slate-300 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-                  NORTH PERTH: <span className="text-white font-bold">CLEAR (0.0 mm/h)</span>
-                </span>
-                <span className="text-slate-500 font-mono">13 FRAMES BUFFERED</span>
-              </div>
-
-              {/* Controls Bar */}
-              <div className="flex items-center gap-2 mb-2">
-                {/* Play / Pause Button */}
-                <button
-                  onClick={() => setIsPlayingRadar(!isPlayingRadar)}
-                  className="flex items-center justify-center w-7 h-7 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold transition-all shadow-[0_0_10px_#00f2fe] cursor-pointer flex-shrink-0"
-                  title={isPlayingRadar ? 'Pause' : 'Play Loop'}
-                >
-                  {isPlayingRadar ? (
-                    <Pause className="w-3.5 h-3.5 fill-current" />
-                  ) : (
-                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                  )}
-                </button>
-
-                {/* Step Back */}
-                <button
-                  onClick={() => {
-                    setIsPlayingRadar(false);
-                    setRadarFrameIndex((prev) => (prev > 0 ? prev - 1 : radarData.frames.length - 1));
-                  }}
-                  className="p-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 cursor-pointer"
-                  title="Previous Frame"
-                >
-                  <SkipBack className="w-3.5 h-3.5" />
-                </button>
-
-                {/* Frame Scrubber */}
-                <input
-                  type="range"
-                  min={0}
-                  max={radarData.frames.length - 1}
-                  value={radarFrameIndex >= 0 ? radarFrameIndex : radarData.frames.length - 1}
-                  onChange={(e) => {
-                    setIsPlayingRadar(false);
-                    setRadarFrameIndex(parseInt(e.target.value));
-                  }}
-                  className="flex-1 accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg appearance-none"
-                />
-
-                {/* Step Forward */}
-                <button
-                  onClick={() => {
-                    setIsPlayingRadar(false);
-                    setRadarFrameIndex((prev) => (prev + 1) % radarData.frames.length);
-                  }}
-                  className="p-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 cursor-pointer"
-                  title="Next Frame"
-                >
-                  <SkipForward className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* Color Scheme & Status Footer */}
-              <div className="flex items-center justify-between text-[9px] text-slate-400 pt-1 border-t border-slate-800/60">
-                <div className="flex items-center gap-1.5">
-                  <span>PALETTE:</span>
-                  <button
-                    onClick={() => setRadarColorScheme(2)}
-                    className={`px-1.5 py-0.5 rounded cursor-pointer ${
-                      radarColorScheme === 2
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'text-slate-500 hover:text-slate-300'
-                    }`}
-                  >
-                    BLUE
-                  </button>
-                  <button
-                    onClick={() => setRadarColorScheme(8)}
-                    className={`px-1.5 py-0.5 rounded cursor-pointer ${
-                      radarColorScheme === 8
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'text-slate-500 hover:text-slate-300'
-                    }`}
-                  >
-                    NEXRAD
-                  </button>
-                  <button
-                    onClick={() => setRadarColorScheme(4)}
-                    className={`px-1.5 py-0.5 rounded cursor-pointer ${
-                      radarColorScheme === 4
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'text-slate-500 hover:text-slate-300'
-                    }`}
-                  >
-                    RAINBOW
-                  </button>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => mapInstanceRef.current?.flyTo([46.0, -81.5], 6.5, { duration: 1.2 })}
-                    className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 cursor-pointer text-[9px] font-bold"
-                    title="Pan to view active regional precipitation storm echoes over Ontario / Great Lakes"
-                  >
-                    REGIONAL STORM
-                  </button>
-                  <button
-                    onClick={() => mapInstanceRef.current?.flyTo(NORTH_PERTH_COORDS, 11, { duration: 1.2 })}
-                    className="px-1.5 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 cursor-pointer text-[9px] font-bold"
-                    title="Focus on North Perth / Listowel HQ"
-                  >
-                    LISTOWEL HQ
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* What's actually on radar near North Perth (latest ECCC scan) */}
-          <div className="mt-1.5 pt-1.5 border-t border-slate-800">
-            <RadarPrecipStatus
-              onShow={(nearest) => {
-                if (!mapInstanceRef.current) return;
-                mapInstanceRef.current.flyToBounds(
-                  L.latLngBounds([NORTH_PERTH_COORDS, [nearest.lat, nearest.lon]]),
-                  { padding: [60, 60], maxZoom: 10, duration: 1.5 }
-                );
-              }}
-            />
           </div>
         </div>
       )}
