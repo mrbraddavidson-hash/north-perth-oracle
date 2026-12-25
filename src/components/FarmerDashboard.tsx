@@ -3,9 +3,7 @@ import {
   Activity,
   Sprout,
   CloudSun,
-  CloudRain,
   Wind,
-  Thermometer,
   Wheat,
   MapPin,
   RefreshCw,
@@ -18,10 +16,6 @@ import {
   Camera,
   Sun,
   Moon,
-  ChevronDown,
-  ChevronUp,
-  TrendingUp,
-  TrendingDown,
   SlidersHorizontal,
   GripVertical,
   ArrowUp,
@@ -63,11 +57,10 @@ import {
   BlockId,
   BLOCK_BY_ID,
   DashboardLayout,
-  FarmerTab,
+  DashboardSection,
   getDefaultLayout,
   hideBlock,
   loadLayout,
-  moveBlockToTab,
   moveBlockWithinTab,
   restoreBlock,
   saveLayout,
@@ -75,46 +68,35 @@ import {
 } from '../services/dashboardLayout';
 import { usePolled } from '../hooks/usePolled';
 import {
-  HomeStatusChips,
-  DaylightCard,
   UnifiedOutagesCard,
   UnifiedSchoolBusCard,
   UnifiedBurnBanCard,
   UnifiedAirQualityCard,
   GarbageReminderCard,
   LandfillCard,
-  UnifiedRiverCard,
-  UnifiedMunicipalCard,
   QuickCallCard,
-  LocalNewsCard,
-  LocalSportsCard,
   PublicSkatingCard,
   CommunityNewsletterCard,
   TownOpportunitiesCard,
   CommunityAndMoreCard,
   OntarioFuelCard,
   BrusselsLivestockCard,
-  UnifiedCropNewsCard,
   StatusPill,
 } from './LocalAppCards';
-import { fetchOntarioRetailFuel } from '../services/local';
 import {
   LiveLocalClock,
   getWeatherHeroGradient,
   SnowParticles,
-  WindCompass,
   DeltaTGauge,
-  LocalLiveTicker,
-  PricesLiveTicker,
   SportsScoresTicker,
   LiveScoreGame,
-  TodayFreeSkateBanner,
-  LocalTabHero,
   PricesTabHero,
-  RadarHeroBar,
 } from './VisualWidgets';
+import { DeepTelemetryPanel } from './DeepTelemetryPanel';
 
-const MapView = lazy(() => import('./Map').then((m) => ({ default: m.MapView })));
+const NewsPortalView = lazy(() =>
+  import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
+);
 
 const THEME_STORAGE_KEY = 'np_theme';
 
@@ -132,36 +114,14 @@ interface FarmerDashboardProps {
   initialView?: 'dashboard' | 'news' | 'maps';
   /** Notify parent when entering/leaving Maps so Town 3D live sync fires immediately. */
   onMapsActiveChange?: (active: boolean) => void;
-  /** Live shared layer state for the 2D Radar view. */
+  /** Unused legacy props kept optional for App.tsx compatibility. */
   radarLayers?: ActiveLayers;
   radarOpacity?: number;
   radarLayersOpen?: boolean;
   onToggleRadarLayers?: () => void;
   radarLayersPanel?: React.ReactNode;
-  /** Optional 3D Globe viewport shown when clicking "3D GLOBE" inside the 2D Radar map. */
   radar3DSlot?: (onBackTo2D: () => void) => React.ReactNode;
 }
-
-const SIMPLE_RADAR_LAYERS: ActiveLayers = {
-  towns: true,
-  agriHubs: true,
-  cams: false,
-  radar: true,
-  squall: false,
-  flights: false,
-  military: false,
-  river: false,
-  weather: true,
-  maritime: false,
-  helipad: false,
-  seismic: false,
-  drought: false,
-  satellites: false,
-  lightning: false,
-  clouds: false,
-  wind: false,
-  fires: false,
-};
 
 const hourLabel = (localIso: string, withDay: boolean) => {
   const [date, time] = localIso.split('T');
@@ -177,12 +137,6 @@ const nextHourIso = (localIso: string) => {
   const hour = Number(time.slice(0, 2)) + 1;
   return `${date}T${String(hour % 24).padStart(2, '0')}:00`;
 };
-
-function describeMoisture(pct: number): { label: string; tone: 'good' | 'warn' | 'sky' } {
-  if (pct < 15) return { label: 'Dry', tone: 'warn' };
-  if (pct <= 30) return { label: 'Good', tone: 'good' };
-  return { label: 'Wet', tone: 'sky' };
-}
 
 function plainSprayHeadline(status: string): { title: string; tone: 'good' | 'warn' | 'danger' } {
   switch (status) {
@@ -201,27 +155,16 @@ function plainSprayHeadline(status: string): { title: string; tone: 'good' | 'wa
   }
 }
 
-import { DeepTelemetryPanel } from './DeepTelemetryPanel';
-
-const NewsPortalView = lazy(() =>
-  import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
-);
-
-const NAV_ORDER: {
-  key: string;
+const SECTION_JUMPS: {
+  section: DashboardSection;
   label: string;
-  mobileLabel?: string;
-  icon: React.ComponentType<{ className?: string }>;
-  kind: 'tab' | 'news' | 'maps';
-  tabId?: FarmerTab;
-  dividerBefore?: boolean;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
 }[] = [
-  { key: 'today', label: 'Today', icon: CloudSun, kind: 'tab', tabId: 'today' },
-  { key: 'news', label: 'News', icon: Newspaper, kind: 'news' },
-  { key: 'maps', label: 'Maps', icon: Globe, kind: 'maps' },
-  { key: 'prices', label: 'Prices', icon: Wheat, kind: 'tab', tabId: 'prices', dividerBefore: true },
-  { key: 'local', label: 'Local', icon: MapPin, kind: 'tab', tabId: 'local' },
-  { key: 'telemetry', label: 'Telemetry', mobileLabel: 'Sensors', icon: Activity, kind: 'tab', tabId: 'telemetry' },
+  { section: 'weather', label: 'Weather', icon: CloudSun },
+  { section: 'news', label: 'News', icon: Newspaper },
+  { section: 'prices', label: 'Prices', icon: Wheat },
+  { section: 'telemetry', label: 'Telemetry', icon: Activity },
+  { section: 'local', label: 'Local', icon: MapPin },
 ];
 
 export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
@@ -235,30 +178,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   mapsSlot,
   initialView = 'dashboard',
   onMapsActiveChange,
-  radarLayers,
-  radarOpacity = 0.7,
-  radarLayersOpen = false,
-  onToggleRadarLayers,
-  radarLayersPanel,
-  radar3DSlot,
 }) => {
-  const effectiveRadarLayers = radarLayers ?? SIMPLE_RADAR_LAYERS;
-  const activeRadarLayersCount = Object.values(effectiveRadarLayers).filter(Boolean).length;
-  const [show3DGlobe, setShow3DGlobe] = useState<boolean>(false);
-  const [tab, setTab] = useState<FarmerTab>('today');
-  const [extraView, setExtraView] = useState<'none' | 'news' | 'maps'>(
-    initialView === 'maps' ? 'maps' : initialView === 'news' ? 'news' : 'none'
-  );
-  const showNews = extraView === 'news';
-  const showMaps = extraView === 'maps';
-  const setShowNews = (v: boolean) => setExtraView(v ? 'news' : 'none');
-  const onOpenAdvancedMap = () => {
-    setEditMode(false);
-    setExtraView('maps');
-  };
-  useEffect(() => {
-    onMapsActiveChange?.(showMaps);
-  }, [showMaps, onMapsActiveChange]);
+  const [showMaps, setShowMaps] = useState<boolean>(initialView === 'maps');
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
@@ -270,7 +191,6 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const [layout, setLayout] = useState<DashboardLayout>(() => loadLayout());
   const [dragId, setDragId] = useState<BlockId | null>(null);
   const [dragOverId, setDragOverId] = useState<BlockId | null>(null);
-  const [showFutures, setShowFutures] = useState(false);
 
   const [soil, setSoil] = useState<SoilTelemetry | null>(null);
   const [commodities, setCommodities] = useState<CommodityFuture[]>([]);
@@ -290,10 +210,13 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const [fieldAcres, setFieldAcres] = useState<number>(100);
   const [fieldYield, setFieldYield] = useState<number>(195);
 
+  useEffect(() => {
+    onMapsActiveChange?.(showMaps);
+  }, [showMaps, onMapsActiveChange]);
+
   const { data: sprayPlan } = usePolled(fetchSprayPlan, 60 * 60 * 1000);
   const { data: rainfall } = usePolled(fetchRainfall, 60 * 60 * 1000);
   const { data: ecccAlerts } = usePolled(fetchEcccAlerts, 15 * 60 * 1000);
-  const { data: retailFuel } = usePolled(fetchOntarioRetailFuel, 6 * 60 * 60 * 1000);
   const { data: liveScoresData } = usePolled<{ games: LiveScoreGame[] }>(
     () =>
       fetch('/api/live-scores')
@@ -373,14 +296,24 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
     if (num === null || Number.isFinite(num)) saveBasis(selectedCrop, num);
   };
 
-  // Render any of the 23 blocks on any of the 4 pages
+  const tabBlocks = layout.tabs.today;
+
+  const scrollToSection = (sec: DashboardSection) => {
+    const targetId = tabBlocks.find((id) => BLOCK_BY_ID[id]?.section === sec);
+    if (targetId) {
+      document.getElementById(`np-block-${targetId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  };
+
   const renderBlock = (id: BlockId): React.ReactNode => {
     switch (id) {
       case 'weather-hero': {
         const heroStyle = getWeatherHeroGradient(weather);
         return (
           <section className="np-card overflow-hidden">
-            {/* Dynamic Atmospheric Weather Banner */}
             <div
               className="relative p-5 sm:p-6 text-white overflow-hidden"
               style={{ background: heroStyle.gradient }}
@@ -388,30 +321,39 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               {heroStyle.showSnow && <SnowParticles />}
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
                 <div className="lg:col-span-6 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-white/75">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-white/75">
                     <span>Listowel Weather Now</span>
-                    <button
-                      onClick={() => setTab('radar')}
-                      className="normal-case tracking-normal font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
-                    >
-                      Live Radar →
-                    </button>
+                    <div className="flex items-center gap-3 normal-case tracking-normal">
+                      <button
+                        onClick={onOpenRoadsModal}
+                        className="font-bold text-white/90 hover:text-white underline cursor-pointer"
+                      >
+                        Road Closures
+                      </button>
+                      {mapsSlot && (
+                        <button
+                          onClick={() => {
+                            setEditMode(false);
+                            setShowMaps(true);
+                          }}
+                          className="font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+                        >
+                          Live Radar &amp; 3D Maps →
+                        </button>
+                      )}
+                    </div>
                   </div>
                   {weather ? (
-                    <div className="flex flex-wrap items-center gap-4">
-                      <div className="flex items-baseline gap-3">
-                        <span className="text-5xl sm:text-6xl font-extrabold tracking-tight drop-shadow-xs">
-                          {Math.round(weather.temperatureC)}°
-                        </span>
-                        <div>
-                          <div className="text-lg font-bold">{weather.conditionLabel}</div>
-                          <div className="text-xs text-white/80">
-                            Feels {Math.round(weather.apparentTempC)}° • Humidity {weather.humidityPercent}%
-                            {weather.windGustsKmh > weather.windSpeedKmh + 5 ? ` • Gusts ${weather.windGustsKmh} km/h` : ''}
-                          </div>
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-5xl sm:text-6xl font-extrabold tracking-tight drop-shadow-xs">
+                        {Math.round(weather.temperatureC)}°
+                      </span>
+                      <div>
+                        <div className="text-lg font-bold">{weather.conditionLabel}</div>
+                        <div className="text-xs text-white/80">
+                          Feels {Math.round(weather.apparentTempC)}°C
                         </div>
                       </div>
-                      <WindCompass deg={weather.windDirectionDeg} speedKmh={weather.windSpeedKmh} />
                     </div>
                   ) : (
                     <p className="text-sm text-white/80 py-3">
@@ -444,26 +386,153 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                 </div>
               </div>
             </div>
-
-            {/* Live Local Town Status Bar */}
-            <div className="p-4 sm:px-6" style={{ backgroundColor: 'var(--np-surface)' }}>
-              <HomeStatusChips
-                onJumpToLocal={() => setTab('local')}
-                onJumpToSkating={() => {
-                  const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
-                    layout.tabs[t].includes('skating')
-                  ) ?? 'local';
-                  setTab(targetTab);
-                  setTimeout(() => {
-                    document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }, 80);
-                }}
-                onOpenRoadsModal={onOpenRoadsModal}
-              />
-            </div>
           </section>
         );
       }
+
+      case 'news-portal':
+        return (
+          <Suspense
+            fallback={
+              <section className="np-card p-6 text-sm" style={{ color: 'var(--np-muted)' }}>
+                Loading North Perth news, sports &amp; notices…
+              </section>
+            }
+          >
+            <NewsPortalView onOpenRoadsModal={onOpenRoadsModal} />
+          </Suspense>
+        );
+
+      case 'prices-markets':
+        return <PricesTabHero usdCadRate={usdCadRate} commodities={commodities} />;
+
+      case 'fuel':
+        return <OntarioFuelCard usdCadRate={usdCadRate} />;
+
+      case 'grain-calc':
+        return (
+          <section className="np-card p-5 space-y-4 h-full">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold">Ontario Cash Grain Calculator (CAD)</h3>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['corn', 'Corn'],
+                  ['soy', 'Soybeans'],
+                  ['wheat', 'Wheat'],
+                ] as [GrainCrop, string][]
+              ).map(([crop, label]) => {
+                const active = selectedCrop === crop;
+                return (
+                  <button
+                    key={crop}
+                    onClick={() => setSelectedCrop(crop)}
+                    className="py-2.5 rounded-xl text-sm font-bold border cursor-pointer transition-colors"
+                    style={
+                      active
+                        ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
+                        : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+                    }
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
+                  Elevator Basis (CAD/bu)
+                </label>
+                <input
+                  type="number"
+                  step="0.05"
+                  placeholder="e.g. 1.25"
+                  value={basisInput[selectedCrop]}
+                  onChange={(e) => handleBasisChange(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
+                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
+                  Acres
+                </label>
+                <input
+                  type="number"
+                  value={fieldAcres}
+                  onChange={(e) => setFieldAcres(Math.max(1, Number(e.target.value)))}
+                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
+                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
+                  Est. Yield (bu/ac)
+                </label>
+                <input
+                  type="number"
+                  value={fieldYield}
+                  onChange={(e) => setFieldYield(Math.max(1, Number(e.target.value)))}
+                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
+                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
+                />
+              </div>
+            </div>
+
+            {cashPricing ? (
+              <div
+                className="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4"
+                style={{
+                  backgroundColor: 'var(--np-accent-soft)',
+                  borderColor: 'var(--np-accent-border)',
+                }}
+              >
+                <div>
+                  <div className="text-xs font-semibold" style={{ color: 'var(--np-accent-ink)' }}>
+                    Estimated Cash Price
+                  </div>
+                  <div className="text-2xl font-extrabold">
+                    ${cashPricing.cashCadPerBu.toFixed(2)}{' '}
+                    <span className="text-sm font-medium" style={{ color: 'var(--np-muted)' }}>CAD / bu</span>
+                  </div>
+                  <div className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                    ${cashPricing.cashCadPerTonne.toFixed(2)} CAD / tonne
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
+                    {fieldAcres} ac × {fieldYield} bu/ac
+                  </div>
+                  <div className="text-2xl font-extrabold" style={{ color: 'var(--np-accent-ink)' }}>
+                    ${Math.round(fieldAcres * fieldYield * cashPricing.cashCadPerBu).toLocaleString()} CAD
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
+                Enter your local basis above (e.g. <strong>1.25</strong>) to calculate CAD cash price from live CBOT futures.
+              </p>
+            )}
+          </section>
+        );
+
+      case 'livestock-report':
+        return <BrusselsLivestockCard />;
+
+      case 'telemetry-console':
+        return (
+          <DeepTelemetryPanel
+            weather={weather}
+            soil={soil}
+            riverGauges={riverGauges}
+            rainfall={rainfall}
+            chuData={chuData}
+          />
+        );
 
       case 'spraying':
         return (
@@ -573,95 +642,18 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </section>
         );
 
-      case 'soil-rain':
-        return (
-          <section className="np-card p-5 space-y-3 h-full">
-            <h3 className="flex items-center gap-2 text-base font-bold">
-              <Thermometer className="w-4 h-4" style={{ color: 'var(--np-amber-ink)' }} />
-              <span>Soil &amp; Rain (Listowel)</span>
-            </h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="np-well p-3 space-y-1">
-                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Soil (Seed Depth 6cm)</div>
-                <div className="text-xl font-extrabold">{soil ? `${soil.soilTemp6cm}°C` : '—'}</div>
-                {soil && (
-                  <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
-                    Surface {soil.soilTemp0cm}°C • 18cm {soil.soilTemp18cm}°C
-                  </div>
-                )}
-              </div>
-              <div className="np-well p-3 space-y-1.5">
-                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Topsoil Moisture</div>
-                <div className="text-xl font-extrabold">
-                  {soil ? describeMoisture(soil.soilMoisture1to3cm).label : '—'}
-                  {soil && (
-                    <span className="text-xs font-medium ml-1" style={{ color: 'var(--np-muted)' }}>
-                      ({soil.soilMoisture1to3cm}%)
-                    </span>
-                  )}
-                </div>
-                {soil && (
-                  <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-border)' }}>
-                    <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{
-                        width: `${Math.min(100, soil.soilMoisture1to3cm * 2)}%`,
-                        background: 'linear-gradient(90deg, #10b981, #0ea5e9)',
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-              <div className="np-well p-3 space-y-1">
-                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Rain (Last 7 Days)</div>
-                <div className="text-xl font-extrabold">{rainfall ? `${rainfall.past7Mm} mm` : '—'}</div>
-                {rainfall && (
-                  <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
-                    Next 7d: ~{rainfall.next7Mm} mm
-                  </div>
-                )}
-              </div>
-              <div className="np-well p-3 space-y-1.5">
-                <div className="text-xs" style={{ color: 'var(--np-muted)' }}>Season CHU</div>
-                <div className="text-xl font-extrabold">
-                  {chuData ? chuData.accumulatedChu.toLocaleString() : '—'}
-                </div>
-                {chuData && (
-                  <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-border)' }}>
-                    <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{
-                        width: `${Math.min(100, chuData.percentMaturity)}%`,
-                        background: 'linear-gradient(90deg, #1d5c3a, #f59e0b)',
-                      }}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        );
-
-      case 'daylight':
-        return <DaylightCard />;
+      case 'air-quality':
+        return <UnifiedAirQualityCard />;
       case 'outages':
         return <UnifiedOutagesCard />;
       case 'buses':
         return <UnifiedSchoolBusCard />;
       case 'fire-ban':
         return <UnifiedBurnBanCard />;
-      case 'air-quality':
-        return <UnifiedAirQualityCard />;
       case 'garbage':
         return <GarbageReminderCard />;
       case 'landfill':
         return <LandfillCard />;
-      case 'river':
-        return <UnifiedRiverCard riverGauges={riverGauges} />;
-      case 'municipal':
-        return <UnifiedMunicipalCard onOpenRoadsModal={onOpenRoadsModal} />;
-      case 'quick-call':
-        return <QuickCallCard />;
       case 'cameras':
         return (
           <section className="np-card p-5 space-y-3">
@@ -695,10 +687,6 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             )}
           </section>
         );
-      case 'news':
-        return <LocalNewsCard />;
-      case 'sports':
-        return <LocalSportsCard />;
       case 'skating':
         return <PublicSkatingCard />;
       case 'newsletter':
@@ -707,247 +695,14 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         return <TownOpportunitiesCard />;
       case 'community':
         return <CommunityAndMoreCard />;
-      case 'radar-map':
-        return (
-          <section className="np-card overflow-hidden flex flex-col">
-            <div
-              className="px-4 py-2.5 border-b flex items-center justify-between text-xs sm:text-sm"
-              style={{ borderColor: 'var(--np-border)', color: 'var(--np-muted)' }}
-            >
-              <span className="font-semibold" style={{ color: 'var(--np-ink)' }}>
-                Live Exeter Weather Radar
-              </span>
-              <div className="flex items-center gap-3">
-                {onToggleRadarLayers && (
-                  <button
-                    onClick={onToggleRadarLayers}
-                    className="font-semibold cursor-pointer hover:underline"
-                    style={{ color: 'var(--np-accent)' }}
-                  >
-                    {radarLayersOpen ? 'Hide Layers' : `Layers (${activeRadarLayersCount})`}
-                  </button>
-                )}
-                <button
-                  onClick={onOpenAdvancedMap}
-                  className="font-semibold cursor-pointer hover:underline"
-                  style={{ color: 'var(--np-accent)' }}
-                >
-                  3D Globe →
-                </button>
-              </div>
-            </div>
-            <div className="relative flex h-[420px] sm:h-[500px] w-full overflow-hidden">
-              {radarLayersOpen && radarLayersPanel && (
-                <div className="hidden lg:flex flex-shrink-0 h-full overflow-y-auto">
-                  {radarLayersPanel}
-                </div>
-              )}
-              <div className="relative flex-1 h-full">
-              <Suspense
-                fallback={
-                  <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
-                    Loading live radar…
-                  </div>
-                }
-              >
-                {show3DGlobe && radar3DSlot ? (
-                  <div className="relative w-full h-full">
-                    {radar3DSlot(() => setShow3DGlobe(false))}
-                    <button
-                      onClick={() => setShow3DGlobe(false)}
-                      className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-lg border text-xs font-bold shadow-lg cursor-pointer transition-opacity hover:opacity-90"
-                      style={{
-                        backgroundColor: 'var(--np-surface)',
-                        borderColor: 'var(--np-border)',
-                        color: 'var(--np-ink)',
-                      }}
-                    >
-                      ← 2D Radar
-                    </button>
-                  </div>
-                ) : (
-                  <MapView
-                    layers={effectiveRadarLayers}
-                    flights={[]}
-                    riverGauges={riverGauges}
-                    selectedFlight={null}
-                    onSelectFlight={() => {}}
-                    radarOpacity={radarOpacity}
-                    cameras={cameras}
-                    onSwitchTo3D={radar3DSlot ? () => setShow3DGlobe(true) : onOpenAdvancedMap}
-                  />
-                )}
-              </Suspense>
-              </div>
-            </div>
-          </section>
-        );
-      case 'fuel':
-        return <OntarioFuelCard usdCadRate={usdCadRate} />;
-      case 'livestock-report':
-        return <BrusselsLivestockCard />;
-      case 'grain-calc':
-        return (
-          <section className="np-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold">Ontario Cash Grain Calculator (CAD)</h3>
-              {usdCadRate !== null && (
-                <StatusPill tone="good">1 USD = ${usdCadRate.toFixed(4)} CAD</StatusPill>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['corn', 'Corn'],
-                  ['soy', 'Soybeans'],
-                  ['wheat', 'Wheat'],
-                ] as [GrainCrop, string][]
-              ).map(([crop, label]) => {
-                const active = selectedCrop === crop;
-                return (
-                  <button
-                    key={crop}
-                    onClick={() => setSelectedCrop(crop)}
-                    className="py-2.5 rounded-xl text-sm font-bold border cursor-pointer transition-colors"
-                    style={
-                      active
-                        ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
-                        : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
-                    }
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
-                  Elevator Basis (CAD/bu)
-                </label>
-                <input
-                  type="number"
-                  step="0.05"
-                  placeholder="e.g. 1.25"
-                  value={basisInput[selectedCrop]}
-                  onChange={(e) => handleBasisChange(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
-                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
-                  Acres
-                </label>
-                <input
-                  type="number"
-                  value={fieldAcres}
-                  onChange={(e) => setFieldAcres(Math.max(1, Number(e.target.value)))}
-                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
-                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: 'var(--np-muted)' }}>
-                  Est. Yield (bu/ac)
-                </label>
-                <input
-                  type="number"
-                  value={fieldYield}
-                  onChange={(e) => setFieldYield(Math.max(1, Number(e.target.value)))}
-                  className="w-full px-3 py-2.5 rounded-xl border text-base focus:outline-none"
-                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }}
-                />
-              </div>
-            </div>
-
-            {cashPricing ? (
-              <div
-                className="p-4 rounded-xl border flex flex-wrap items-center justify-between gap-4"
-                style={{
-                  backgroundColor: 'var(--np-accent-soft)',
-                  borderColor: 'var(--np-accent-border)',
-                }}
-              >
-                <div>
-                  <div className="text-xs font-semibold" style={{ color: 'var(--np-accent-ink)' }}>
-                    Estimated Cash Price
-                  </div>
-                  <div className="text-2xl font-extrabold">
-                    ${cashPricing.cashCadPerBu.toFixed(2)}{' '}
-                    <span className="text-sm font-medium" style={{ color: 'var(--np-muted)' }}>CAD / bu</span>
-                  </div>
-                  <div className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                    ${cashPricing.cashCadPerTonne.toFixed(2)} CAD / tonne
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
-                    {fieldAcres} ac × {fieldYield} bu/ac
-                  </div>
-                  <div className="text-2xl font-extrabold" style={{ color: 'var(--np-accent-ink)' }}>
-                    ${Math.round(fieldAcres * fieldYield * cashPricing.cashCadPerBu).toLocaleString()} CAD
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                Enter your local basis above (e.g. <strong>1.25</strong>) to calculate CAD cash price.
-              </p>
-            )}
-
-            {commodities.length > 0 && (
-              <div className="pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
-                <button
-                  onClick={() => setShowFutures((v) => !v)}
-                  className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-                  style={{ color: 'var(--np-muted)' }}
-                >
-                  <span>Reference CBOT / CME Futures (USD)</span>
-                  {showFutures ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
-                {showFutures && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-3">
-                    {commodities.map((c) => {
-                      const up = c.changePercent >= 0;
-                      return (
-                        <div key={c.symbol} className="np-well p-3 flex items-center justify-between">
-                          <div>
-                            <div className="text-xs font-bold">{c.name}</div>
-                            <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>{c.exchange}</div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-sm font-bold">${c.price.toFixed(2)}</div>
-                            <div
-                              className="inline-flex items-center gap-0.5 text-xs font-semibold"
-                              style={{ color: up ? 'var(--np-accent-ink)' : 'var(--np-danger-ink)' }}
-                            >
-                              {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                              {up ? '+' : ''}{c.changePercent.toFixed(2)}%
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-        );
-      case 'crop-news':
-        return <UnifiedCropNewsCard />;
+      case 'quick-call':
+        return <QuickCallCard />;
     }
   };
 
-  const tabBlocks = layout.tabs[tab];
-  const isFullBleedRadar = !editMode && tabBlocks.length === 1 && tabBlocks[0] === 'radar-map';
-
   return (
     <div className={`np-app ${darkMode ? 'np-dark' : ''} flex flex-col h-[100dvh] w-screen overflow-hidden select-text`}>
-      {/* Clean Top Bar */}
+      {/* Clean Top Bar — Only 2 Top-Level Views: Unified Dashboard ("Today") & "Maps" */}
       <header
         className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 h-16 border-b flex-shrink-0"
         style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
@@ -969,74 +724,60 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </div>
         </div>
 
-        {/* Desktop Segmented Navigation (Unified order: Daily | Reference & Data) */}
-        <nav
-          className="hidden md:flex items-center gap-1 p-1 rounded-xl border"
-          style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
-        >
-          {NAV_ORDER.filter((it) => it.kind !== 'maps' || Boolean(mapsSlot)).map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.kind === 'news'
-                ? showNews
-                : item.kind === 'maps'
-                  ? showMaps
-                  : extraView === 'none' && tab === item.tabId;
-            return (
-              <React.Fragment key={item.key}>
-                {item.dividerBefore && (
-                  <span
-                    className="h-5 w-px mx-0.5 flex-shrink-0"
-                    style={{ backgroundColor: 'var(--np-border)' }}
-                    aria-hidden="true"
-                  />
-                )}
-                <button
-                  onClick={() => {
-                    if (item.kind === 'news') {
-                      setEditMode(false);
-                      setExtraView('news');
-                    } else if (item.kind === 'maps') {
-                      setEditMode(false);
-                      setExtraView('maps');
-                    } else if (item.tabId) {
-                      setExtraView('none');
-                      setTab(item.tabId);
-                    }
-                  }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap"
-                  style={
-                    active
-                      ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
-                      : { color: 'var(--np-muted)' }
-                  }
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
-                </button>
-              </React.Fragment>
-            );
-          })}
-        </nav>
+        {/* Desktop 2-Tab Segmented Switcher: Everything (Today) vs Maps */}
+        {mapsSlot && (
+          <nav
+            className="hidden md:flex items-center gap-1 p-1 rounded-xl border"
+            style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+          >
+            <button
+              onClick={() => setShowMaps(false)}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap"
+              style={
+                !showMaps
+                  ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
+                  : { color: 'var(--np-muted)' }
+              }
+            >
+              <CloudSun className="w-4 h-4" />
+              <span>Overview</span>
+            </button>
+            <button
+              onClick={() => {
+                setEditMode(false);
+                setShowMaps(true);
+              }}
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer transition-all whitespace-nowrap"
+              style={
+                showMaps
+                  ? { backgroundColor: 'var(--np-surface)', color: 'var(--np-accent)', boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }
+                  : { color: 'var(--np-muted)' }
+              }
+            >
+              <Globe className="w-4 h-4" />
+              <span>Maps</span>
+            </button>
+          </nav>
+        )}
 
         {/* Right Utility Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <LiveLocalClock />
 
-          {extraView === 'none' && (
-          <button
-            onClick={() => setEditMode((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
-            style={
-              editMode
-                ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
-                : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
-            }
-            title="Rearrange blocks across all 4 pages"
-          >
-            {editMode ? <Check className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
-            <span>{editMode ? 'Done' : 'Arrange'}</span>
-          </button>
+          {!showMaps && (
+            <button
+              onClick={() => setEditMode((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer transition-opacity hover:opacity-85"
+              style={
+                editMode
+                  ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
+                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-ink)' }
+              }
+              title="Rearrange, resize, or hide dashboard blocks"
+            >
+              {editMode ? <Check className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
+              <span>{editMode ? 'Done' : 'Arrange'}</span>
+            </button>
           )}
 
           <button
@@ -1062,37 +803,11 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       </header>
 
-      {/* Live Scrolling Ticker — Sports scores on News, Prices-only on Prices, Local feed elsewhere */}
-      {!showMaps && (showNews ? (
-        <SportsScoresTicker games={liveScoreGames} />
-      ) : tab === 'prices' ? (
-        <PricesLiveTicker
-          usdCadRate={usdCadRate}
-          retailFuel={retailFuel}
-          commodities={commodities}
-        />
-      ) : (
-        <LocalLiveTicker
-          weather={weather}
-          onJumpToSkating={() => {
-            const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
-              layout.tabs[t].includes('skating')
-            ) ?? 'local';
-            setShowNews(false);
-            setTab(targetTab);
-            setTimeout(() => {
-              document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 80);
-          }}
-          onJumpToPrices={() => {
-            setShowNews(false);
-            setTab('prices');
-          }}
-        />
-      ))}
+      {/* Unique Live Sports Scores Scroller (the only ticker — zero duplicate weather/price scrollers) */}
+      {!showMaps && <SportsScoresTicker games={liveScoreGames} />}
 
       {/* Customize Banner when Arrange Mode is active */}
-      {editMode && (
+      {!showMaps && editMode && (
         <div
           className="px-4 sm:px-6 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm flex-shrink-0"
           style={{
@@ -1102,7 +817,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           }}
         >
           <span className="font-medium">
-            Drag blocks to reorder, use arrows, move any block to another tab, or toggle Half / Full width. Saved automatically.
+            Drag blocks to reorder, use arrows, toggle Half / Full width, or hide blocks you don&apos;t need. Saved automatically.
           </span>
           <button
             onClick={() => updateLayout(getDefaultLayout())}
@@ -1119,243 +834,84 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </div>
       )}
 
-      {/* Main Content */}
+      {/* Main Content: Either Maps OR the Unified Zero-Duplication Overview */}
       {showMaps && mapsSlot ? (
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-16 md:pb-0">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden pb-14 md:pb-0">
           {mapsSlot}
-        </div>
-      ) : showNews ? (
-        <div className="flex-1 min-h-0 overflow-hidden pb-16 md:pb-0">
-          <Suspense
-            fallback={
-              <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
-                Loading North Perth news…
-              </div>
-            }
-          >
-            <NewsPortalView />
-          </Suspense>
-        </div>
-      ) : isFullBleedRadar ? (
-        <div className="flex-1 relative flex flex-col overflow-hidden pb-16 md:pb-0">
-          <RadarHeroBar
-            weather={weather}
-            onOpenAdvancedMap={onOpenAdvancedMap}
-            onToggleLayers={onToggleRadarLayers}
-            layersOpen={radarLayersOpen}
-            activeLayersCount={activeRadarLayersCount}
-          />
-          <div className="flex-1 relative flex overflow-hidden">
-            {radarLayersOpen && radarLayersPanel && (
-              <div className="hidden lg:flex flex-shrink-0 h-full overflow-y-auto z-20">
-                {radarLayersPanel}
-              </div>
-            )}
-            <div className="flex-1 relative h-full">
-              <Suspense
-                fallback={
-                  <div className="flex h-full items-center justify-center text-sm" style={{ color: 'var(--np-muted)' }}>
-                    Loading live radar…
-                  </div>
-                }
-              >
-                {show3DGlobe && radar3DSlot ? (
-                  <div className="relative w-full h-full">
-                    {radar3DSlot(() => setShow3DGlobe(false))}
-                    <button
-                      onClick={() => setShow3DGlobe(false)}
-                      className="absolute top-3 left-3 z-30 px-3 py-1.5 rounded-lg border text-xs font-bold shadow-lg cursor-pointer transition-opacity hover:opacity-90"
-                      style={{
-                        backgroundColor: 'var(--np-surface)',
-                        borderColor: 'var(--np-border)',
-                        color: 'var(--np-ink)',
-                      }}
-                    >
-                      ← 2D Radar
-                    </button>
-                  </div>
-                ) : (
-                  <MapView
-                    layers={effectiveRadarLayers}
-                    flights={[]}
-                    riverGauges={riverGauges}
-                    selectedFlight={null}
-                    onSelectFlight={() => {}}
-                    radarOpacity={radarOpacity}
-                    cameras={cameras}
-                    onSwitchTo3D={radar3DSlot ? () => setShow3DGlobe(true) : onOpenAdvancedMap}
-                  />
-                )}
-              </Suspense>
-            </div>
-            {/* Mobile bottom drawer for 2D Radar Layers */}
-            {radarLayersOpen && radarLayersPanel && onToggleRadarLayers && (
-              <div className="lg:hidden fixed inset-0 z-40 flex flex-col justify-end bg-black/60 backdrop-blur-xs">
-                <div className="absolute inset-0" onClick={onToggleRadarLayers} />
-                <div className="relative z-50 w-full max-h-[75dvh] flex flex-col bg-slate-950 border-t border-cyan-500/40 shadow-2xl rounded-t-xl overflow-hidden">
-                  <div className="flex-1 overflow-y-auto [&>aside]:w-full [&>aside]:border-0">
-                    {radarLayersPanel}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       ) : (
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-5 pb-24 md:pb-12">
-            {/* Active Environment Canada Weather Alert Banner (Always pinned on Today if active) */}
-            {tab === 'today' &&
-              ((ecccAlerts && ecccAlerts.length > 0) ||
-                localAlerts.some((a) => a.severity === 'CRITICAL')) && (
-                <div
-                  className="p-4 rounded-2xl border space-y-1"
-                  style={{
-                    backgroundColor: 'var(--np-danger-soft)',
-                    borderColor: 'var(--np-danger-border)',
-                    color: 'var(--np-danger-ink)',
-                  }}
-                >
-                  <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
-                    <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-                    <span>Active Weather Alert — Perth County</span>
-                  </div>
-                  {ecccAlerts?.map((a, idx) => (
-                    <div key={idx} className="text-sm">
-                      <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
-                        {a.title}
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              )}
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-5 pb-24 md:pb-12">
+            {/* Non-duplicating Quick Section Jump Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <span
+                className="text-[11px] font-bold uppercase tracking-wider mr-1 flex-shrink-0"
+                style={{ color: 'var(--np-muted)' }}
+              >
+                Jump to:
+              </span>
+              {SECTION_JUMPS.map(({ section, label, icon: Icon }) => {
+                const hasVisible = tabBlocks.some((id) => BLOCK_BY_ID[id]?.section === section);
+                if (!hasVisible) return null;
+                return (
+                  <button
+                    key={section}
+                    onClick={() => scrollToSection(section)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-opacity hover:opacity-85 flex-shrink-0"
+                    style={{
+                      backgroundColor: 'var(--np-surface)',
+                      borderColor: 'var(--np-border)',
+                      color: 'var(--np-ink)',
+                    }}
+                  >
+                    <Icon className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-            {/* Empty tab notice */}
+            {/* Active Environment Canada Weather Alert Banner (only shown when active) */}
+            {((ecccAlerts && ecccAlerts.length > 0) ||
+              localAlerts.some((a) => a.severity === 'CRITICAL')) && (
+              <div
+                className="p-4 rounded-2xl border space-y-1"
+                style={{
+                  backgroundColor: 'var(--np-danger-soft)',
+                  borderColor: 'var(--np-danger-border)',
+                  color: 'var(--np-danger-ink)',
+                }}
+              >
+                <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
+                  <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+                  <span>Active Weather Alert — Perth County</span>
+                </div>
+                {ecccAlerts?.map((a, idx) => (
+                  <div key={idx} className="text-sm">
+                    <a href={a.link} target="_blank" rel="noopener noreferrer" className="underline font-semibold">
+                      {a.title}
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Empty dashboard notice */}
             {tabBlocks.length === 0 && (
               <div className="np-card p-8 text-center space-y-2">
-                <p className="text-base font-semibold">No blocks on this page yet.</p>
+                <p className="text-base font-semibold">All dashboard blocks are hidden.</p>
                 <p className="text-sm" style={{ color: 'var(--np-muted)' }}>
-                  Tap <strong>Arrange</strong> to move blocks here from another tab or restore hidden blocks.
+                  Tap <strong>Arrange</strong> to restore hidden blocks or reset the default layout.
                 </p>
               </div>
             )}
 
-            {/* Tab-Specific Rich Hero Banners (Local & Prices) */}
-            {tab === 'local' && (
-              <LocalTabHero
-                onOpenRoadsModal={onOpenRoadsModal}
-                onJumpToSkating={() => {
-                  document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-              />
-            )}
-            {tab === 'prices' && (
-              <PricesTabHero
-                usdCadRate={usdCadRate}
-                retailFuel={retailFuel}
-                commodities={commodities}
-              />
-            )}
-
-            {tab === 'telemetry' && (
-              <DeepTelemetryPanel
-                weather={weather}
-                soil={soil}
-                riverGauges={riverGauges}
-              />
-            )}
-
-            {/* Today's Morning Briefing Strip (Quick 4-tile glance) */}
-            {tab === 'today' && (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                <button
-                  onClick={() => setTab('telemetry')}
-                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
-                    Weather &amp; Wind
-                  </div>
-                  <div className="text-base font-extrabold mt-0.5 truncate">
-                    {weather ? `${weather.temperatureC.toFixed(1)}°C • ${weather.windSpeedKmh} km/h` : 'Loading…'}
-                  </div>
-                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
-                    View full telemetry →
-                  </div>
-                </button>
-                <button
-                  onClick={onOpenRoadsModal}
-                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
-                    Alerts &amp; Roads
-                  </div>
-                  <div className="text-base font-extrabold mt-0.5 truncate">
-                    {(ecccAlerts?.length ?? 0) > 0
-                      ? `${ecccAlerts!.length} Active Alert${ecccAlerts!.length === 1 ? '' : 's'}`
-                      : 'Clear'}
-                  </div>
-                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
-                    Check road status →
-                  </div>
-                </button>
-                <button
-                  onClick={() => setTab('prices')}
-                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
-                    Markets Snapshot
-                  </div>
-                  <div className="text-base font-extrabold mt-0.5 truncate">
-                    {usdCadRate ? `CAD $${(1 / usdCadRate).toFixed(2)} USD` : 'Live Feeds'}
-                  </div>
-                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
-                    Fuel &amp; grain prices →
-                  </div>
-                </button>
-                <button
-                  onClick={() => {
-                    setEditMode(false);
-                    setExtraView('news');
-                  }}
-                  className="text-left p-3.5 rounded-xl border cursor-pointer transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
-                    News &amp; Scores
-                  </div>
-                  <div className="text-base font-extrabold mt-0.5 truncate">
-                    {liveScoreGames.length > 0 ? `${liveScoreGames.length} Games Live/Today` : 'Latest Headlines'}
-                  </div>
-                  <div className="text-[11px] truncate" style={{ color: 'var(--np-accent)' }}>
-                    Open news portal →
-                  </div>
-                </button>
-              </div>
-            )}
-
-            {/* Today's Free Sponsored Public Skating Highlight Banner */}
-            {tab === 'today' && (
-              <TodayFreeSkateBanner
-                onJumpToSkating={() => {
-                  const targetTab = (['today', 'local', 'radar', 'prices'] as FarmerTab[]).find((t) =>
-                    layout.tabs[t].includes('skating')
-                  ) ?? 'local';
-                  setTab(targetTab);
-                  setTimeout(() => {
-                    document.getElementById('np-block-skating')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }, 80);
-                }}
-              />
-            )}
-
-            {/* Dynamic Repositionable 2-Column Block Grid */}
-            <div key={tab} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch np-animate-in">
+            {/* Unified Repositionable 2-Column Block Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch np-animate-in">
               {tabBlocks.map((blockId, idx) => {
                 const span = layout.spans[blockId] ?? 'full';
                 const meta = BLOCK_BY_ID[blockId];
+                if (!meta) return null;
                 const isOver = dragOverId === blockId && dragId !== blockId;
 
                 return (
@@ -1375,7 +931,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                     onDrop={(e) => {
                       if (!editMode || !dragId) return;
                       e.preventDefault();
-                      updateLayout(moveBlockWithinTab(layout, tab, dragId, idx));
+                      updateLayout(moveBlockWithinTab(layout, 'today', dragId, idx));
                       setDragId(null);
                       setDragOverId(null);
                     }}
@@ -1383,7 +939,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                       setDragId(null);
                       setDragOverId(null);
                     }}
-                    className={`${span === 'full' ? 'md:col-span-2' : ''} flex flex-col transition-all`}
+                    className={`${span === 'full' ? 'md:col-span-2' : ''} scroll-mt-4 flex flex-col transition-all`}
                     style={
                       editMode
                         ? {
@@ -1410,7 +966,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
                         <div className="flex flex-wrap items-center gap-1">
                           <button
-                            onClick={() => updateLayout(moveBlockWithinTab(layout, tab, blockId, idx - 1))}
+                            onClick={() => updateLayout(moveBlockWithinTab(layout, 'today', blockId, idx - 1))}
                             disabled={idx === 0}
                             className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
                             style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
@@ -1421,7 +977,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                           </button>
 
                           <button
-                            onClick={() => updateLayout(moveBlockWithinTab(layout, tab, blockId, idx + 1))}
+                            onClick={() => updateLayout(moveBlockWithinTab(layout, 'today', blockId, idx + 1))}
                             disabled={idx === tabBlocks.length - 1}
                             className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-35"
                             style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
@@ -1430,23 +986,6 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
                           </button>
-
-                          <select
-                            value={tab}
-                            onChange={(e) => updateLayout(moveBlockToTab(layout, blockId, tab, e.target.value as FarmerTab))}
-                            className="px-2 py-1 rounded-lg border text-xs font-semibold cursor-pointer"
-                            style={{
-                              backgroundColor: 'var(--np-surface-2)',
-                              borderColor: 'var(--np-border)',
-                              color: 'var(--np-ink)',
-                            }}
-                            aria-label={`Move ${meta.title} to page`}
-                          >
-                            <option value="today">Page: Today</option>
-                            <option value="prices">Page: Prices</option>
-                            <option value="local">Page: Local</option>
-                            <option value="telemetry">Page: Telemetry</option>
-                          </select>
 
                           <button
                             onClick={() => updateLayout(toggleBlockSpan(layout, blockId))}
@@ -1459,7 +998,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                           </button>
 
                           <button
-                            onClick={() => updateLayout(hideBlock(layout, tab, blockId))}
+                            onClick={() => updateLayout(hideBlock(layout, 'today', blockId))}
                             className="p-1.5 rounded-lg border cursor-pointer"
                             style={{
                               backgroundColor: 'var(--np-danger-soft)',
@@ -1484,14 +1023,12 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             {/* Hidden Blocks Restore Tray (visible in Arrange mode) */}
             {editMode && layout.hidden.length > 0 && (
               <section className="np-card p-5 space-y-3">
-                <h3 className="text-sm font-bold">
-                  Hidden Blocks — click to add to &ldquo;{NAV_ORDER.find((t) => t.tabId === tab)?.label ?? tab}&rdquo;
-                </h3>
+                <h3 className="text-sm font-bold">Hidden Blocks — click to restore</h3>
                 <div className="flex flex-wrap gap-2">
                   {layout.hidden.map((id) => (
                     <button
                       key={id}
-                      onClick={() => updateLayout(restoreBlock(layout, id, tab))}
+                      onClick={() => updateLayout(restoreBlock(layout, id, 'today'))}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer"
                       style={{
                         backgroundColor: 'var(--np-surface-2)',
@@ -1500,7 +1037,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                       }}
                     >
                       <Plus className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
-                      <span>{BLOCK_BY_ID[id].title}</span>
+                      <span>{BLOCK_BY_ID[id]?.title ?? id}</span>
                     </button>
                   ))}
                 </div>
@@ -1510,47 +1047,37 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         </main>
       )}
 
-      {/* Mobile Bottom Tab Bar (< md) */}
-      <nav
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-6' : 'grid-cols-5'} border-t`}
-        style={{
-          backgroundColor: 'var(--np-surface)',
-          borderColor: 'var(--np-border)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-        }}
-      >
-        {NAV_ORDER.filter((it) => it.kind !== 'maps' || Boolean(mapsSlot)).map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.kind === 'news'
-              ? showNews
-              : item.kind === 'maps'
-                ? showMaps
-                : extraView === 'none' && tab === item.tabId;
-          return (
-            <button
-              key={item.key}
-              onClick={() => {
-                if (item.kind === 'news') {
-                  setEditMode(false);
-                  setExtraView('news');
-                } else if (item.kind === 'maps') {
-                  setEditMode(false);
-                  setExtraView('maps');
-                } else if (item.tabId) {
-                  setExtraView('none');
-                  setTab(item.tabId);
-                }
-              }}
-              className="flex flex-col items-center justify-center gap-1 py-2.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer transition-colors"
-              style={{ color: active ? 'var(--np-accent)' : 'var(--np-muted)' }}
-            >
-              <Icon className="w-4 h-4" />
-              <span className="truncate max-w-full px-0.5">{item.mobileLabel ?? item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* Mobile Bottom 2-Tab Bar (< md): Overview vs Maps */}
+      {mapsSlot && (
+        <nav
+          className="md:hidden fixed bottom-0 left-0 right-0 z-30 grid grid-cols-2 border-t"
+          style={{
+            backgroundColor: 'var(--np-surface)',
+            borderColor: 'var(--np-border)',
+            paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          }}
+        >
+          <button
+            onClick={() => setShowMaps(false)}
+            className="flex items-center justify-center gap-2 py-3 text-xs font-bold cursor-pointer transition-colors"
+            style={{ color: !showMaps ? 'var(--np-accent)' : 'var(--np-muted)' }}
+          >
+            <CloudSun className="w-4 h-4" />
+            <span>Overview</span>
+          </button>
+          <button
+            onClick={() => {
+              setEditMode(false);
+              setShowMaps(true);
+            }}
+            className="flex items-center justify-center gap-2 py-3 text-xs font-bold cursor-pointer transition-colors"
+            style={{ color: showMaps ? 'var(--np-accent)' : 'var(--np-muted)' }}
+          >
+            <Globe className="w-4 h-4" />
+            <span>Maps</span>
+          </button>
+        </nav>
+      )}
     </div>
   );
 };

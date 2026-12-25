@@ -1,75 +1,67 @@
-// Persistent block layout across all 4 tabs (Today, Local, Radar, Prices).
-// Lets users reorder blocks, move any block to any of the 4 pages, toggle half/full width, or hide/restore blocks.
+// Persistent block layout for the unified North Perth Oracle dashboard (everything except Maps, zero duplication).
+// Lets users reorder blocks, toggle half/full width, or hide/restore blocks.
 
-export type FarmerTab = 'today' | 'local' | 'radar' | 'prices' | 'telemetry';
+export type FarmerTab = 'today';
 
 export type BlockId =
   | 'weather-hero'
+  | 'news-portal'
+  | 'prices-markets'
+  | 'fuel'
+  | 'grain-calc'
+  | 'livestock-report'
+  | 'telemetry-console'
   | 'spraying'
   | 'livestock'
-  | 'soil-rain'
-  | 'daylight'
+  | 'air-quality'
   | 'outages'
   | 'buses'
   | 'fire-ban'
-  | 'air-quality'
   | 'garbage'
   | 'landfill'
-  | 'river'
-  | 'municipal'
-  | 'quick-call'
   | 'cameras'
-  | 'news'
-  | 'sports'
   | 'skating'
   | 'newsletter'
   | 'opportunities'
   | 'community'
-  | 'radar-map'
-  | 'fuel'
-  | 'livestock-report'
-  | 'grain-calc'
-  | 'crop-news';
+  | 'quick-call';
+
+export type DashboardSection = 'weather' | 'news' | 'prices' | 'telemetry' | 'local';
 
 export interface BlockMeta {
   id: BlockId;
   title: string;
-  defaultTab: FarmerTab;
+  section: DashboardSection;
   defaultSpan: 'full' | 'half';
 }
 
 export const BLOCK_CATALOG: BlockMeta[] = [
-  // Today
-  { id: 'weather-hero', title: 'Weather, 3-Day & Status', defaultTab: 'today', defaultSpan: 'full' },
-  // Local
-  { id: 'outages', title: 'Power Outages', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'buses', title: 'School Buses (HPSTS)', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'skating', title: 'Public Skating Schedule', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'newsletter', title: 'Events, Drop-In & Seniors (Jan/Feb)', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'opportunities', title: 'Town & Farm Opportunities (Live)', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'garbage', title: 'Garbage & Recycling', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'landfill', title: 'Elma Landfill', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'municipal', title: 'Roads & Town Notices', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'quick-call', title: 'Quick-Call Numbers', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'news', title: 'North Perth & County News', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'sports', title: 'Listowel Cyclones & Sports', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'community', title: 'Arenas, Events & Local Links', defaultTab: 'local', defaultSpan: 'full' },
-  // Telemetry (all live sensors, gauges, spraying, soil, daylight, AQHI & cameras)
-  { id: 'spraying', title: 'Spraying Conditions', defaultTab: 'telemetry', defaultSpan: 'half' },
-  { id: 'livestock', title: 'Livestock & Barn', defaultTab: 'telemetry', defaultSpan: 'half' },
-  { id: 'soil-rain', title: 'Soil & Rain', defaultTab: 'telemetry', defaultSpan: 'half' },
-  { id: 'daylight', title: 'Daylight & Burn Cutoff', defaultTab: 'telemetry', defaultSpan: 'half' },
-  { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'telemetry', defaultSpan: 'half' },
-  { id: 'river', title: 'Maitland River Levels', defaultTab: 'telemetry', defaultSpan: 'half' },
-  { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'telemetry', defaultSpan: 'full' },
-  // Radar
-  { id: 'radar-map', title: 'Live Exeter Weather Radar', defaultTab: 'radar', defaultSpan: 'full' },
-  // Prices
-  { id: 'fuel', title: 'Ontario Pump Prices', defaultTab: 'prices', defaultSpan: 'full' },
-  { id: 'livestock-report', title: 'Brussels Livestock Report', defaultTab: 'prices', defaultSpan: 'full' },
-  { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'prices', defaultSpan: 'full' },
-  { id: 'crop-news', title: 'Ontario Field Crop News', defaultTab: 'prices', defaultSpan: 'full' },
+  // Weather
+  { id: 'weather-hero', title: 'Weather & 3-Day Forecast', section: 'weather', defaultSpan: 'full' },
+  // Unified News (replaces separate News tab + duplicate LocalNews, LocalSports, MunicipalNotices & CropNews cards)
+  { id: 'news-portal', title: 'News, Sports, Municipal & Ag Notices', section: 'news', defaultSpan: 'full' },
+  // Markets & Prices (zero overlap between Futures, Retail Fuel, Cash Grain Calculator & Livestock Report)
+  { id: 'prices-markets', title: 'CBOT / CME Futures & FX', section: 'prices', defaultSpan: 'full' },
+  { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', section: 'prices', defaultSpan: 'half' },
+  { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', section: 'prices', defaultSpan: 'half' },
+  { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', section: 'prices', defaultSpan: 'full' },
+  // Telemetry & Agronomy (merges Atmosphere, Soil, Rain/CHU, Solar/Daylight/Moon, Space/ISS & River/MVCA gauges)
+  { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', section: 'telemetry', defaultSpan: 'full' },
+  { id: 'spraying', title: 'Spraying Conditions & Delta-T', section: 'telemetry', defaultSpan: 'half' },
+  { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', section: 'telemetry', defaultSpan: 'half' },
+  { id: 'air-quality', title: 'Air Quality (AQHI)', section: 'telemetry', defaultSpan: 'half' },
+  // Local & Municipal Services
+  { id: 'outages', title: 'Power Outages (Hydro One)', section: 'local', defaultSpan: 'half' },
+  { id: 'buses', title: 'School Buses (HPSTS)', section: 'local', defaultSpan: 'half' },
+  { id: 'fire-ban', title: 'Open-Air Fire Ban', section: 'local', defaultSpan: 'half' },
+  { id: 'garbage', title: 'Garbage & Recycling Schedule', section: 'local', defaultSpan: 'half' },
+  { id: 'landfill', title: 'Elma Landfill Status & Hours', section: 'local', defaultSpan: 'half' },
+  { id: 'cameras', title: 'Local Highway Cameras', section: 'local', defaultSpan: 'full' },
+  { id: 'skating', title: 'Public Skating Schedule (2026/27)', section: 'local', defaultSpan: 'full' },
+  { id: 'newsletter', title: 'Events, Drop-In & Seniors', section: 'local', defaultSpan: 'full' },
+  { id: 'opportunities', title: 'Town & Farm Opportunities', section: 'local', defaultSpan: 'full' },
+  { id: 'community', title: 'Arenas, VHF Scanner & Agri Hubs', section: 'local', defaultSpan: 'full' },
+  { id: 'quick-call', title: 'Quick-Call Numbers', section: 'local', defaultSpan: 'full' },
 ];
 
 export const BLOCK_BY_ID: Record<BlockId, BlockMeta> = Object.fromEntries(
@@ -82,22 +74,16 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v2';
+const STORAGE_KEY = 'np_dashboard_layout_v3';
 
 export function getDefaultLayout(): DashboardLayout {
-  const tabs: Record<FarmerTab, BlockId[]> = {
-    today: [],
-    local: [],
-    radar: [],
-    prices: [],
-    telemetry: [],
-  };
+  const today: BlockId[] = [];
   const spans = {} as Record<BlockId, 'full' | 'half'>;
   for (const b of BLOCK_CATALOG) {
-    tabs[b.defaultTab].push(b.id);
+    today.push(b.id);
     spans[b.id] = b.defaultSpan;
   }
-  return { tabs, spans, hidden: [] };
+  return { tabs: { today }, spans, hidden: [] };
 }
 
 export function loadLayout(): DashboardLayout {
@@ -111,14 +97,12 @@ export function loadLayout(): DashboardLayout {
     const validIds = new Set<BlockId>(BLOCK_CATALOG.map((b) => b.id));
     const seen = new Set<BlockId>();
 
-    const tabs: Record<FarmerTab, BlockId[]> = { today: [], local: [], radar: [], prices: [], telemetry: [] };
-    for (const t of ['today', 'local', 'radar', 'prices', 'telemetry'] as FarmerTab[]) {
-      const list = Array.isArray(parsed.tabs[t]) ? parsed.tabs[t] : [];
-      for (const id of list) {
-        if (validIds.has(id) && !seen.has(id)) {
-          tabs[t].push(id);
-          seen.add(id);
-        }
+    const today: BlockId[] = [];
+    const savedList = Array.isArray(parsed.tabs.today) ? parsed.tabs.today : [];
+    for (const id of savedList) {
+      if (validIds.has(id) && !seen.has(id)) {
+        today.push(id);
+        seen.add(id);
       }
     }
 
@@ -132,10 +116,9 @@ export function loadLayout(): DashboardLayout {
       }
     }
 
-    // Append any newly added blocks to their default tab
     for (const b of BLOCK_CATALOG) {
       if (!seen.has(b.id)) {
-        tabs[b.defaultTab].push(b.id);
+        today.push(b.id);
         seen.add(b.id);
       }
     }
@@ -148,7 +131,7 @@ export function loadLayout(): DashboardLayout {
       }
     }
 
-    return { tabs, spans, hidden };
+    return { tabs: { today }, spans, hidden };
   } catch {
     return def;
   }
@@ -174,21 +157,6 @@ export function moveBlockWithinTab(
   list.splice(fromIndex, 1);
   list.splice(clamped, 0, fromId);
   return { ...layout, tabs: { ...layout.tabs, [tab]: list } };
-}
-
-export function moveBlockToTab(
-  layout: DashboardLayout,
-  blockId: BlockId,
-  fromTab: FarmerTab,
-  toTab: FarmerTab
-): DashboardLayout {
-  if (fromTab === toTab) return layout;
-  const fromList = layout.tabs[fromTab].filter((id) => id !== blockId);
-  const toList = [...layout.tabs[toTab].filter((id) => id !== blockId), blockId];
-  return {
-    ...layout,
-    tabs: { ...layout.tabs, [fromTab]: fromList, [toTab]: toList },
-  };
 }
 
 export function toggleBlockSpan(layout: DashboardLayout, blockId: BlockId): DashboardLayout {

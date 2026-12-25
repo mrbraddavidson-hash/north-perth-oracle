@@ -649,9 +649,8 @@ export const LocalTabHero: React.FC<{
 // 9. Rich Hero Banner for the PRICES tab
 export const PricesTabHero: React.FC<{
   usdCadRate: number | null;
-  retailFuel: OntarioRetailFuelReport | null;
   commodities: CommodityFuture[];
-}> = ({ usdCadRate, retailFuel, commodities }) => {
+}> = ({ usdCadRate, commodities }) => {
   type HeroStat = {
     label: string;
     value: string;
@@ -684,25 +683,6 @@ export const PricesTabHero: React.FC<{
     sub: usdCadRate ? `1 CAD = $${(1 / usdCadRate).toFixed(4)} USD` : 'Exchange rate',
   });
 
-  if (retailFuel?.fuels?.length) {
-    for (const f of retailFuel.fuels) {
-      const wk = f.weekChangeCents;
-      const wkSign = wk !== null && wk > 0 ? '+' : '';
-      stats.push({
-        label: `London ${f.label}`,
-        value: `${f.londonCentsPerL.toFixed(1)}¢/L`,
-        sub: `S. ON avg ${f.southernAvgCentsPerL.toFixed(1)}¢/L`,
-        delta: wk !== null ? `${wkSign}${wk.toFixed(1)}¢ wk` : undefined,
-        deltaTone: wk === null || wk === 0 ? 'flat' : wk < 0 ? 'up' : 'down',
-      });
-    }
-  } else {
-    stats.push(
-      { label: 'London Gas', value: '—', sub: 'Retail avg' },
-      { label: 'London Diesel', value: '—', sub: 'Retail avg' }
-    );
-  }
-
   return (
     <section
       className="rounded-2xl p-5 sm:p-6 text-white relative overflow-hidden shadow-md"
@@ -713,15 +693,15 @@ export const PricesTabHero: React.FC<{
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-200">
               <Wheat className="w-3.5 h-3.5" />
-              <span>Ontario Farm &amp; Fuel Markets</span>
+              <span>Ontario Farm &amp; Commodity Markets</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
-              Pump Prices, Livestock &amp; Cash Grain
+              CBOT / CME Futures &amp; CAD Exchange
             </h2>
           </div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-bold">
             <Radio className="w-3.5 h-3.5 text-amber-300" />
-            Live Ontario &amp; CBOT Feeds
+            Live CBOT &amp; FX Feeds
           </span>
         </div>
 

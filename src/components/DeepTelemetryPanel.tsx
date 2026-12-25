@@ -9,8 +9,10 @@ import {
   Waves,
 } from 'lucide-react';
 import type { RiverGaugeData, WeatherTelemetry } from '../services/types';
-import type { SoilTelemetry } from '../services/agri';
+import type { ChuSeasonSummary, RainfallSummary, SoilTelemetry } from '../services/agri';
 import { fetchAuroraKp, fetchLiveIss, type AuroraData, type IssTelemetry } from '../services/space';
+import { fetchMvcaNotice, NORTH_PERTH_COORDS } from '../services/api';
+import { usePolled } from '../hooks/usePolled';
 import {
   formatDuration,
   formatLocalClock,
@@ -18,7 +20,6 @@ import {
   getMoonPhaseInfo,
   getSolarPositionDeg,
 } from '../services/sun';
-import { NORTH_PERTH_COORDS } from '../services/api';
 
 const COMPASS_POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
@@ -41,7 +42,7 @@ function uvColor(uv: number): string {
 
 /* ---------- Crisp Inline SVG Instruments ---------- */
 
-const WindCompass: React.FC<{ speed: number; gusts: number; deg: number }> = ({ speed, gusts, deg }) => (
+const WindCompassDial: React.FC<{ speed: number; gusts: number; deg: number }> = ({ speed, gusts, deg }) => (
   <div className="flex flex-col items-center justify-center p-3 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
     <div className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--np-muted)' }}>Wind Compass</div>
     <svg width="118" height="118" viewBox="0 0 120 120" aria-label="Wind direction compass">
@@ -144,7 +145,6 @@ const SolarArcCard: React.FC<{
 };
 
 const MoonDisc: React.FC<{ phase: number; illumination: number; name: string }> = ({ phase, illumination, name }) => {
-  // Simple accurate visual shading: phase 0=new, 0.25=first quarter, 0.5=full, 0.75=last quarter
   const isWaxing = phase <= 0.5;
   const rx = Math.abs(Math.cos(phase * Math.PI * 2)) * 22;
   const sweepDark = phase < 0.25 || phase > 0.75;
@@ -217,10 +217,13 @@ export const DeepTelemetryPanel: React.FC<{
   weather: WeatherTelemetry | null;
   soil: SoilTelemetry | null;
   riverGauges: RiverGaugeData[];
-}> = ({ weather, soil, riverGauges }) => {
+  rainfall?: RainfallSummary | null;
+  chuData?: ChuSeasonSummary | null;
+}> = ({ weather, soil, riverGauges, rainfall, chuData }) => {
   const [now, setNow] = useState<Date>(() => new Date());
   const [aurora, setAurora] = useState<AuroraData | null>(null);
   const [iss, setIss] = useState<IssTelemetry | null>(null);
+  const { data: mvca } = usePolled(fetchMvcaNotice, 30 * 60 * 1000);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 30_000);
@@ -262,10 +265,10 @@ export const DeepTelemetryPanel: React.FC<{
         <div className="space-y-0.5">
           <div className="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight">
             <Activity className="w-5 h-5" style={{ color: 'var(--np-accent)' }} />
-            <span>North Perth Live Telemetry Console</span>
+            <span>Live Telemetry &amp; Field Sensors</span>
           </div>
           <p className="text-xs sm:text-sm" style={{ color: 'var(--np-muted)' }}>
-            Live Gauges • Wind Compass • Solar Arc • Moon Disc • 5-Layer Soil Profile • Kp Spectrum • ISS Radar
+            Wind &amp; Barometer • Solar &amp; Burn Cutoff • 5-Layer Soil, Rain &amp; CHU • Kp &amp; ISS • Maitland Watershed
           </p>
         </div>
         <span
@@ -277,14 +280,14 @@ export const DeepTelemetryPanel: React.FC<{
         </span>
       </div>
 
-      {/* 1. Visual Instrument Dials: Wind Compass + Barometer + Live Meters */}
+      {/* 1. Visual Instrument Dials: Wind Compass + Barometer + Atmospheric Meters (no duplicate Temp/Feels headline) */}
       <section className="np-card p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 font-bold text-sm">
           <Gauge className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
           <span>Atmospheric Instruments (Listowel)</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
-          <WindCompass
+          <WindCompassDial
             speed={weather?.windSpeedKmh ?? 0}
             gusts={weather?.windGustsKmh ?? 0}
             deg={weather?.windDirectionDeg ?? 0}
@@ -292,11 +295,13 @@ export const DeepTelemetryPanel: React.FC<{
           <PressureGauge hpa={weather?.barometricPressureHpa ?? 1013.2} />
           <div className="sm:col-span-2 grid grid-cols-2 gap-2.5">
             <div className="p-3 rounded-xl border space-y-1.5" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Temp / Dew Spread</div>
-              <div className="text-xl font-extrabold">{weather ? `${weather.temperatureC.toFixed(1)}°C` : '—'}</div>
+              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Dew Point &amp; Spread</div>
+              <div className="text-xl font-extrabold">
+                {weather?.dewPointC != null ? `${weather.dewPointC.toFixed(1)}°C` : '—'}
+              </div>
               <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
-                Feels {weather ? `${weather.apparentTempC.toFixed(1)}°C` : '—'} · Dew {weather?.dewPointC != null ? `${weather.dewPointC.toFixed(1)}°C` : '—'}
-                {dewSpread !== null ? ` (Δ${dewSpread.toFixed(1)}°)` : ''}
+                {dewSpread !== null ? `Dew spread Δ${dewSpread.toFixed(1)}°C` : 'Condensation spread'}
+                {soil?.et0Mm != null ? ` · ET₀ ${soil.et0Mm.toFixed(2)} mm` : ''}
               </div>
             </div>
             <div className="p-3 rounded-xl border space-y-1.5" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
@@ -321,24 +326,24 @@ export const DeepTelemetryPanel: React.FC<{
               </div>
             </div>
             <div className="p-3 rounded-xl border space-y-1.5" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Solar &amp; Snow</div>
+              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Solar, Snow &amp; VPD</div>
               <div className="text-lg font-extrabold truncate">
                 {weather?.shortwave_radiation != null ? `${Math.round(weather.shortwave_radiation)} W/m²` : '—'}
               </div>
               <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
-                Snowpack: {weather?.snow_depth != null ? `${(weather.snow_depth * 100).toFixed(1)} cm` : '—'} · VPD {soil ? `${soil.vpdKpa.toFixed(2)}` : '—'}
+                Snow: {weather?.snow_depth != null ? `${(weather.snow_depth * 100).toFixed(1)} cm` : '—'} · VPD {soil ? `${soil.vpdKpa.toFixed(2)} kPa` : '—'}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Solar Arc + Moon Disc & 5-Layer Soil Profile */}
+      {/* 2. Solar Arc + Moon Disc & 5-Layer Soil Profile + Rain/CHU */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="np-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm">
             <Sun className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-            <span>Live Solar Path &amp; Moon</span>
+            <span>Solar Path, Burn Cutoff &amp; Moon</span>
           </div>
           <SolarArcCard
             sunrise={daylight.sunrise}
@@ -356,7 +361,7 @@ export const DeepTelemetryPanel: React.FC<{
         <section className="np-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm">
             <Droplets className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-            <span>Soil Profile by Depth</span>
+            <span>Soil Profile, Rainfall &amp; Season CHU</span>
           </div>
           <div
             className="p-3 rounded-xl border grid grid-cols-3 gap-2 text-center"
@@ -375,17 +380,35 @@ export const DeepTelemetryPanel: React.FC<{
               <div className="text-base font-extrabold">{soil ? `${soil.soilTemp18cm.toFixed(1)}°C` : '—'}</div>
             </div>
           </div>
-          <div className="space-y-2.5 pt-1">
+          <div className="space-y-2 pt-0.5">
             <SoilBar label="0–1 cm surface" pct={soil?.soilMoisture0to1cm} />
             <SoilBar label="1–3 cm seedbed" pct={soil?.soilMoisture1to3cm} />
             <SoilBar label="3–9 cm shallow root" pct={soil?.soilMoisture3to9cm} />
             <SoilBar label="9–27 cm mid root" pct={soil?.soilMoisture9to27cm} />
             <SoilBar label="27–81 cm deep reserve" pct={soil?.soilMoisture27to81cm} />
           </div>
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Rainfall (7d)</div>
+              <div className="text-base font-extrabold">{rainfall ? `${rainfall.past7Mm} mm` : '—'}</div>
+              <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+                {rainfall ? `Next 7d: ~${rainfall.next7Mm} mm` : 'Checking precip…'}
+              </div>
+            </div>
+            <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Season CHU</div>
+              <div className="text-base font-extrabold">
+                {chuData ? chuData.accumulatedChu.toLocaleString() : '—'}
+              </div>
+              <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+                {chuData ? `${Math.round(chuData.percentMaturity)}% of target` : 'From May 1'}
+              </div>
+            </div>
+          </div>
         </section>
       </div>
 
-      {/* 3. NOAA Kp Spectrum + ISS Radar & Watershed Gauges */}
+      {/* 3. NOAA Kp Spectrum + ISS Radar & Watershed Gauges (incl. MVCA Status) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="np-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm">
@@ -420,10 +443,39 @@ export const DeepTelemetryPanel: React.FC<{
         </section>
 
         <section className="np-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 font-bold text-sm">
-            <Waves className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-            <span>Active Watershed Gauges ({riverGauges.length})</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-sm">
+              <Waves className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+              <span>Maitland Watershed Gauges ({riverGauges.length})</span>
+            </div>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+              style={
+                mvca?.current
+                  ? { backgroundColor: 'var(--np-amber-soft)', borderColor: 'var(--np-amber-border)', color: 'var(--np-amber-ink)' }
+                  : { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
+              }
+            >
+              {mvca?.current ? 'MVCA Notice Active' : 'Normal Flow'}
+            </span>
           </div>
+
+          {mvca?.current && mvca.notice && (
+            <a
+              href={mvca.notice.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block p-3 rounded-xl border text-xs font-semibold"
+              style={{
+                backgroundColor: 'var(--np-amber-soft)',
+                borderColor: 'var(--np-amber-border)',
+                color: 'var(--np-amber-ink)',
+              }}
+            >
+              {mvca.notice.title} →
+            </a>
+          )}
+
           {riverGauges.length === 0 ? (
             <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
               Awaiting Environment Canada hydrometric feed…
