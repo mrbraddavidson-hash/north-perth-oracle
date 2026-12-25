@@ -9,6 +9,9 @@ const ALLOWED_EXACT_PATHS = new Set([
   '/api/v2/get/roadconditions',
   '/api/v2/get/event',
   '/api/v2/get/constructionprojects',
+  '/api/v2/get/servicecentres',
+  '/api/v2/get/roundabouts',
+  '/api/v2/get/alerts',
 ]);
 const ALLOWED_CCTV_PATH = /^\/map\/Cctv\/\d+$/;
 
