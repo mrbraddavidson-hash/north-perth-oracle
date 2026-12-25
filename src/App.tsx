@@ -100,9 +100,9 @@ const initialRadarOpacity = (): number => {
 
 const initialOpticMode = (): OpticMode => {
   if (SHARED_VIEW?.optic) return SHARED_VIEW.optic;
+  // Clear any legacy persisted filter so the 2D radar map always opens readable in standard colour
   try {
-    const v = localStorage.getItem(OPTIC_MODE_STORAGE_KEY);
-    if (v === 'normal' || v === 'flir' || v === 'nvg' || v === 'crt') return v;
+    localStorage.removeItem(OPTIC_MODE_STORAGE_KEY);
   } catch {}
   return 'normal';
 };
@@ -151,7 +151,8 @@ export function App() {
   const [selectedVesselId, setSelectedVesselId] = useState<number | null>(null);
   const [opticMode, setOpticMode] = useState<OpticMode>(initialOpticMode);
 
-  // Persist user's selected layers, radar opacity, and view filter across refreshes
+  // Persist user's selected layers and radar opacity across refreshes
+  // (Optic filter stays session-only so maps always open clearly in standard colour)
   useEffect(() => {
     try {
       localStorage.setItem(LAYERS_STORAGE_KEY, JSON.stringify(layers));
@@ -163,12 +164,6 @@ export function App() {
       localStorage.setItem(RADAR_OPACITY_STORAGE_KEY, String(radarOpacity));
     } catch {}
   }, [radarOpacity]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(OPTIC_MODE_STORAGE_KEY, opticMode);
-    } catch {}
-  }, [opticMode]);
 
   // Live Data states (empty initial state - strictly no simulated baseline)
   const [flights, setFlights] = useState<FlightData[]>([]);

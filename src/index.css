@@ -205,11 +205,11 @@ body {
    GOD'S EYE TACTICAL SENSOR SHADER MODES (bilawalsidhu/gods-eye-view)
    ========================================================== */
 
-/* 1. FLIR Thermal (Forward-Looking Infrared / White Hot) */
+/* 1. FLIR Thermal (Forward-Looking Infrared / White Hot — keeps roads & radar readable) */
 .optic-flir .leaflet-tile-pane,
 .optic-flir canvas,
 .optic-flir .maplibregl-canvas {
-  filter: invert(1) grayscale(1) contrast(2.4) brightness(0.85) drop-shadow(0 0 1px #ff4500) !important;
+  filter: invert(0.88) hue-rotate(180deg) grayscale(0.8) contrast(1.35) brightness(0.92) !important;
 }
 .optic-flir::after {
   content: '';
