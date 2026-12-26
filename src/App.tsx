@@ -540,6 +540,8 @@ export function App() {
             <span>Layers ({activeLayersCount})</span>
           </button>
           )}
+          {mapMode !== '2d' && (
+          <>
           <button
             onClick={() => setIsAgriModalOpen(true)}
             className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-opacity hover:opacity-85"
@@ -566,6 +568,8 @@ export function App() {
             <Construction className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
             <span>Roads</span>
           </button>
+          </>
+          )}
         </div>
       </div>
 
