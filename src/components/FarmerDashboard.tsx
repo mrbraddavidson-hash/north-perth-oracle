@@ -97,6 +97,7 @@ import {
 } from './VisualWidgets';
 import { DeepTelemetryPanel } from './DeepTelemetryPanel';
 import { Ontario511Card } from './Ontario511Card';
+import { PythiaCard } from './PythiaCard';
 
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
@@ -531,6 +532,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       case 'livestock-report':
         return <BrusselsLivestockCard />;
+
+      case 'pythia':
+        return <PythiaCard />;
 
       case 'telemetry-console':
         return (

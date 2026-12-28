@@ -23,6 +23,7 @@ export type BlockId =
   | 'fuel'
   | 'grain-calc'
   | 'livestock-report'
+  | 'pythia'
   | 'telemetry-console'
   | 'spraying'
   | 'livestock'
@@ -65,6 +66,7 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'markets', defaultSpan: 'half' },
   { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'markets', defaultSpan: 'half' },
   { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'markets', defaultSpan: 'full' },
+  { id: 'pythia', title: 'Project Pythia — Forecasts & Signals', defaultTab: 'markets', defaultSpan: 'full' },
 
   // Telemetry — Live instruments, soil/rain/CHU, river gauges, space/ISS & field/barn checks
   { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'telemetry', defaultSpan: 'full' },
