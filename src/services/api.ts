@@ -327,13 +327,13 @@ export async function fetchWeatherTelemetry(): Promise<WeatherTelemetry | null> 
 
   try {
     const url =
-      'https://api.open-meteo.com/v1/forecast?latitude=43.73&longitude=-80.95&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,uv_index,shortwave_radiation,snow_depth&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FToronto&forecast_days=3';
+      'https://api.open-meteo.com/v1/forecast?latitude=43.73&longitude=-80.95&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,rain,snowfall,visibility,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,uv_index,shortwave_radiation,snow_depth&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset&timezone=America%2FToronto&forecast_days=7';
     const res = await fetch(url);
     if (!res.ok) throw new Error('Weather API error');
     const data = await res.json();
     const curr = data.current;
 
-    // Parse daily 3-day forecast
+    // Parse daily 7-day forecast
     const dailyForecast: DailyForecast[] = [];
     if (data.daily && Array.isArray(data.daily.time)) {
       data.daily.time.forEach((dateStr: string, idx: number) => {
@@ -344,18 +344,27 @@ export async function fetchWeatherTelemetry(): Promise<WeatherTelemetry | null> 
           tempMaxC: Math.round(data.daily.temperature_2m_max[idx] * 10) / 10,
           tempMinC: Math.round(data.daily.temperature_2m_min[idx] * 10) / 10,
           precipProbMax: data.daily.precipitation_probability_max?.[idx] ?? null,
+          apparentMaxC: typeof data.daily.apparent_temperature_max?.[idx] === 'number' ? Math.round(data.daily.apparent_temperature_max[idx] * 10) / 10 : null,
+          apparentMinC: typeof data.daily.apparent_temperature_min?.[idx] === 'number' ? Math.round(data.daily.apparent_temperature_min[idx] * 10) / 10 : null,
+          precipSumMm: typeof data.daily.precipitation_sum?.[idx] === 'number' ? Math.round(data.daily.precipitation_sum[idx] * 10) / 10 : null,
+          snowfallSumCm: typeof data.daily.snowfall_sum?.[idx] === 'number' ? Math.round(data.daily.snowfall_sum[idx] * 10) / 10 : null,
+          windMaxKmh: typeof data.daily.wind_speed_10m_max?.[idx] === 'number' ? Math.round(data.daily.wind_speed_10m_max[idx]) : null,
+          gustsMaxKmh: typeof data.daily.wind_gusts_10m_max?.[idx] === 'number' ? Math.round(data.daily.wind_gusts_10m_max[idx]) : null,
+          uvMax: typeof data.daily.uv_index_max?.[idx] === 'number' ? Math.round(data.daily.uv_index_max[idx] * 10) / 10 : null,
+          sunrise: data.daily.sunrise?.[idx] ? String(data.daily.sunrise[idx]).split('T')[1]?.substring(0, 5) ?? null : null,
+          sunset: data.daily.sunset?.[idx] ? String(data.daily.sunset[idx]).split('T')[1]?.substring(0, 5) ?? null : null,
         });
       });
     }
 
-    // Parse next 12 hours from hourly
+    // Parse next 24 hours from hourly
     const hourlyForecast: HourlyForecastItem[] = [];
     if (data.hourly && Array.isArray(data.hourly.time)) {
       // hourly.time is America/Toronto local time; anchor on the API's own local current hour
       const nowLocalHour = String(curr?.time ?? '').substring(0, 13);
       const startIndex = nowLocalHour ? data.hourly.time.findIndex((t: string) => t.startsWith(nowLocalHour)) : -1;
       const fromIdx = startIndex >= 0 ? startIndex : 0;
-      for (let i = fromIdx; i < Math.min(fromIdx + 12, data.hourly.time.length); i++) {
+      for (let i = fromIdx; i < Math.min(fromIdx + 24, data.hourly.time.length); i++) {
         const timeStr = data.hourly.time[i];
         const hour = timeStr.split('T')[1]?.substring(0, 5) || timeStr;
         hourlyForecast.push({
@@ -364,6 +373,11 @@ export async function fetchWeatherTelemetry(): Promise<WeatherTelemetry | null> 
           precipProb: data.hourly.precipitation_probability ? data.hourly.precipitation_probability[i] ?? 0 : 0,
           weatherCode: data.hourly.weather_code ? data.hourly.weather_code[i] ?? 0 : 0,
           isDay: data.hourly.is_day ? data.hourly.is_day[i] === 1 : true,
+          apparentTempC: typeof data.hourly.apparent_temperature?.[i] === 'number' ? Math.round(data.hourly.apparent_temperature[i] * 10) / 10 : null,
+          precipMm: typeof data.hourly.precipitation?.[i] === 'number' ? Math.round(data.hourly.precipitation[i] * 10) / 10 : null,
+          windKmh: typeof data.hourly.wind_speed_10m?.[i] === 'number' ? Math.round(data.hourly.wind_speed_10m[i]) : null,
+          gustsKmh: typeof data.hourly.wind_gusts_10m?.[i] === 'number' ? Math.round(data.hourly.wind_gusts_10m[i]) : null,
+          humidityPercent: typeof data.hourly.relative_humidity_2m?.[i] === 'number' ? Math.round(data.hourly.relative_humidity_2m[i]) : null,
         });
       }
     }
@@ -381,6 +395,10 @@ export async function fetchWeatherTelemetry(): Promise<WeatherTelemetry | null> 
       conditionLabel: getWeatherConditionLabel(curr.weather_code),
       barometricPressureHpa: Math.round(curr.pressure_msl),
       cloudCoverPercent: Math.round(curr.cloud_cover ?? 0),
+      visibilityKm: typeof curr.visibility === 'number' ? Math.round((curr.visibility / 1000) * 10) / 10 : null,
+      precipitationMm: typeof curr.precipitation === 'number' ? Math.round(curr.precipitation * 10) / 10 : null,
+      rainMm: typeof curr.rain === 'number' ? Math.round(curr.rain * 10) / 10 : null,
+      snowfallCm: typeof curr.snowfall === 'number' ? Math.round(curr.snowfall * 10) / 10 : null,
       uv_index: typeof curr.uv_index === 'number' ? Math.round(curr.uv_index * 10) / 10 : null,
       shortwave_radiation: typeof curr.shortwave_radiation === 'number' ? Math.round(curr.shortwave_radiation) : null,
       snow_depth: typeof curr.snow_depth === 'number' ? Math.round(curr.snow_depth * 1000) / 1000 : null,

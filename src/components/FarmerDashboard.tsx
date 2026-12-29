@@ -98,6 +98,7 @@ import {
 } from './VisualWidgets';
 import { DeepTelemetryPanel } from './DeepTelemetryPanel';
 import { PythiaCard } from './PythiaCard';
+import { WeatherHeroExpanded } from './WeatherHeroExpanded';
 
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
@@ -320,82 +321,15 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
   const renderBlock = (id: BlockId): React.ReactNode => {
     switch (id) {
-      case 'weather-hero': {
-        const heroStyle = getWeatherHeroGradient(weather);
+      case 'weather-hero':
         return (
-          <section className="np-card overflow-hidden">
-            <div
-              className="relative p-5 sm:p-6 text-white overflow-hidden"
-              style={{ background: heroStyle.gradient }}
-            >
-              {heroStyle.showSnow && <SnowParticles />}
-              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-                <div className="lg:col-span-6 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-white/75">
-                    <span>Listowel Weather Now</span>
-                    <div className="flex items-center gap-3 normal-case tracking-normal">
-                      <button
-                        onClick={onOpenRoadsModal}
-                        className="font-bold text-white/90 hover:text-white underline cursor-pointer"
-                      >
-                        Road Closures
-                      </button>
-                      {mapsSlot && (
-                        <button
-                          onClick={() => handleSelectNav('maps')}
-                          className="font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
-                        >
-                          Live Radar &amp; 3D Maps →
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {weather ? (
-                    <div className="flex items-baseline gap-3">
-                      <span className="text-5xl sm:text-6xl font-extrabold tracking-tight drop-shadow-xs">
-                        {Math.round(weather.temperatureC)}°
-                      </span>
-                      <div>
-                        <div className="text-lg font-bold">{weather.conditionLabel}</div>
-                        <div className="text-xs text-white/80">
-                          Feels {Math.round(weather.apparentTempC)}°C
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-white/80 py-3">
-                      {weatherLoading ? 'Loading local weather…' : 'Weather feed unavailable right now.'}
-                    </p>
-                  )}
-                </div>
-
-                {/* 3-Day Glass Forecast Pills */}
-                <div className="lg:col-span-6 grid grid-cols-3 gap-2.5">
-                  {weather?.dailyForecast?.slice(0, 3).map((d, idx) => (
-                    <div
-                      key={d.date}
-                      className="rounded-xl p-3 space-y-1 bg-white/10 backdrop-blur-xs border border-white/15"
-                    >
-                      <div className="text-xs font-bold text-white/85">
-                        {idx === 0
-                          ? 'Today'
-                          : new Date(`${d.date}T12:00:00`).toLocaleDateString('en-CA', { weekday: 'short' })}
-                      </div>
-                      <div className="text-lg font-extrabold text-white">
-                        {Math.round(d.tempMaxC)}°{' '}
-                        <span className="text-sm font-medium text-white/65">
-                          / {Math.round(d.tempMinC)}°
-                        </span>
-                      </div>
-                      <div className="text-xs truncate text-white/75">{d.conditionLabel}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
+          <WeatherHeroExpanded
+            weather={weather}
+            weatherLoading={weatherLoading}
+            onOpenRoadsModal={onOpenRoadsModal}
+            onOpenMaps={mapsSlot ? () => handleSelectNav('maps') : undefined}
+          />
         );
-      }
 
       case 'news-portal':
         return (

@@ -33,6 +33,15 @@ export interface DailyForecast {
   tempMinC: number;
   /** Highest hourly chance of precipitation that day, % */
   precipProbMax: number | null;
+  apparentMaxC?: number | null;
+  apparentMinC?: number | null;
+  precipSumMm?: number | null;
+  snowfallSumCm?: number | null;
+  windMaxKmh?: number | null;
+  gustsMaxKmh?: number | null;
+  uvMax?: number | null;
+  sunrise?: string | null;
+  sunset?: string | null;
 }
 
 export interface HourlyForecastItem {
@@ -41,6 +50,11 @@ export interface HourlyForecastItem {
   precipProb: number;
   weatherCode: number;
   isDay: boolean;
+  apparentTempC?: number | null;
+  precipMm?: number | null;
+  windKmh?: number | null;
+  gustsKmh?: number | null;
+  humidityPercent?: number | null;
 }
 
 export interface WeatherTelemetry {
@@ -56,6 +70,10 @@ export interface WeatherTelemetry {
   conditionLabel: string;
   barometricPressureHpa: number; // sea-level pressure, as weather reports quote it
   cloudCoverPercent: number;
+  visibilityKm?: number | null;
+  precipitationMm?: number | null;
+  rainMm?: number | null;
+  snowfallCm?: number | null;
   uv_index?: number | null;
   shortwave_radiation?: number | null;
   snow_depth?: number | null;
