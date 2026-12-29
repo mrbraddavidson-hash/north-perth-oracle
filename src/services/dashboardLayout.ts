@@ -1,17 +1,16 @@
 // Persistent block layout for the North Perth Oracle dashboard.
-// Five focused, zero-duplication block tabs (+ Maps tab):
-//   Today | News | Markets | Telemetry | Local  (+ Maps)
+// Five focused, zero-duplication block tabs -> now four + Maps:
+//   Today | News | Markets | Local  (+ Maps)
 // Users can reorder blocks, move blocks between tabs, toggle half/full width, or hide/restore blocks.
 
-export type FarmerTab = 'today' | 'news' | 'markets' | 'telemetry' | 'local';
+export type FarmerTab = 'today' | 'news' | 'markets' | 'local';
 
-export const TAB_ORDER: FarmerTab[] = ['today', 'news', 'markets', 'telemetry', 'local'];
+export const TAB_ORDER: FarmerTab[] = ['today', 'news', 'markets', 'local'];
 
 export const TAB_LABELS: Record<FarmerTab, string> = {
   today: 'Today',
   news: 'News',
   markets: 'Markets',
-  telemetry: 'Telemetry',
   local: 'Local',
 };
 
@@ -66,13 +65,11 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'markets', defaultSpan: 'full' },
   { id: 'pythia', title: 'Project Pythia — Forecasts & Signals', defaultTab: 'markets', defaultSpan: 'full' },
 
-  // Telemetry — Live instruments, soil/rain/CHU, river gauges, space/ISS & field/barn checks
-  { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'telemetry', defaultSpan: 'full' },
-  { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'telemetry', defaultSpan: 'half' },
-  { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'telemetry', defaultSpan: 'half' },
-
-  // Local — Highway cams, recreation, events, opportunities & directory
+  // Local — Highway cams, live telemetry, field/barn checks, recreation, events & directory
   { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'local', defaultSpan: 'full' },
+  { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'local', defaultSpan: 'full' },
+  { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'local', defaultSpan: 'half' },
+  { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'skating', title: 'Public Skating Schedule (2026/27)', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'newsletter', title: 'Events, Drop-In & Seniors', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'opportunities', title: 'Town & Farm Opportunities', defaultTab: 'local', defaultSpan: 'full' },
@@ -90,14 +87,13 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v4';
+const STORAGE_KEY = 'np_dashboard_layout_v5';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
     today: [],
     news: [],
     markets: [],
-    telemetry: [],
     local: [],
   };
   const spans = {} as Record<BlockId, 'full' | 'half'>;
@@ -123,7 +119,6 @@ export function loadLayout(): DashboardLayout {
       today: [],
       news: [],
       markets: [],
-      telemetry: [],
       local: [],
     };
 

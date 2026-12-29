@@ -169,7 +169,6 @@ const NAV_ITEMS: {
   { key: 'today', label: 'Today', icon: CloudSun },
   { key: 'news', label: 'News', icon: Newspaper },
   { key: 'markets', label: 'Markets', icon: Wheat },
-  { key: 'telemetry', label: 'Telemetry', mobileLabel: 'Sensors', icon: Activity },
   { key: 'local', label: 'Local', icon: MapPin },
   { key: 'maps', label: 'Maps', icon: Globe, dividerBefore: true },
 ];
@@ -1050,7 +1049,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       {/* Mobile Bottom Tab Bar (< md) */}
       <nav
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-6' : 'grid-cols-5'} border-t`}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-5' : 'grid-cols-4'} border-t`}
         style={{
           backgroundColor: 'var(--np-surface)',
           borderColor: 'var(--np-border)',
