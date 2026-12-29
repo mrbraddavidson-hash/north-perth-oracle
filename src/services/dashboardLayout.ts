@@ -76,7 +76,7 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'skating', title: 'Public Skating Schedule (2026/27)', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'newsletter', title: 'Events, Drop-In & Seniors', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'opportunities', title: 'Town & Farm Opportunities', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'community', title: 'Arenas, VHF Scanner & Agri Hubs', defaultTab: 'local', defaultSpan: 'full' },
+  { id: 'community', title: 'Arenas, Events & Agri Hubs', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'quick-call', title: 'Quick-Call Numbers', defaultTab: 'local', defaultSpan: 'full' },
 ];
 

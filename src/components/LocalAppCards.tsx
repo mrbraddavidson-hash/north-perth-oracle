@@ -1263,7 +1263,6 @@ export const CommunityAndMoreCard: React.FC = () => {
           { name: 'Steve Kerr & Arenas', sub: 'Facilities, ice & rentals • Listowel', url: 'https://www.northperth.ca/recreation-culture-community/facilities-and-rentals/' },
           { name: 'Skating & Rec Programs', sub: 'Public skating, shinny & programs', url: 'https://www.northperth.ca/recreation-culture-community/recreation-and-community-programs/' },
           { name: 'North Perth Events', sub: 'Community calendar & events', url: 'https://events.northperth.ca/' },
-          { name: 'Bruce County Fire Radio', sub: 'Nearest live Broadcastify stream', url: 'https://www.broadcastify.com/listen/feed/45215' },
         ].map((l) => (
           <a
             key={l.name}
