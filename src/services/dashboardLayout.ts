@@ -1,14 +1,15 @@
 // Persistent block layout for the North Perth Oracle dashboard.
-// Five focused, zero-duplication block tabs -> now four + Maps:
-//   Today | News | Markets | Local  (+ Maps)
+// Five focused, zero-duplication block tabs + Maps:
+//   Today | Farm | News | Markets | Local  (+ Maps)
 // Users can reorder blocks, move blocks between tabs, toggle half/full width, or hide/restore blocks.
 
-export type FarmerTab = 'today' | 'news' | 'markets' | 'local';
+export type FarmerTab = 'today' | 'farm' | 'news' | 'markets' | 'local';
 
-export const TAB_ORDER: FarmerTab[] = ['today', 'news', 'markets', 'local'];
+export const TAB_ORDER: FarmerTab[] = ['today', 'farm', 'news', 'markets', 'local'];
 
 export const TAB_LABELS: Record<FarmerTab, string> = {
   today: 'Today',
+  farm: 'Farm',
   news: 'News',
   markets: 'Markets',
   local: 'Local',
@@ -46,17 +47,19 @@ export interface BlockMeta {
 }
 
 export const BLOCK_CATALOG: BlockMeta[] = [
-  // Today — Morning check: weather, live telemetry, field/barn checks & daily service status
+  // Today — Morning check: weather, live telemetry & daily service status
   { id: 'weather-hero', title: 'Weather & 3-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'today', defaultSpan: 'full' },
-  { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'today', defaultSpan: 'half' },
-  { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'outages', title: 'Power Outages (Hydro One)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'buses', title: 'School Buses (HPSTS)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'garbage', title: 'Garbage & Recycling Schedule', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'landfill', title: 'Elma Landfill Status & Hours', defaultTab: 'today', defaultSpan: 'half' },
+
+  // Farm — Spraying & barn/livestock conditions
+  { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'farm', defaultSpan: 'half' },
+  { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
 
   // News — Unified stories, sports, municipal & ag notices
   { id: 'news-portal', title: 'News, Sports, Municipal & Ag Notices', defaultTab: 'news', defaultSpan: 'full' },
@@ -87,11 +90,12 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v6';
+const STORAGE_KEY = 'np_dashboard_layout_v7';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
     today: [],
+    farm: [],
     news: [],
     markets: [],
     local: [],
@@ -117,6 +121,7 @@ export function loadLayout(): DashboardLayout {
 
     const tabs: Record<FarmerTab, BlockId[]> = {
       today: [],
+      farm: [],
       news: [],
       markets: [],
       local: [],

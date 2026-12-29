@@ -27,6 +27,7 @@ import {
   Maximize2,
   Check,
   Newspaper,
+  Tractor,
 } from 'lucide-react';
 import {
   ActiveLayers,
@@ -167,6 +168,7 @@ const NAV_ITEMS: {
   dividerBefore?: boolean;
 }[] = [
   { key: 'today', label: 'Today', icon: CloudSun },
+  { key: 'farm', label: 'Farm', icon: Tractor },
   { key: 'news', label: 'News', icon: Newspaper },
   { key: 'markets', label: 'Markets', icon: Wheat },
   { key: 'local', label: 'Local', icon: MapPin },
@@ -1049,7 +1051,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       {/* Mobile Bottom Tab Bar (< md) */}
       <nav
-        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-5' : 'grid-cols-4'} border-t`}
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-30 grid ${mapsSlot ? 'grid-cols-6' : 'grid-cols-5'} border-t`}
         style={{
           backgroundColor: 'var(--np-surface)',
           borderColor: 'var(--np-border)',
