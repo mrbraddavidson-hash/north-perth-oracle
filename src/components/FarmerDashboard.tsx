@@ -96,7 +96,6 @@ import {
   PricesTabHero,
 } from './VisualWidgets';
 import { DeepTelemetryPanel } from './DeepTelemetryPanel';
-import { Ontario511Card } from './Ontario511Card';
 import { PythiaCard } from './PythiaCard';
 
 const NewsPortalView = lazy(() =>
@@ -396,9 +395,6 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </section>
         );
       }
-
-      case 'ontario-511':
-        return <Ontario511Card onOpenRoadsModal={onOpenRoadsModal} />;
 
       case 'news-portal':
         return (
