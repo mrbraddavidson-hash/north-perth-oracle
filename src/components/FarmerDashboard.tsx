@@ -327,6 +327,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           <WeatherHeroExpanded
             weather={weather}
             weatherLoading={weatherLoading}
+            soil={soil}
             onOpenRoadsModal={onOpenRoadsModal}
             onOpenMaps={mapsSlot ? () => handleSelectNav('maps') : undefined}
           />

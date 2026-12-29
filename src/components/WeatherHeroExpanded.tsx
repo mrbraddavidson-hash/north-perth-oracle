@@ -14,7 +14,9 @@ import {
   Wind,
 } from 'lucide-react';
 import type { WeatherTelemetry } from '../services/types';
+import type { SoilTelemetry } from '../services/agri';
 import { getWeatherHeroGradient, SnowParticles } from './VisualWidgets';
+import { AtmosphericInstruments } from './DeepTelemetryPanel';
 
 const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
@@ -43,9 +45,10 @@ function WeatherGlyph({ code, isDay = true, className = 'w-4 h-4' }: { code: num
 export const WeatherHeroExpanded: React.FC<{
   weather: WeatherTelemetry | null;
   weatherLoading: boolean;
+  soil?: SoilTelemetry | null;
   onOpenRoadsModal: () => void;
   onOpenMaps?: () => void;
-}> = ({ weather, weatherLoading, onOpenRoadsModal, onOpenMaps }) => {
+}> = ({ weather, weatherLoading, soil = null, onOpenRoadsModal, onOpenMaps }) => {
   const heroStyle = getWeatherHeroGradient(weather);
   const today = weather?.dailyForecast?.[0];
   const hourly = weather?.hourlyForecast ?? [];
@@ -205,7 +208,18 @@ export const WeatherHeroExpanded: React.FC<{
         </div>
       </div>
 
-      {/* 2. Next 24 Hours Forecast + Temperature Curve */}
+      {/* 2. Atmospheric Instruments (Wind Compass, Barometer, Dew Point, Rings, UV Arc, Solar/Snow/VPD) */}
+      <div
+        className="p-4 sm:px-6 border-b space-y-2.5"
+        style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+      >
+        <h3 className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+          Atmospheric Instruments
+        </h3>
+        <AtmosphericInstruments weather={weather} soil={soil} />
+      </div>
+
+      {/* 3. Next 24 Hours Forecast + Temperature Curve */}
       {hourly.length > 0 && (
         <div
           className="p-4 sm:px-6 border-b space-y-2.5"

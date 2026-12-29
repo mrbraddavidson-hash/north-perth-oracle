@@ -260,6 +260,164 @@ const SoilBar: React.FC<{ label: string; pct?: number }> = ({ label, pct }) => {
   );
 };
 
+export const AtmosphericInstruments: React.FC<{
+  weather: WeatherTelemetry | null;
+  soil: SoilTelemetry | null;
+}> = ({ weather, soil }) => {
+  const dewSpread =
+    weather && weather.dewPointC !== null && Number.isFinite(weather.dewPointC)
+      ? weather.temperatureC - weather.dewPointC
+      : null;
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+      <WindCompassDial
+        speed={weather?.windSpeedKmh ?? 0}
+        gusts={weather?.windGustsKmh ?? 0}
+        deg={weather?.windDirectionDeg ?? 0}
+      />
+      <PressureGauge hpa={weather?.barometricPressureHpa ?? 1013.2} />
+      <div className="sm:col-span-2 grid grid-cols-2 gap-2.5">
+        {/* Dew Point & Spread Visual */}
+        <div className="p-3 rounded-xl border flex flex-col justify-between gap-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Dew Point</span>
+            {dewSpread !== null && (
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--np-accent-soft)', color: 'var(--np-accent-ink)' }}>
+                Δ{dewSpread.toFixed(1)}°
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5">
+            <svg width="24" height="52" viewBox="0 0 24 52" className="flex-shrink-0" aria-label="Dew point thermometer">
+              <rect x="8" y="4" width="8" height="34" rx="4" fill="var(--np-surface)" stroke="var(--np-border)" strokeWidth="1.5" />
+              <circle cx="12" cy="41" r="7" fill="#0ea5e9" stroke="var(--np-border)" strokeWidth="1.5" />
+              {(() => {
+                const dp = weather?.dewPointC ?? 0;
+                const norm = Math.max(0.08, Math.min(1, (dp + 25) / 55));
+                const h = norm * 28;
+                return <rect x="10" y={36 - h} width="4" height={h + 2} rx="2" fill="#0ea5e9" />;
+              })()}
+            </svg>
+            <div className="space-y-1 min-w-0">
+              <div className="text-xl font-extrabold leading-none">
+                {weather?.dewPointC != null ? `${weather.dewPointC.toFixed(1)}°C` : '—'}
+              </div>
+              <div className="text-[10px] font-semibold" style={{ color: 'var(--np-muted)' }}>
+                {dewSpread !== null && dewSpread <= 2 ? 'Fog / frost risk' : 'Condensation gap'}
+              </div>
+              {soil?.et0Mm != null && (
+                <div className="text-[10px]" style={{ color: 'var(--np-muted)' }}>
+                  ET₀ {soil.et0Mm.toFixed(2)} mm
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Dual Ring Gauges: Humidity & Cloud Cover */}
+        <div className="p-3 rounded-xl border flex items-center justify-around gap-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+          <MiniRingGauge
+            value={weather?.humidityPercent ?? 0}
+            max={100}
+            color="#0ea5e9"
+            label="Humidity"
+            display={weather ? `${weather.humidityPercent}%` : '—'}
+          />
+          <MiniRingGauge
+            value={weather?.cloudCoverPercent ?? 0}
+            max={100}
+            color="#64748b"
+            label="Clouds"
+            display={weather ? `${weather.cloudCoverPercent}%` : '—'}
+          />
+        </div>
+
+        {/* UV Index Arc Gauge */}
+        <div className="p-3 rounded-xl border flex flex-col items-center justify-center gap-1" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+          <div className="text-[10px] font-bold uppercase w-full flex items-center justify-between" style={{ color: 'var(--np-muted)' }}>
+            <span>UV Index</span>
+            <span style={{ color: weather?.uv_index != null ? uvColor(weather.uv_index) : 'var(--np-muted)' }}>
+              {weather?.uv_index != null ? uvLabel(weather.uv_index) : '—'}
+            </span>
+          </div>
+          <svg width="110" height="58" viewBox="0 0 110 58" aria-label="UV index arc">
+            <defs>
+              <linearGradient id="uvGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#16a34a" />
+                <stop offset="35%" stopColor="#eab308" />
+                <stop offset="68%" stopColor="#ea580c" />
+                <stop offset="100%" stopColor="#dc2626" />
+              </linearGradient>
+            </defs>
+            <path d="M 12 50 A 43 43 0 0 1 98 50" fill="none" stroke="var(--np-surface)" strokeWidth="9" strokeLinecap="round" />
+            <path d="M 12 50 A 43 43 0 0 1 98 50" fill="none" stroke="url(#uvGrad)" strokeWidth="6" strokeLinecap="round" />
+            {(() => {
+              const uv = Math.max(0, Math.min(11, weather?.uv_index ?? 0));
+              const ang = Math.PI - (uv / 11) * Math.PI;
+              const x = 55 + Math.cos(ang) * 43;
+              const y = 50 - Math.sin(ang) * 43;
+              return <circle cx={x} cy={y} r="5.5" fill="var(--np-ink)" stroke="#ffffff" strokeWidth="2" />;
+            })()}
+            <text x="55" y="48" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--np-ink)">
+              {weather?.uv_index != null ? weather.uv_index.toFixed(1) : '—'}
+            </text>
+          </svg>
+        </div>
+
+        {/* Visual Solar, Snow & VPD Bars */}
+        <div className="p-3 rounded-xl border space-y-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+          <div className="space-y-0.5">
+            <div className="flex justify-between text-[10px] font-bold">
+              <span style={{ color: 'var(--np-muted)' }}>SOLAR</span>
+              <span>{weather?.shortwave_radiation != null ? `${Math.round(weather.shortwave_radiation)} W/m²` : '—'}</span>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, ((weather?.shortwave_radiation ?? 0) / 900) * 100)}%`,
+                  background: 'linear-gradient(90deg, #f59e0b, #fbbf24)',
+                }}
+              />
+            </div>
+          </div>
+          <div className="space-y-0.5">
+            <div className="flex justify-between text-[10px] font-bold">
+              <span style={{ color: 'var(--np-muted)' }}>SNOW</span>
+              <span>{weather?.snow_depth != null ? `${(weather.snow_depth * 100).toFixed(1)} cm` : '—'}</span>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, ((weather?.snow_depth ?? 0) * 100 / 60) * 100)}%`,
+                  background: 'linear-gradient(90deg, #38bdf8, #bae6fd)',
+                }}
+              />
+            </div>
+          </div>
+          <div className="space-y-0.5">
+            <div className="flex justify-between text-[10px] font-bold">
+              <span style={{ color: 'var(--np-muted)' }}>VPD</span>
+              <span>{soil ? `${soil.vpdKpa.toFixed(2)} kPa` : '—'}</span>
+            </div>
+            <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${soil ? Math.min(100, (soil.vpdKpa / 2.5) * 100) : 0}%`,
+                  background: 'linear-gradient(90deg, #10b981, #f59e0b)',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const DeepTelemetryPanel: React.FC<{
   weather: WeatherTelemetry | null;
   soil: SoilTelemetry | null;
@@ -304,160 +462,7 @@ export const DeepTelemetryPanel: React.FC<{
 
   return (
     <div className="space-y-4">
-      {/* 1. Visual Instrument Dials: Wind Compass + Barometer + Atmospheric Meters (no duplicate Temp/Feels headline) */}
-      <section className="np-card p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-2 font-bold text-sm">
-          <Gauge className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-          <span>Atmospheric Instruments (Listowel)</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
-          <WindCompassDial
-            speed={weather?.windSpeedKmh ?? 0}
-            gusts={weather?.windGustsKmh ?? 0}
-            deg={weather?.windDirectionDeg ?? 0}
-          />
-          <PressureGauge hpa={weather?.barometricPressureHpa ?? 1013.2} />
-          <div className="sm:col-span-2 grid grid-cols-2 gap-2.5">
-            {/* Dew Point & Spread Visual */}
-            <div className="p-3 rounded-xl border flex flex-col justify-between gap-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Dew Point</span>
-                {dewSpread !== null && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--np-accent-soft)', color: 'var(--np-accent-ink)' }}>
-                    Δ{dewSpread.toFixed(1)}°
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2.5">
-                <svg width="24" height="52" viewBox="0 0 24 52" className="flex-shrink-0" aria-label="Dew point thermometer">
-                  <rect x="8" y="4" width="8" height="34" rx="4" fill="var(--np-surface)" stroke="var(--np-border)" strokeWidth="1.5" />
-                  <circle cx="12" cy="41" r="7" fill="#0ea5e9" stroke="var(--np-border)" strokeWidth="1.5" />
-                  {(() => {
-                    const dp = weather?.dewPointC ?? 0;
-                    const norm = Math.max(0.08, Math.min(1, (dp + 25) / 55));
-                    const h = norm * 28;
-                    return <rect x="10" y={36 - h} width="4" height={h + 2} rx="2" fill="#0ea5e9" />;
-                  })()}
-                </svg>
-                <div className="space-y-1 min-w-0">
-                  <div className="text-xl font-extrabold leading-none">
-                    {weather?.dewPointC != null ? `${weather.dewPointC.toFixed(1)}°C` : '—'}
-                  </div>
-                  <div className="text-[10px] font-semibold" style={{ color: 'var(--np-muted)' }}>
-                    {dewSpread !== null && dewSpread <= 2 ? 'Fog / frost risk' : 'Condensation gap'}
-                  </div>
-                  {soil?.et0Mm != null && (
-                    <div className="text-[10px]" style={{ color: 'var(--np-muted)' }}>
-                      ET₀ {soil.et0Mm.toFixed(2)} mm
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Dual Ring Gauges: Humidity & Cloud Cover */}
-            <div className="p-3 rounded-xl border flex items-center justify-around gap-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <MiniRingGauge
-                value={weather?.humidityPercent ?? 0}
-                max={100}
-                color="#0ea5e9"
-                label="Humidity"
-                display={weather ? `${weather.humidityPercent}%` : '—'}
-              />
-              <MiniRingGauge
-                value={weather?.cloudCoverPercent ?? 0}
-                max={100}
-                color="#64748b"
-                label="Clouds"
-                display={weather ? `${weather.cloudCoverPercent}%` : '—'}
-              />
-            </div>
-
-            {/* UV Index Arc Gauge */}
-            <div className="p-3 rounded-xl border flex flex-col items-center justify-center gap-1" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <div className="text-[10px] font-bold uppercase w-full flex items-center justify-between" style={{ color: 'var(--np-muted)' }}>
-                <span>UV Index</span>
-                <span style={{ color: weather?.uv_index != null ? uvColor(weather.uv_index) : 'var(--np-muted)' }}>
-                  {weather?.uv_index != null ? uvLabel(weather.uv_index) : '—'}
-                </span>
-              </div>
-              <svg width="110" height="58" viewBox="0 0 110 58" aria-label="UV index arc">
-                <defs>
-                  <linearGradient id="uvGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#16a34a" />
-                    <stop offset="35%" stopColor="#eab308" />
-                    <stop offset="68%" stopColor="#ea580c" />
-                    <stop offset="100%" stopColor="#dc2626" />
-                  </linearGradient>
-                </defs>
-                <path d="M 12 50 A 43 43 0 0 1 98 50" fill="none" stroke="var(--np-surface)" strokeWidth="9" strokeLinecap="round" />
-                <path d="M 12 50 A 43 43 0 0 1 98 50" fill="none" stroke="url(#uvGrad)" strokeWidth="6" strokeLinecap="round" />
-                {(() => {
-                  const uv = Math.max(0, Math.min(11, weather?.uv_index ?? 0));
-                  const ang = Math.PI - (uv / 11) * Math.PI;
-                  const x = 55 + Math.cos(ang) * 43;
-                  const y = 50 - Math.sin(ang) * 43;
-                  return <circle cx={x} cy={y} r="5.5" fill="var(--np-ink)" stroke="#ffffff" strokeWidth="2" />;
-                })()}
-                <text x="55" y="48" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--np-ink)">
-                  {weather?.uv_index != null ? weather.uv_index.toFixed(1) : '—'}
-                </text>
-              </svg>
-            </div>
-
-            {/* Visual Solar, Snow & VPD Bars */}
-            <div className="p-3 rounded-xl border space-y-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <div className="space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold">
-                  <span style={{ color: 'var(--np-muted)' }}>SOLAR</span>
-                  <span>{weather?.shortwave_radiation != null ? `${Math.round(weather.shortwave_radiation)} W/m²` : '—'}</span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, ((weather?.shortwave_radiation ?? 0) / 900) * 100)}%`,
-                      background: 'linear-gradient(90deg, #f59e0b, #fbbf24)',
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold">
-                  <span style={{ color: 'var(--np-muted)' }}>SNOW</span>
-                  <span>{weather?.snow_depth != null ? `${(weather.snow_depth * 100).toFixed(1)} cm` : '—'}</span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, ((weather?.snow_depth ?? 0) * 100 / 60) * 100)}%`,
-                      background: 'linear-gradient(90deg, #38bdf8, #bae6fd)',
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold">
-                  <span style={{ color: 'var(--np-muted)' }}>VPD</span>
-                  <span>{soil ? `${soil.vpdKpa.toFixed(2)} kPa` : '—'}</span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${soil ? Math.min(100, (soil.vpdKpa / 2.5) * 100) : 0}%`,
-                      background: 'linear-gradient(90deg, #10b981, #f59e0b)',
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Solar Arc + Moon Disc & 5-Layer Soil Profile + Rain/CHU */}
+      {/* 1. Solar Arc + Moon Disc & 5-Layer Soil Profile + Rain/CHU */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="np-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm">
