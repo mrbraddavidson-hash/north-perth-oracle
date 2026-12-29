@@ -257,29 +257,6 @@ export const DeepTelemetryPanel: React.FC<{
 
   return (
     <div className="space-y-4">
-      {/* Header Banner */}
-      <div
-        className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3"
-        style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
-      >
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight">
-            <Activity className="w-5 h-5" style={{ color: 'var(--np-accent)' }} />
-            <span>Live Telemetry &amp; Field Sensors</span>
-          </div>
-          <p className="text-xs sm:text-sm" style={{ color: 'var(--np-muted)' }}>
-            Wind &amp; Barometer • Solar &amp; Burn Cutoff • 5-Layer Soil, Rain &amp; CHU • Kp &amp; ISS • Maitland Watershed
-          </p>
-        </div>
-        <span
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold"
-          style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-accent)' }}
-        >
-          <Radio className="w-3.5 h-3.5" />
-          Live Public Feeds
-        </span>
-      </div>
-
       {/* 1. Visual Instrument Dials: Wind Compass + Barometer + Atmospheric Meters (no duplicate Temp/Feels headline) */}
       <section className="np-card p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 font-bold text-sm">
