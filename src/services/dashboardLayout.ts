@@ -46,8 +46,11 @@ export interface BlockMeta {
 }
 
 export const BLOCK_CATALOG: BlockMeta[] = [
-  // Today — Morning check: weather, alerts & daily service status
+  // Today — Morning check: weather, live telemetry, field/barn checks & daily service status
   { id: 'weather-hero', title: 'Weather & 3-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'today', defaultSpan: 'half' },
+  { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'outages', title: 'Power Outages (Hydro One)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'buses', title: 'School Buses (HPSTS)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
@@ -65,11 +68,8 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'markets', defaultSpan: 'full' },
   { id: 'pythia', title: 'Project Pythia — Forecasts & Signals', defaultTab: 'markets', defaultSpan: 'full' },
 
-  // Local — Highway cams, live telemetry, field/barn checks, recreation, events & directory
+  // Local — Highway cams, recreation, events, opportunities & directory
   { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'local', defaultSpan: 'half' },
-  { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'local', defaultSpan: 'half' },
   { id: 'skating', title: 'Public Skating Schedule (2026/27)', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'newsletter', title: 'Events, Drop-In & Seniors', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'opportunities', title: 'Town & Farm Opportunities', defaultTab: 'local', defaultSpan: 'full' },
@@ -87,7 +87,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v5';
+const STORAGE_KEY = 'np_dashboard_layout_v6';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
