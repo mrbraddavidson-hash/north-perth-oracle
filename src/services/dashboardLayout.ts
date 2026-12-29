@@ -26,6 +26,7 @@ export type BlockId =
   | 'telemetry-console'
   | 'spraying'
   | 'livestock'
+  | 'agri-hubs'
   | 'air-quality'
   | 'outages'
   | 'buses'
@@ -57,9 +58,10 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'garbage', title: 'Garbage & Recycling Schedule', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'landfill', title: 'Elma Landfill Status & Hours', defaultTab: 'today', defaultSpan: 'half' },
 
-  // Farm — Spraying & barn/livestock conditions
+  // Farm — Spraying, barn/livestock conditions & local ag directory
   { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
+  { id: 'agri-hubs', title: 'Local Elevators, Feed Mills & Auction', defaultTab: 'farm', defaultSpan: 'full' },
 
   // News — Unified stories, sports, municipal & ag notices
   { id: 'news-portal', title: 'News, Sports, Municipal & Ag Notices', defaultTab: 'news', defaultSpan: 'full' },
@@ -76,7 +78,7 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'skating', title: 'Public Skating Schedule (2026/27)', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'newsletter', title: 'Events, Drop-In & Seniors', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'opportunities', title: 'Town & Farm Opportunities', defaultTab: 'local', defaultSpan: 'full' },
-  { id: 'community', title: 'Arenas, Events & Agri Hubs', defaultTab: 'local', defaultSpan: 'full' },
+  { id: 'community', title: 'Arenas & Events', defaultTab: 'local', defaultSpan: 'full' },
   { id: 'quick-call', title: 'Quick-Call Numbers', defaultTab: 'local', defaultSpan: 'full' },
 ];
 

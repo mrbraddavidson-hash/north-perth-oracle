@@ -83,6 +83,7 @@ import {
   CommunityNewsletterCard,
   TownOpportunitiesCard,
   CommunityAndMoreCard,
+  AgriHubsCard,
   OntarioFuelCard,
   BrusselsLivestockCard,
   StatusPill,
@@ -586,6 +587,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </section>
         );
 
+      case 'agri-hubs':
+        return <AgriHubsCard />;
       case 'air-quality':
         return <UnifiedAirQualityCard />;
       case 'outages':

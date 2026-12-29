@@ -1246,74 +1246,61 @@ export const CommunityNewsletterCard: React.FC = () => {
   );
 };
 
-export const CommunityAndMoreCard: React.FC = () => {
-  const [showDirectory, setShowDirectory] = useState(false);
+export const AgriHubsCard: React.FC = () => (
+  <section className="np-card p-5 space-y-3">
+    <h3 className="flex items-center gap-2 text-base font-bold">
+      <Building2 className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+      <span>Local Elevators, Feed Mills &amp; Livestock Auction ({NORTH_PERTH_AGRI_HUBS.length})</span>
+    </h3>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      {NORTH_PERTH_AGRI_HUBS.map((hub) => (
+        <div key={hub.id} className="np-well p-3 space-y-0.5">
+          <div className="text-sm font-bold">{hub.name}</div>
+          <div className="text-xs font-medium" style={{ color: 'var(--np-accent-ink)' }}>{hub.town}</div>
+          <p className="text-xs" style={{ color: 'var(--np-muted)' }}>{hub.description}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+);
 
-  return (
-    <section className="np-card p-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-base font-bold">
-          <Calendar className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-          <span>Arenas, Events &amp; Local Links</span>
-        </h3>
-      </div>
+export const CommunityAndMoreCard: React.FC = () => (
+  <section className="np-card p-5 space-y-4">
+    <div className="flex items-center justify-between">
+      <h3 className="flex items-center gap-2 text-base font-bold">
+        <Calendar className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+        <span>Arenas, Events &amp; Local Links</span>
+      </h3>
+    </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {[
-          { name: 'Steve Kerr & Arenas', sub: 'Facilities, ice & rentals • Listowel', url: 'https://www.northperth.ca/recreation-culture-community/facilities-and-rentals/' },
-          { name: 'Skating & Rec Programs', sub: 'Public skating, shinny & programs', url: 'https://www.northperth.ca/recreation-culture-community/recreation-and-community-programs/' },
-          { name: 'North Perth Events', sub: 'Community calendar & events', url: 'https://events.northperth.ca/' },
-        ].map((l) => (
-          <a
-            key={l.name}
-            href={l.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="np-well p-3 flex items-center justify-between gap-2 hover:opacity-85 transition-opacity"
-          >
-            <div className="min-w-0">
-              <div className="text-sm font-semibold truncate">{l.name}</div>
-              <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>{l.sub}</div>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
-          </a>
-        ))}
-      </div>
-
-      <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
-        <Radio className="w-3.5 h-3.5 inline mr-1" />
-        Handheld VHF Scanner: North Perth Fire Dispatch <strong>154.680 MHz</strong> (PL 107.2) • Fireground <strong>158.430 MHz</strong> (OPP/EMS encrypted).
-      </div>
-
-      {/* Collapsible Elevators & Feed Mills so page stays concise */}
-      <div className="pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
-        <button
-          onClick={() => setShowDirectory((v) => !v)}
-          className="w-full flex items-center justify-between text-sm font-semibold cursor-pointer py-1"
-          style={{ color: 'var(--np-accent-ink)' }}
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {[
+        { name: 'Steve Kerr & Arenas', sub: 'Facilities, ice & rentals • Listowel', url: 'https://www.northperth.ca/recreation-culture-community/facilities-and-rentals/' },
+        { name: 'Skating & Rec Programs', sub: 'Public skating, shinny & programs', url: 'https://www.northperth.ca/recreation-culture-community/recreation-and-community-programs/' },
+        { name: 'North Perth Events', sub: 'Community calendar & events', url: 'https://events.northperth.ca/' },
+      ].map((l) => (
+        <a
+          key={l.name}
+          href={l.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="np-well p-3 flex items-center justify-between gap-2 hover:opacity-85 transition-opacity"
         >
-          <span className="inline-flex items-center gap-1.5">
-            <Building2 className="w-4 h-4" />
-            Local Elevators, Feed Mills &amp; Livestock Auction ({NORTH_PERTH_AGRI_HUBS.length})
-          </span>
-          {showDirectory ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
-
-        {showDirectory && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
-            {NORTH_PERTH_AGRI_HUBS.map((hub) => (
-              <div key={hub.id} className="np-well p-3 space-y-0.5">
-                <div className="text-sm font-bold">{hub.name}</div>
-                <div className="text-xs font-medium" style={{ color: 'var(--np-accent-ink)' }}>{hub.town}</div>
-                <p className="text-xs" style={{ color: 'var(--np-muted)' }}>{hub.description}</p>
-              </div>
-            ))}
+          <div className="min-w-0">
+            <div className="text-sm font-semibold truncate">{l.name}</div>
+            <div className="text-xs truncate" style={{ color: 'var(--np-muted)' }}>{l.sub}</div>
           </div>
-        )}
-      </div>
-    </section>
-  );
-};
+          <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
+        </a>
+      ))}
+    </div>
+
+    <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
+      <Radio className="w-3.5 h-3.5 inline mr-1" />
+      Handheld VHF Scanner: North Perth Fire Dispatch <strong>154.680 MHz</strong> (PL 107.2) • Fireground <strong>158.430 MHz</strong> (OPP/EMS encrypted).
+    </div>
+  </section>
+);
 
 // ============================================================================
 // 7. PRICES TAB CARDS (Ontario Pump Prices, Brussels Livestock, Field Crop News)
