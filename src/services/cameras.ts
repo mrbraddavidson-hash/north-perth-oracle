@@ -706,10 +706,6 @@ export function cameraPopupHtml(cam: import('./types').TrafficCamera): string {
         ${views.length > 1 ? `<span class="text-indigo-300 font-semibold">${views.length} angles</span>` : ''}
       </div>
       ${angleButtons}
-      <a data-cam-link href="https://511on.ca/map/Cctv/${first?.id ?? ''}" target="_blank" rel="noopener noreferrer"
-         class="flex items-center justify-center w-full py-1.5 rounded bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 hover:text-white border border-indigo-500/40 text-[11px] font-bold no-underline">
-        OPEN ON 511ON.CA ↗
-      </a>
     </div>`;
 }
 
@@ -732,7 +728,6 @@ export function attachLiveCamera(root: HTMLElement | null | undefined, cam: impo
   const ageEl = container.querySelector<HTMLElement>('[data-cam-age]');
   const statusEl = container.querySelector<HTMLElement>('[data-cam-status]');
   const dirEl = container.querySelector<HTMLElement>('[data-cam-dir]');
-  const linkEl = container.querySelector<HTMLAnchorElement>('[data-cam-link]');
   let viewId = views[0].id;
   let stopped = false;
   let shownViewId: number | null = null; // view whose snapshot is currently on screen
@@ -760,7 +755,7 @@ export function attachLiveCamera(root: HTMLElement | null | undefined, cam: impo
       window.clearTimeout(retryTimer);
       retryTimer = window.setTimeout(() => void refresh(), 4000);
     } else {
-      setStatus('Camera image unavailable right now. Try OPEN ON 511ON.CA below.');
+      setStatus('Camera image unavailable right now.');
     }
   };
 
@@ -797,7 +792,6 @@ export function attachLiveCamera(root: HTMLElement | null | undefined, cam: impo
         .replace(/bg-\S+ border-\S+ text-\S+/, active ? 'bg-indigo-900 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-400');
     });
     if (dirEl && view) dirEl.textContent = view.description;
-    if (linkEl) linkEl.href = `https://511on.ca/map/Cctv/${viewId}`;
     if (ageEl) ageEl.textContent = 'Loading…';
     failures = 0;
     window.clearTimeout(retryTimer);
