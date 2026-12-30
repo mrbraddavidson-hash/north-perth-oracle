@@ -48,11 +48,11 @@ export interface BlockMeta {
 }
 
 export const BLOCK_CATALOG: BlockMeta[] = [
-  // Today — Morning check: weather, live telemetry & daily service status
-  { id: 'weather-hero', title: 'Weather, 24-Hour & 7-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
-  { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'today', defaultSpan: 'full' },
+  // Today — Morning check: power & buses first, then weather, telemetry & daily services
   { id: 'outages', title: 'Power Outages (Hydro One)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'buses', title: 'School Buses (HPSTS)', defaultTab: 'today', defaultSpan: 'half' },
+  { id: 'weather-hero', title: 'Weather, 24-Hour & 7-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'garbage', title: 'Garbage & Recycling Schedule', defaultTab: 'today', defaultSpan: 'half' },
@@ -92,7 +92,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v7';
+const STORAGE_KEY = 'np_dashboard_layout_v8';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
