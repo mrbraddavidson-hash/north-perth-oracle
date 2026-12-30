@@ -6,6 +6,79 @@ interface Env {
 
 const DEFAULT_ENDPOINT = 'https://projectpythia.com/mcp';
 
+// Detects Cyrillic, Hebrew, Arabic, Devanagari, Thai, Japanese, Chinese, Korean, Greek
+const NON_LATIN_RE =
+  /[\u0370-\u03FF\u0400-\u052F\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+
+// Lightweight per-isolate cache so repeated polls never re-translate the same text
+const translationCache = new Map<string, string>();
+
+async function translateToEnglish(text: string): Promise<string> {
+  const trimmed = text.trim();
+  if (!trimmed || !NON_LATIN_RE.test(trimmed)) return text;
+
+  const key = trimmed.slice(0, 480);
+  const cached = translationCache.get(key);
+  if (cached) return cached;
+
+  try {
+    const q = encodeURIComponent(key);
+    const res = await fetch(`https://api.mymemory.translated.net/get?q=${q}&langpair=autodetect|en`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return text;
+    const json = (await res.json()) as {
+      responseStatus?: number;
+      responseData?: { translatedText?: string };
+    };
+    const translated = json?.responseData?.translatedText;
+    if (json?.responseStatus === 200 && translated && translated.trim()) {
+      const cleaned = translated.trim();
+      if (translationCache.size > 400) translationCache.clear();
+      translationCache.set(key, cleaned);
+      return cleaned;
+    }
+  } catch {
+    // Graceful fallback: return original text on network error
+  }
+  return text;
+}
+
+async function translateJsonStrings(data: unknown, budget: { left: number }): Promise<unknown> {
+  if (typeof data === 'string') {
+    if (!NON_LATIN_RE.test(data) || budget.left <= 0) return data;
+    // Handle multi-line world_brief text line by line so only foreign lines hit the API
+    if (data.includes('\n')) {
+      const lines = data.split('\n');
+      const out = await Promise.all(
+        lines.map(async (line) => {
+          if (!NON_LATIN_RE.test(line) || budget.left <= 0) return line;
+          budget.left--;
+          return translateToEnglish(line);
+        })
+      );
+      return out.join('\n');
+    }
+    budget.left--;
+    return translateToEnglish(data);
+  }
+  if (Array.isArray(data)) {
+    return Promise.all(data.map((item) => translateJsonStrings(item, budget)));
+  }
+  if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    const skipKeys = new Set(['url', 'link', 'id', 'symbol', 'raw']);
+    const entries = await Promise.all(
+      Object.entries(obj).map(async ([k, v]) => {
+        if (skipKeys.has(k)) return [k, v] as const;
+        return [k, await translateJsonStrings(v, budget)] as const;
+      })
+    );
+    return Object.fromEntries(entries);
+  }
+  return data;
+}
+
 const ALLOWED_TOOLS = new Set([
   'world_brief',
   'get_events',
@@ -103,7 +176,16 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     }
 
     const text = rpc.result?.content?.[0]?.text;
-    const payload = text ? text : JSON.stringify(rpc.result ?? {});
+    let payload = text ? text : JSON.stringify(rpc.result ?? {});
+
+    // Automatically translate non-English (Cyrillic/Arabic/CJK/etc.) text to English
+    try {
+      const parsed = JSON.parse(payload);
+      const translated = await translateJsonStrings(parsed, { left: 20 });
+      payload = JSON.stringify(translated);
+    } catch {
+      // Leave payload as-is if not JSON
+    }
 
     return new Response(payload, {
       status: 200,
