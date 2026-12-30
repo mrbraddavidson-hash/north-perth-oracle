@@ -17,6 +17,7 @@ export const TAB_LABELS: Record<FarmerTab, string> = {
 
 export type BlockId =
   | 'weather-hero'
+  | 'local-gauges'
   | 'news-portal'
   | 'prices-markets'
   | 'fuel'
@@ -60,6 +61,7 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'garbage', title: 'Garbage & Recycling Schedule', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'landfill', title: 'Elma Landfill Status & Hours', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'weather-hero', title: 'Weather, 24-Hour & 7-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'local-gauges', title: 'Local Risk, Radar, Lake Huron & Ontario Grid Gauges', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
@@ -104,7 +106,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v20';
+const STORAGE_KEY = 'np_dashboard_layout_v21';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {

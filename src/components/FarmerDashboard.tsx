@@ -105,6 +105,7 @@ import { FarmCalculatorsCard } from './FarmCalculatorsCard';
 import { FarmMoreCard } from './FarmMoreCard';
 import { FarmAuctionsCard } from './FarmAuctionsCard';
 import { MarketsOverviewCard } from './MarketsOverviewCard';
+import { LocalGaugesCard } from './LocalGaugesCard';
 
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
@@ -337,6 +338,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             onOpenMaps={mapsSlot ? () => handleSelectNav('maps') : undefined}
           />
         );
+
+      case 'local-gauges':
+        return <LocalGaugesCard weather={weather} />;
 
       case 'news-portal':
         return (
