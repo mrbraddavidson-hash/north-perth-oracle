@@ -151,8 +151,14 @@ const COMMODITY_SYMBOLS = [
   { symbol: 'ZC=F', name: 'Corn (CBOT)', unit: '$/bu', divisor: 100 },
   { symbol: 'ZS=F', name: 'Soybeans (CBOT)', unit: '$/bu', divisor: 100 },
   { symbol: 'ZW=F', name: 'SRW Wheat (CBOT)', unit: '$/bu', divisor: 100 },
+  { symbol: 'KE=F', name: 'HRW Wheat (KCBT)', unit: '$/bu', divisor: 100 },
+  { symbol: 'ZO=F', name: 'Oats (CBOT)', unit: '$/bu', divisor: 100 },
+  { symbol: 'ZM=F', name: 'Soybean Meal (CBOT)', unit: '$/ton', divisor: 1 },
+  { symbol: 'ZL=F', name: 'Soybean Oil (CBOT)', unit: '¢/lb', divisor: 1 },
   { symbol: 'LE=F', name: 'Live Cattle (CME)', unit: '¢/lb', divisor: 1 },
+  { symbol: 'GF=F', name: 'Feeder Cattle (CME)', unit: '¢/lb', divisor: 1 },
   { symbol: 'HE=F', name: 'Lean Hogs (CME)', unit: '¢/lb', divisor: 1 },
+  { symbol: 'DC=F', name: 'Class III Milk (CME)', unit: '$/cwt', divisor: 1 },
 ];
 
 export async function fetchLiveCommodities(): Promise<CommodityFuture[]> {

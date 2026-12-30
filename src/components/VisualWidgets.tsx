@@ -665,13 +665,20 @@ export const PricesTabHero: React.FC<{
     const pct = Number.isFinite(c.changePercent) ? c.changePercent : 0;
     const sign = pct > 0 ? '+' : '';
     const isCents = c.unit.startsWith('¢');
-    const shortName = c.name.replace(/\s*\(CBOT\)|\s*\(CME\)|\s*\(NYMEX\)/gi, '');
+    const isPerBu = c.unit === '$/bu';
+    const shortName = c.name.replace(/\s*\(CBOT\)|\s*\(CME\)|\s*\(KCBT\)|\s*\(NYMEX\)/gi, '');
     const cadSub =
-      usdCadRate && !isCents ? `CAD $${(c.price * usdCadRate).toFixed(2)}/bu` : c.exchange;
+      usdCadRate && isPerBu
+        ? `CAD $${(c.price * usdCadRate).toFixed(2)}/bu`
+        : usdCadRate && c.unit === '$/ton'
+        ? `CAD $${(c.price * usdCadRate).toFixed(0)}/ton`
+        : usdCadRate && c.unit === '$/cwt'
+        ? `CAD $${(c.price * usdCadRate).toFixed(2)}/cwt`
+        : c.exchange;
     stats.push({
       label: c.contract ? `${shortName} (${c.contract})` : shortName,
       value: isCents ? `${c.price.toFixed(2)} ${c.unit}` : `$${c.price.toFixed(2)}`,
-      sub: isCents ? `${c.exchange} ${c.unit}` : `USD/bu • ${cadSub}`,
+      sub: isCents ? `${c.exchange} ${c.unit}` : `USD${c.unit.replace('$', '')} • ${cadSub}`,
       delta: `${sign}${pct.toFixed(2)}%`,
       deltaTone: pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat',
     });
