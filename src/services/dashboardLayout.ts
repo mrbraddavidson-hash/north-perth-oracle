@@ -55,6 +55,7 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'garbage', title: 'Garbage & Recycling Schedule', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'landfill', title: 'Elma Landfill Status & Hours', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'weather-hero', title: 'Weather, 24-Hour & 7-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
@@ -64,7 +65,6 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'soil-rain', title: 'Soil Profile, Rainfall & Season CHU', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'prices-markets', title: 'CBOT / CME Futures & FX', defaultTab: 'farm', defaultSpan: 'full' },
-  { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'agri-hubs', title: 'Local Elevators, Feed Mills & Auction', defaultTab: 'farm', defaultSpan: 'full' },
@@ -94,7 +94,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v11';
+const STORAGE_KEY = 'np_dashboard_layout_v12';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
