@@ -76,7 +76,7 @@ const RADAR_PRODUCTS = [
   { key: 'rain', wms: 'RADAR_1KM_RRAI' },
   { key: 'snow', wms: 'RADAR_1KM_RSNO' },
 ] as const;
-const RADAR_FRAME_COUNT = 8; // 8 scans x 6 min = ~45 min loop
+const RADAR_FRAME_COUNT = 4; // 4 scans x 6 min = fast-loading ~24 min loop
 const RADAR_REFRESH_MS = 6 * 60 * 1000; // ECCC publishes a scan every 6 minutes
 const RADAR_FRAME_MS = 700;
 const RADAR_LAST_FRAME_HOLD = 3; // linger on the latest scan for 3 ticks
@@ -263,6 +263,8 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       container: containerRef.current,
       // Several data credits (imagery, ECCC radar, AAFC drought): keep them behind the ⓘ button
       attributionControl: { compact: true },
+      fadeDuration: 0,
+      maxTileCacheSize: 48,
       center: sharedRef.current?.camera
         ? [sharedRef.current.camera.lon, sharedRef.current.camera.lat]
         : [NORTH_PERTH_COORDS[1], NORTH_PERTH_COORDS[0]], // [lon, lat]
@@ -315,6 +317,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             source: 'esri-satellite',
             minzoom: 0,
             maxzoom: 22,
+            paint: { 'raster-fade-duration': 0 },
           },
           {
             id: 'roads-layer',
@@ -322,7 +325,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             source: 'esri-roads',
             minzoom: 6,
             maxzoom: 22,
-            paint: { 'raster-opacity': 0.75 },
+            paint: { 'raster-opacity': 0.75, 'raster-fade-duration': 0 },
           },
           {
             id: 'labels-layer',
@@ -330,7 +333,7 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
             source: 'esri-labels',
             minzoom: 6,
             maxzoom: 22,
-            paint: { 'raster-opacity': 0.85 },
+            paint: { 'raster-opacity': 0.85, 'raster-fade-duration': 0 },
           },
         ],
         terrain: MAP_TERRAIN,
@@ -356,10 +359,8 @@ export const GodsEye3DView: React.FC<GodsEye3DViewProps> = ({
       setCenter([Math.round(c.lng * 1000) / 1000, Math.round(c.lat * 1000) / 1000]);
     };
 
-    map.on('pitch', updateCameraState);
-    map.on('rotate', updateCameraState);
-    map.on('zoom', updateCameraState);
-    map.on('move', updateCameraState);
+    // Update React camera readouts once movement settles instead of every animation frame
+    map.on('moveend', updateCameraState);
 
     mapRef.current = map;
     setMapInst(map);

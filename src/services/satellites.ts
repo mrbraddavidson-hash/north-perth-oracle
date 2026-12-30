@@ -22,9 +22,9 @@ export type SatGroupId = 'stations' | 'visual' | 'gps-ops' | 'weather' | 'starli
 
 export const SAT_GROUPS: { id: SatGroupId; name: string; color: string; defaultOn: boolean }[] = [
   { id: 'stations', name: 'Space stations', color: '#f0abfc', defaultOn: true },
-  { id: 'visual', name: 'Brightest', color: '#e9d5ff', defaultOn: true },
-  { id: 'gps-ops', name: 'GPS', color: '#86efac', defaultOn: true },
-  { id: 'weather', name: 'Weather', color: '#7dd3fc', defaultOn: true },
+  { id: 'visual', name: 'Brightest', color: '#e9d5ff', defaultOn: false },
+  { id: 'gps-ops', name: 'GPS', color: '#86efac', defaultOn: false },
+  { id: 'weather', name: 'Weather', color: '#7dd3fc', defaultOn: false },
   { id: 'starlink', name: 'Starlink', color: '#94a3b8', defaultOn: false },
 ];
 
