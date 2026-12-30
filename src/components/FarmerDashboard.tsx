@@ -342,7 +342,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               </section>
             }
           >
-            <NewsPortalView onOpenRoadsModal={onOpenRoadsModal} />
+            <NewsPortalView />
           </Suspense>
         );
 

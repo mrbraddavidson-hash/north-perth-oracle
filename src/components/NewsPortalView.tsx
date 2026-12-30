@@ -219,21 +219,6 @@ export const NewsPortalView: React.FC<{
               {updatedAt.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}
             </span>
           )}
-          {onOpenRoadsModal && (
-            <button
-              type="button"
-              onClick={onOpenRoadsModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer"
-              style={{
-                backgroundColor: 'var(--np-amber-soft)',
-                borderColor: 'var(--np-amber-border)',
-                color: 'var(--np-amber-ink)',
-              }}
-            >
-              <Construction className="w-3.5 h-3.5" />
-              <span>Road Closures</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={loadAll}
