@@ -655,7 +655,7 @@ export const DeepTelemetryPanel: React.FC<{
     <div className="space-y-4">
       {/* 1. Solar Arc + Moon Disc & Geomagnetic Kp + ISS Orbit */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="np-card p-4 sm:p-5 space-y-3">
+        <section className="np-card p-4 sm:p-5 space-y-3 md:col-span-2">
           <div className="flex items-center gap-2 font-bold text-sm">
             <Sun className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
             <span>Solar Path, Burn Cutoff &amp; Moon</span>
@@ -673,33 +673,153 @@ export const DeepTelemetryPanel: React.FC<{
           <MoonDisc phase={moon.phase} illumination={moon.illumination} name={moon.name} />
         </section>
 
-        <section className="np-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 font-bold text-sm">
-            <Orbit className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-            <span>Geomagnetic Kp Spectrum &amp; ISS Orbit</span>
+        <section className="np-card p-4 sm:p-5 space-y-3 md:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
+              <Orbit className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+              <span>Geomagnetic Kp Spectrum, Solar Wind &amp; ISS Orbit</span>
+            </div>
+            {aurora && (
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                style={
+                  aurora.kpIndex >= 5
+                    ? { backgroundColor: 'var(--np-amber-soft, rgba(245,158,11,0.14))', color: 'var(--np-amber-ink)' }
+                    : { backgroundColor: 'var(--np-accent-soft)', color: 'var(--np-accent-ink)' }
+                }
+              >
+                {aurora.status.replace('_', ' ')} · Kp {aurora.kpIndex.toFixed(1)}
+              </span>
+            )}
           </div>
-          <KpSpectrum kp={aurora?.kpIndex ?? null} status={aurora?.status} likelihood={aurora?.auroraLikelihood} />
-          <div className="flex items-center gap-3 p-3 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-            <svg width="64" height="64" viewBox="0 0 64 64" className="flex-shrink-0" aria-label="ISS distance radar">
-              <circle cx="32" cy="32" r="28" fill="none" stroke="var(--np-border)" strokeWidth="1" />
-              <circle cx="32" cy="32" r="18" fill="none" stroke="var(--np-border)" strokeDasharray="2 3" strokeWidth="1" />
-              <circle cx="32" cy="32" r="8" fill="none" stroke="var(--np-border)" strokeWidth="1" />
-              <circle cx="32" cy="32" r="3" fill="var(--np-accent)" />
-              {iss && (() => {
-                const r = Math.min(26, Math.max(4, (iss.distanceKmToListowel / 12000) * 26));
-                const ang = ((iss.longitude - NORTH_PERTH_COORDS[1]) * Math.PI) / 180;
-                return <circle cx={32 + Math.sin(ang) * r} cy={32 - Math.cos(ang) * r} r="4" fill={iss.isOverhead ? '#16a34a' : '#f59e0b'} stroke="#ffffff" strokeWidth="1" />;
-              })()}
-            </svg>
-            <div className="text-xs space-y-0.5 min-w-0">
-              <div className="font-extrabold text-sm">
-                {iss ? `${Math.round(iss.distanceKmToListowel).toLocaleString()} km from Listowel` : 'Tracking ISS…'}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* Left: Kp Spectrum + 24h Trend + Solar Wind / IMF Bz */}
+            <div className="lg:col-span-6 space-y-3">
+              <KpSpectrum kp={aurora?.kpIndex ?? null} status={aurora?.status} likelihood={aurora?.auroraLikelihood} />
+
+              {/* Recent NOAA Kp History Bars */}
+              {aurora && aurora.history.length > 0 && (
+                <div className="p-3 rounded-xl border space-y-1.5" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>
+                    <span>Recent 3-Hour Kp Trend (UTC)</span>
+                    <span>G1 Storm ≥ Kp 5</span>
+                  </div>
+                  <div className="flex items-end gap-1 h-14">
+                    {aurora.history.map((pt, i) => {
+                      const barColor = pt.kp >= 7 ? '#dc2626' : pt.kp >= 5 ? '#f59e0b' : pt.kp >= 4 ? '#eab308' : '#16a34a';
+                      const hPct = Math.max(12, Math.min(100, (pt.kp / 9) * 100));
+                      return (
+                        <div key={`${pt.time}-${i}`} className="flex-1 flex flex-col items-center justify-end h-full gap-0.5" title={`${pt.time} — Kp ${pt.kp}`}>
+                          <div className="w-full rounded-t" style={{ height: `${hPct}%`, backgroundColor: barColor }} />
+                          <span className="text-[8px] font-bold" style={{ color: 'var(--np-muted)' }}>{Math.round(pt.kp)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Solar Wind & IMF Bz / Bt Pills */}
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Solar Wind</div>
+                  <div className="text-sm font-extrabold">
+                    {aurora?.solarWindKms != null ? `${aurora.solarWindKms}` : '—'}
+                    <span className="text-[10px] font-normal ml-0.5" style={{ color: 'var(--np-muted)' }}>km/s</span>
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>IMF Bz</div>
+                  <div
+                    className="text-sm font-extrabold"
+                    style={{ color: aurora?.bzNt != null && aurora.bzNt <= -5 ? '#16a34a' : 'var(--np-ink)' }}
+                  >
+                    {aurora?.bzNt != null ? `${aurora.bzNt > 0 ? '+' : ''}${aurora.bzNt.toFixed(1)} nT` : '—'}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>IMF Bt</div>
+                  <div className="text-sm font-extrabold">
+                    {aurora?.btNt != null ? `${aurora.btNt.toFixed(1)} nT` : '—'}
+                  </div>
+                </div>
               </div>
-              <div style={{ color: 'var(--np-muted)' }}>
-                {iss ? `Alt ${Math.round(iss.altitudeKm)} km · ${Math.round(iss.velocityKmh).toLocaleString()} km/h` : 'Awaiting orbital feed'}
+
+              {aurora?.listowelGuidance && (
+                <div
+                  className="p-2.5 rounded-xl border text-xs leading-snug"
+                  style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }}
+                >
+                  <strong style={{ color: 'var(--np-ink)' }}>Listowel (43.7°N):</strong> {aurora.listowelGuidance}
+                </div>
+              )}
+            </div>
+
+            {/* Right: Live ISS World Ground-Track Mini-Map + Telemetry */}
+            <div className="lg:col-span-6 space-y-3 flex flex-col justify-between">
+              <div className="p-3 rounded-xl border space-y-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>
+                  <span>Live ISS Position &amp; Footprint</span>
+                  <span style={{ color: iss?.isOverhead ? '#16a34a' : 'var(--np-accent-ink)' }}>
+                    {iss ? (iss.isOverhead ? 'OVERHEAD NOW' : `In ${iss.visibility}`) : 'Tracking…'}
+                  </span>
+                </div>
+                <svg viewBox="0 0 360 180" className="w-full h-auto rounded-lg border" style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }} aria-label="ISS live world map">
+                  {/* Equirectangular grid */}
+                  {[-120, -60, 0, 60, 120].map((lon) => (
+                    <line key={`lon-${lon}`} x1={lon + 180} y1="0" x2={lon + 180} y2="180" stroke="var(--np-border)" strokeWidth="0.6" strokeDasharray="2 3" />
+                  ))}
+                  {[-60, -30, 0, 30, 60].map((lat) => (
+                    <line key={`lat-${lat}`} x1="0" y1={90 - lat} x2="360" y2={90 - lat} stroke="var(--np-border)" strokeWidth="0.6" strokeDasharray={lat === 0 ? 'none' : '2 3'} opacity={lat === 0 ? 0.9 : 0.6} />
+                  ))}
+                  {/* Listowel pin */}
+                  {(() => {
+                    const lx = NORTH_PERTH_COORDS[1] + 180;
+                    const ly = 90 - NORTH_PERTH_COORDS[0];
+                    const ix = iss ? iss.longitude + 180 : null;
+                    const iy = iss ? 90 - iss.latitude : null;
+                    const footR = iss?.footprintKm ? Math.max(8, (iss.footprintKm / 40075) * 360) : 18;
+                    return (
+                      <>
+                        {ix !== null && iy !== null && (
+                          <>
+                            <line x1={lx} y1={ly} x2={ix} y2={iy} stroke="var(--np-accent)" strokeWidth="1" strokeDasharray="3 3" opacity="0.65" />
+                            <circle cx={ix} cy={iy} r={footR} fill="#f59e0b" fillOpacity="0.16" stroke="#f59e0b" strokeWidth="1" strokeDasharray="3 2" />
+                            <circle cx={ix} cy={iy} r="4.5" fill={iss?.isOverhead ? '#16a34a' : '#f59e0b'} stroke="#ffffff" strokeWidth="1.4" />
+                          </>
+                        )}
+                        <circle cx={lx} cy={ly} r="3.5" fill="var(--np-accent)" stroke="#ffffff" strokeWidth="1" />
+                        <text x={lx + 6} y={ly + 3} fontSize="8" fontWeight="700" fill="var(--np-ink)">Listowel</text>
+                      </>
+                    );
+                  })()}
+                </svg>
+                {iss && (
+                  <div className="flex justify-between text-[10px]" style={{ color: 'var(--np-muted)' }}>
+                    <span>Lat {iss.latitude.toFixed(2)}° · Lon {iss.longitude.toFixed(2)}°</span>
+                    <span>Footprint: {iss.footprintKm ? `${iss.footprintKm.toLocaleString()} km` : '—'}</span>
+                  </div>
+                )}
               </div>
-              <div className="font-semibold" style={{ color: iss?.isOverhead ? '#16a34a' : 'var(--np-accent)' }}>
-                {iss ? (iss.isOverhead ? 'OVERHEAD NOW' : `Lighting: ${iss.visibility}`) : ''}
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Distance</div>
+                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.distanceKmToListowel).toLocaleString()} km` : '—'}</div>
+                </div>
+                <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Bearing</div>
+                  <div className="text-xs font-extrabold">{iss ? `${degToCompass(iss.bearingDeg)} (${Math.round(iss.bearingDeg)}°)` : '—'}</div>
+                </div>
+                <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Altitude</div>
+                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.altitudeKm)} km` : '—'}</div>
+                </div>
+                <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+                  <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Velocity</div>
+                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.velocityKmh).toLocaleString()} km/h` : '—'}</div>
+                </div>
               </div>
             </div>
           </div>
