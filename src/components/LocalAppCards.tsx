@@ -619,7 +619,14 @@ export const GarbageReminderCard: React.FC = () => {
 
 export const LandfillCard: React.FC = () => {
   const [open, setOpen] = useState(false);
-  const elma = getElmaLandfillStatus();
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const elma = getElmaLandfillStatus(now);
 
   return (
     <section className="np-card p-4 sm:px-5 space-y-3">

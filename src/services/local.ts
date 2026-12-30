@@ -259,6 +259,16 @@ export async function fetchFuelBenchmarks(usdCadRate: number | null): Promise<Fu
 
 // Verified North Perth Elma Landfill hours (7080 Road 166, Atwood, ON):
 // Tue–Fri 8:30 AM – 1:00 PM (closed Tue after a holiday Mon), Sat 8:30 AM – 2:00 PM, Sun & Mon closed.
+function formatCountdown(minsAway: number): string {
+  const m = Math.max(1, Math.round(minsAway));
+  const days = Math.floor(m / 1440);
+  const hours = Math.floor((m % 1440) / 60);
+  const mins = m % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${mins}m`;
+}
+
 export function getElmaLandfillStatus(now: Date = new Date()): { open: boolean; label: string; nextNote: string } {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Toronto',
@@ -268,25 +278,57 @@ export function getElmaLandfillStatus(now: Date = new Date()): { open: boolean; 
     hour12: false,
   }).formatToParts(now);
 
-  const weekday = parts.find((p) => p.type === 'weekday')?.value ?? '';
-  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
+  const weekday = (parts.find((p) => p.type === 'weekday')?.value ?? '').slice(0, 3);
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0) % 24;
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
   const mins = hour * 60 + minute;
 
+  const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const dow = dayMap[weekday] ?? now.getDay();
   const openStart = 8 * 60 + 30; // 8:30 AM
-  if (/^(Tue|Wed|Thu|Fri)/i.test(weekday)) {
-    const closeEnd = 13 * 60; // 1:00 PM
-    if (mins >= openStart && mins < closeEnd) {
-      return { open: true, label: 'Open Now', nextNote: 'Open today until 1:00 PM' };
-    }
-    return { open: false, label: 'Closed', nextNote: 'Tue–Fri 8:30 AM – 1:00 PM' };
+
+  const closeForDay = (d: number): number | null => {
+    if (d >= 2 && d <= 5) return 13 * 60; // Tue–Fri 1:00 PM
+    if (d === 6) return 14 * 60; // Sat 2:00 PM
+    return null; // Sun & Mon closed
+  };
+
+  const todayClose = closeForDay(dow);
+  if (todayClose !== null && mins >= openStart && mins < todayClose) {
+    const left = todayClose - mins;
+    const closeLabel = dow === 6 ? '2:00 PM' : '1:00 PM';
+    return {
+      open: true,
+      label: `Open · closes in ${formatCountdown(left)}`,
+      nextNote: `Open today until ${closeLabel}`,
+    };
   }
-  if (/^Sat/i.test(weekday)) {
-    const closeEnd = 14 * 60; // 2:00 PM
-    if (mins >= openStart && mins < closeEnd) {
-      return { open: true, label: 'Open Now', nextNote: 'Open today until 2:00 PM' };
+
+  // Find next opening time (Tue–Sat at 8:30 AM)
+  let minsUntilOpen = 0;
+  for (let offset = 0; offset <= 7; offset++) {
+    const checkDay = (dow + offset) % 7;
+    if (closeForDay(checkDay) === null) continue;
+    if (offset === 0 && mins < openStart) {
+      minsUntilOpen = openStart - mins;
+      break;
     }
-    return { open: false, label: 'Closed', nextNote: 'Sat 8:30 AM – 2:00 PM' };
+    if (offset > 0) {
+      minsUntilOpen = offset * 1440 + (openStart - mins);
+      break;
+    }
   }
-  return { open: false, label: 'Closed Today', nextNote: 'Closed Sun & Mon (opens Tue 8:30 AM)' };
+
+  const nextNote =
+    dow >= 2 && dow <= 5
+      ? 'Tue–Fri 8:30 AM – 1:00 PM'
+      : dow === 6
+      ? 'Sat 8:30 AM – 2:00 PM'
+      : 'Closed Sun & Mon (opens Tue 8:30 AM)';
+
+  return {
+    open: false,
+    label: `Opens in ${formatCountdown(minsUntilOpen)}`,
+    nextNote,
+  };
 }
