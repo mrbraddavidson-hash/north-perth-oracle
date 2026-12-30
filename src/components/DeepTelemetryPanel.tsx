@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   Droplets,
   Gauge,
@@ -26,8 +26,8 @@ function degToCompass(deg: number): string {
 }
 
 function pressureLabel(hpa: number): string {
-  if (hpa >= 1024) return 'High · Settled';
-  if (hpa <= 1005) return 'Low · Unsettled';
+  if (hpa >= 1024) return 'High Â· Settled';
+  if (hpa <= 1005) return 'Low Â· Unsettled';
   return 'Normal';
 }
 
@@ -108,7 +108,7 @@ const WindCompassDial: React.FC<{ speed: number; gusts: number; deg: number }> =
       <text x="60" y="70" textAnchor="middle" fontSize="8" fontWeight="700" fill="var(--np-muted)">km/h</text>
     </svg>
     <div className="text-[11px] font-semibold mt-1" style={{ color: 'var(--np-muted)' }}>
-      {degToCompass(deg)} ({Math.round(deg)}°) · Gust {Math.round(gusts)}
+      {degToCompass(deg)} ({Math.round(deg)}Â°) Â· Gust {Math.round(gusts)}
     </div>
   </div>
 );
@@ -173,11 +173,11 @@ const SolarArcCard: React.FC<{
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="p-2 rounded-lg border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
           <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Elevation</div>
-          <div className="text-sm font-extrabold">{elevationDeg.toFixed(1)}°</div>
+          <div className="text-sm font-extrabold">{elevationDeg.toFixed(1)}Â°</div>
         </div>
         <div className="p-2 rounded-lg border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
           <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Azimuth</div>
-          <div className="text-sm font-extrabold">{azimuthDeg.toFixed(0)}° {degToCompass(azimuthDeg)}</div>
+          <div className="text-sm font-extrabold">{azimuthDeg.toFixed(0)}Â° {degToCompass(azimuthDeg)}</div>
         </div>
         <div className="p-2 rounded-lg border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
           <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Burn Cutoff</div>
@@ -235,7 +235,7 @@ const KpSpectrum: React.FC<{ kp: number | null; status?: string; likelihood?: st
       })}
     </div>
     <div className="flex items-center justify-between text-xs font-semibold">
-      <span>{kp !== null ? `Kp ${kp.toFixed(1)} · ${(status ?? '').replace('_', ' ')}` : 'Loading NOAA SWPC…'}</span>
+      <span>{kp !== null ? `Kp ${kp.toFixed(1)} Â· ${(status ?? '').replace('_', ' ')}` : 'Loading NOAA SWPCâ€¦'}</span>
       <span style={{ color: 'var(--np-accent)' }}>{likelihood ? `Aurora: ${likelihood.replace('_', ' ')}` : ''}</span>
     </div>
   </div>
@@ -248,7 +248,7 @@ const SoilBar: React.FC<{ label: string; pct?: number }> = ({ label, pct }) => {
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs font-semibold">
         <span style={{ color: 'var(--np-muted)' }}>{label}</span>
-        <span>{val !== null ? `${val.toFixed(1)}%` : '—'}</span>
+        <span>{val !== null ? `${val.toFixed(1)}%` : 'â€”'}</span>
       </div>
       <div className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface-2)' }}>
         <div
@@ -284,7 +284,7 @@ export const AtmosphericInstruments: React.FC<{
             <span className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Dew Point</span>
             {dewSpread !== null && (
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--np-accent-soft)', color: 'var(--np-accent-ink)' }}>
-                Δ{dewSpread.toFixed(1)}°
+                Î”{dewSpread.toFixed(1)}Â°
               </span>
             )}
           </div>
@@ -301,14 +301,14 @@ export const AtmosphericInstruments: React.FC<{
             </svg>
             <div className="space-y-1 min-w-0">
               <div className="text-xl font-extrabold leading-none">
-                {weather?.dewPointC != null ? `${weather.dewPointC.toFixed(1)}°C` : '—'}
+                {weather?.dewPointC != null ? `${weather.dewPointC.toFixed(1)}Â°C` : 'â€”'}
               </div>
               <div className="text-[10px] font-semibold" style={{ color: 'var(--np-muted)' }}>
                 {dewSpread !== null && dewSpread <= 2 ? 'Fog / frost risk' : 'Condensation gap'}
               </div>
               {soil?.et0Mm != null && (
                 <div className="text-[10px]" style={{ color: 'var(--np-muted)' }}>
-                  ET₀ {soil.et0Mm.toFixed(2)} mm
+                  ETâ‚€ {soil.et0Mm.toFixed(2)} mm
                 </div>
               )}
             </div>
@@ -322,14 +322,14 @@ export const AtmosphericInstruments: React.FC<{
             max={100}
             color="#0ea5e9"
             label="Humidity"
-            display={weather ? `${weather.humidityPercent}%` : '—'}
+            display={weather ? `${weather.humidityPercent}%` : 'â€”'}
           />
           <MiniRingGauge
             value={weather?.cloudCoverPercent ?? 0}
             max={100}
             color="#64748b"
             label="Clouds"
-            display={weather ? `${weather.cloudCoverPercent}%` : '—'}
+            display={weather ? `${weather.cloudCoverPercent}%` : 'â€”'}
           />
         </div>
 
@@ -338,7 +338,7 @@ export const AtmosphericInstruments: React.FC<{
           <div className="text-[10px] font-bold uppercase w-full flex items-center justify-between" style={{ color: 'var(--np-muted)' }}>
             <span>UV Index</span>
             <span style={{ color: weather?.uv_index != null ? uvColor(weather.uv_index) : 'var(--np-muted)' }}>
-              {weather?.uv_index != null ? uvLabel(weather.uv_index) : '—'}
+              {weather?.uv_index != null ? uvLabel(weather.uv_index) : 'â€”'}
             </span>
           </div>
           <svg width="110" height="58" viewBox="0 0 110 58" aria-label="UV index arc">
@@ -360,7 +360,7 @@ export const AtmosphericInstruments: React.FC<{
               return <circle cx={x} cy={y} r="5.5" fill="var(--np-ink)" stroke="#ffffff" strokeWidth="2" />;
             })()}
             <text x="55" y="48" textAnchor="middle" fontSize="16" fontWeight="800" fill="var(--np-ink)">
-              {weather?.uv_index != null ? weather.uv_index.toFixed(1) : '—'}
+              {weather?.uv_index != null ? weather.uv_index.toFixed(1) : 'â€”'}
             </text>
           </svg>
         </div>
@@ -370,7 +370,7 @@ export const AtmosphericInstruments: React.FC<{
           <div className="space-y-0.5">
             <div className="flex justify-between text-[10px] font-bold">
               <span style={{ color: 'var(--np-muted)' }}>SOLAR</span>
-              <span>{weather?.shortwave_radiation != null ? `${Math.round(weather.shortwave_radiation)} W/m²` : '—'}</span>
+              <span>{weather?.shortwave_radiation != null ? `${Math.round(weather.shortwave_radiation)} W/mÂ²` : 'â€”'}</span>
             </div>
             <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
               <div
@@ -385,7 +385,7 @@ export const AtmosphericInstruments: React.FC<{
           <div className="space-y-0.5">
             <div className="flex justify-between text-[10px] font-bold">
               <span style={{ color: 'var(--np-muted)' }}>SNOW</span>
-              <span>{weather?.snow_depth != null ? `${(weather.snow_depth * 100).toFixed(1)} cm` : '—'}</span>
+              <span>{weather?.snow_depth != null ? `${(weather.snow_depth * 100).toFixed(1)} cm` : 'â€”'}</span>
             </div>
             <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
               <div
@@ -400,7 +400,7 @@ export const AtmosphericInstruments: React.FC<{
           <div className="space-y-0.5">
             <div className="flex justify-between text-[10px] font-bold">
               <span style={{ color: 'var(--np-muted)' }}>VPD</span>
-              <span>{soil ? `${soil.vpdKpa.toFixed(2)} kPa` : '—'}</span>
+              <span>{soil ? `${soil.vpdKpa.toFixed(2)} kPa` : 'â€”'}</span>
             </div>
             <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
               <div
@@ -438,11 +438,11 @@ export const SoilRainChuCard: React.FC<{
   const rainScale = Math.max(25, pastRain, nextRain);
 
   const layers = [
-    { label: '0–1 cm', sub: 'surface', pct: soil?.soilMoisture0to1cm, h: 18, temp: soil?.soilTemp0cm },
-    { label: '1–3 cm', sub: 'seedbed', pct: soil?.soilMoisture1to3cm, h: 24, temp: null },
-    { label: '3–9 cm', sub: 'shallow root', pct: soil?.soilMoisture3to9cm, h: 30, temp: soil?.soilTemp6cm },
-    { label: '9–27 cm', sub: 'mid root', pct: soil?.soilMoisture9to27cm, h: 38, temp: soil?.soilTemp18cm },
-    { label: '27–81 cm', sub: 'deep reserve', pct: soil?.soilMoisture27to81cm, h: 46, temp: null },
+    { label: '0â€“1 cm', sub: 'surface', pct: soil?.soilMoisture0to1cm, h: 18, temp: soil?.soilTemp0cm },
+    { label: '1â€“3 cm', sub: 'seedbed', pct: soil?.soilMoisture1to3cm, h: 24, temp: null },
+    { label: '3â€“9 cm', sub: 'shallow root', pct: soil?.soilMoisture3to9cm, h: 30, temp: soil?.soilTemp6cm },
+    { label: '9â€“27 cm', sub: 'mid root', pct: soil?.soilMoisture9to27cm, h: 38, temp: soil?.soilTemp18cm },
+    { label: '27â€“81 cm', sub: 'deep reserve', pct: soil?.soilMoisture27to81cm, h: 46, temp: null },
   ];
 
   return (
@@ -517,7 +517,7 @@ export const SoilRainChuCard: React.FC<{
                         fontWeight="800"
                         fill="#ffffff"
                       >
-                        {typeof layer.pct === 'number' ? `${layer.pct.toFixed(1)}%` : '—'}
+                        {typeof layer.pct === 'number' ? `${layer.pct.toFixed(1)}%` : 'â€”'}
                       </text>
                       {/* Depth label on left */}
                       <text x="56" y={top + layer.h / 2 + 3} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--np-muted)">
@@ -547,7 +547,7 @@ export const SoilRainChuCard: React.FC<{
                       <g>
                         <rect x="302" y={top + layer.h / 2 - 9} width="50" height="18" rx="6" fill="var(--np-surface)" stroke="var(--np-border)" strokeWidth="1" />
                         <text x="327" y={top + layer.h / 2 + 3.5} textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--np-ink)">
-                          {layer.temp.toFixed(1)}°C
+                          {layer.temp.toFixed(1)}Â°C
                         </text>
                       </g>
                     )}
@@ -578,12 +578,12 @@ export const SoilRainChuCard: React.FC<{
               </div>
               <div className="flex items-end justify-center gap-5 h-20 pt-2">
                 <div className="flex flex-col items-center gap-1 h-full justify-end">
-                  <span className="text-[11px] font-extrabold">{rainfall ? `${pastRain}` : '—'}</span>
+                  <span className="text-[11px] font-extrabold">{rainfall ? `${pastRain}` : 'â€”'}</span>
                   <div className="w-9 rounded-t-lg transition-all" style={{ height: `${Math.max(10, (pastRain / rainScale) * 100)}%`, background: 'linear-gradient(180deg, #38bdf8, #0284c7)' }} />
                   <span className="text-[9px] font-bold" style={{ color: 'var(--np-muted)' }}>PAST</span>
                 </div>
                 <div className="flex flex-col items-center gap-1 h-full justify-end">
-                  <span className="text-[11px] font-extrabold">{rainfall ? `~${nextRain}` : '—'}</span>
+                  <span className="text-[11px] font-extrabold">{rainfall ? `~${nextRain}` : 'â€”'}</span>
                   <div className="w-9 rounded-t-lg transition-all" style={{ height: `${Math.max(10, (nextRain / rainScale) * 100)}%`, background: 'linear-gradient(180deg, #818cf8, #4f46e5)' }} />
                   <span className="text-[9px] font-bold" style={{ color: 'var(--np-muted)' }}>NEXT</span>
                 </div>
@@ -598,7 +598,7 @@ export const SoilRainChuCard: React.FC<{
                 max={100}
                 color="#16a34a"
                 label="Season CHU"
-                display={chuData ? `${Math.round(chuPct)}%` : '—'}
+                display={chuData ? `${Math.round(chuPct)}%` : 'â€”'}
                 sub={chuData ? `${chuData.accumulatedChu.toLocaleString()} CHU` : 'From May 1'}
               />
             </div>
@@ -653,6 +653,100 @@ export const DeepTelemetryPanel: React.FC<{
 
   return (
     <div className="space-y-4">
+      {/* 2. Maitland Watershed Gauges (full width compact vertical tubes) */}
+      <section className="np-card p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-sm">
+              <Waves className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+              <span>Maitland Watershed Gauges ({riverGauges.length})</span>
+            </div>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+              style={
+                mvca?.current
+                  ? { backgroundColor: 'var(--np-amber-soft)', borderColor: 'var(--np-amber-border)', color: 'var(--np-amber-ink)' }
+                  : { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
+              }
+            >
+              {mvca?.current ? 'MVCA Notice Active' : 'Normal Flow'}
+            </span>
+          </div>
+
+          {mvca?.current && mvca.notice && (
+            <a
+              href={mvca.notice.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block p-3 rounded-xl border text-xs font-semibold"
+              style={{
+                backgroundColor: 'var(--np-amber-soft)',
+                borderColor: 'var(--np-amber-border)',
+                color: 'var(--np-amber-ink)',
+              }}
+            >
+              {mvca.notice.title} â†’
+            </a>
+          )}
+
+          {riverGauges.length === 0 ? (
+            <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+              Awaiting Environment Canada hydrometric feedâ€¦
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              {riverGauges.map((g) => {
+                const maxScale = Math.max(3.5, g.waterLevelMeters * 1.15);
+                const lvlPct = Math.max(10, Math.min(96, (g.waterLevelMeters / maxScale) * 100));
+                const trendColor = g.trend === 'RISING' ? '#ea580c' : g.trend === 'FALLING' ? '#0284c7' : '#16a34a';
+                const trendArrow = g.trend === 'RISING' ? 'â†‘' : g.trend === 'FALLING' ? 'â†“' : 'â†’';
+                const shortName = g.stationName
+                  .replace(/Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/Middle Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/Little Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/South Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/Boyle Drain\s*(at|near)\s*/i, 'Boyle ')
+                  .trim();
+                return (
+                  <div
+                    key={g.stationId}
+                    className="p-2 rounded-xl border flex flex-col items-center text-center gap-1.5"
+                    style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+                    title={`${g.stationName} (#${g.stationId}) â€” ${g.waterLevelMeters.toFixed(2)} m â€¢ ${g.dischargeM3s.toFixed(2)} mÂ³/s â€¢ ${g.trend}`}
+                  >
+                    {/* Compact vertical glass depth-gauge tube */}
+                    <div
+                      className="relative w-7 h-16 rounded-full overflow-hidden border"
+                      style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                    >
+                      <div
+                        className="absolute bottom-0 left-0 right-0 transition-all duration-500"
+                        style={{
+                          height: `${lvlPct}%`,
+                          background: `linear-gradient(180deg, ${trendColor}cc 0%, ${trendColor} 100%)`,
+                        }}
+                      />
+                      <div className="absolute inset-x-0 top-1/3 border-t border-dashed border-white/40" />
+                      <div className="absolute inset-x-0 top-2/3 border-t border-dashed border-white/40" />
+                    </div>
+                    <div className="space-y-0.5 w-full min-w-0">
+                      <div className="text-xs font-extrabold leading-none">
+                        {g.waterLevelMeters.toFixed(2)}m{' '}
+                        <span style={{ color: trendColor }}>{trendArrow}</span>
+                      </div>
+                      <div className="text-[10px] font-bold truncate" style={{ color: 'var(--np-ink)' }}>
+                        {shortName}
+                      </div>
+                      <div className="text-[9px]" style={{ color: 'var(--np-muted)' }}>
+                        {g.dischargeM3s.toFixed(1)} mÂ³/s
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
       {/* 1. Solar Arc + Moon Disc & Geomagnetic Kp + ISS Orbit */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="np-card p-4 sm:p-5 space-y-3 md:col-span-2">
@@ -688,7 +782,7 @@ export const DeepTelemetryPanel: React.FC<{
                     : { backgroundColor: 'var(--np-accent-soft)', color: 'var(--np-accent-ink)' }
                 }
               >
-                {aurora.status.replace('_', ' ')} · Kp {aurora.kpIndex.toFixed(1)}
+                {aurora.status.replace('_', ' ')} Â· Kp {aurora.kpIndex.toFixed(1)}
               </span>
             )}
           </div>
@@ -703,14 +797,14 @@ export const DeepTelemetryPanel: React.FC<{
                 <div className="p-3 rounded-xl border space-y-1.5" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>
                     <span>Recent 3-Hour Kp Trend (UTC)</span>
-                    <span>G1 Storm ≥ Kp 5</span>
+                    <span>G1 Storm â‰¥ Kp 5</span>
                   </div>
                   <div className="flex items-end gap-1 h-14">
                     {aurora.history.map((pt, i) => {
                       const barColor = pt.kp >= 7 ? '#dc2626' : pt.kp >= 5 ? '#f59e0b' : pt.kp >= 4 ? '#eab308' : '#16a34a';
                       const hPct = Math.max(12, Math.min(100, (pt.kp / 9) * 100));
                       return (
-                        <div key={`${pt.time}-${i}`} className="flex-1 flex flex-col items-center justify-end h-full gap-0.5" title={`${pt.time} — Kp ${pt.kp}`}>
+                        <div key={`${pt.time}-${i}`} className="flex-1 flex flex-col items-center justify-end h-full gap-0.5" title={`${pt.time} â€” Kp ${pt.kp}`}>
                           <div className="w-full rounded-t" style={{ height: `${hPct}%`, backgroundColor: barColor }} />
                           <span className="text-[8px] font-bold" style={{ color: 'var(--np-muted)' }}>{Math.round(pt.kp)}</span>
                         </div>
@@ -725,7 +819,7 @@ export const DeepTelemetryPanel: React.FC<{
                 <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
                   <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Solar Wind</div>
                   <div className="text-sm font-extrabold">
-                    {aurora?.solarWindKms != null ? `${aurora.solarWindKms}` : '—'}
+                    {aurora?.solarWindKms != null ? `${aurora.solarWindKms}` : 'â€”'}
                     <span className="text-[10px] font-normal ml-0.5" style={{ color: 'var(--np-muted)' }}>km/s</span>
                   </div>
                 </div>
@@ -735,13 +829,13 @@ export const DeepTelemetryPanel: React.FC<{
                     className="text-sm font-extrabold"
                     style={{ color: aurora?.bzNt != null && aurora.bzNt <= -5 ? '#16a34a' : 'var(--np-ink)' }}
                   >
-                    {aurora?.bzNt != null ? `${aurora.bzNt > 0 ? '+' : ''}${aurora.bzNt.toFixed(1)} nT` : '—'}
+                    {aurora?.bzNt != null ? `${aurora.bzNt > 0 ? '+' : ''}${aurora.bzNt.toFixed(1)} nT` : 'â€”'}
                   </div>
                 </div>
                 <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
                   <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>IMF Bt</div>
                   <div className="text-sm font-extrabold">
-                    {aurora?.btNt != null ? `${aurora.btNt.toFixed(1)} nT` : '—'}
+                    {aurora?.btNt != null ? `${aurora.btNt.toFixed(1)} nT` : 'â€”'}
                   </div>
                 </div>
               </div>
@@ -751,7 +845,7 @@ export const DeepTelemetryPanel: React.FC<{
                   className="p-2.5 rounded-xl border text-xs leading-snug"
                   style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }}
                 >
-                  <strong style={{ color: 'var(--np-ink)' }}>Listowel (43.7°N):</strong> {aurora.listowelGuidance}
+                  <strong style={{ color: 'var(--np-ink)' }}>Listowel (43.7Â°N):</strong> {aurora.listowelGuidance}
                 </div>
               )}
             </div>
@@ -762,7 +856,7 @@ export const DeepTelemetryPanel: React.FC<{
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>
                   <span>Live ISS Position &amp; Footprint</span>
                   <span style={{ color: iss?.isOverhead ? '#16a34a' : 'var(--np-accent-ink)' }}>
-                    {iss ? (iss.isOverhead ? 'OVERHEAD NOW' : `In ${iss.visibility}`) : 'Tracking…'}
+                    {iss ? (iss.isOverhead ? 'OVERHEAD NOW' : `In ${iss.visibility}`) : 'Trackingâ€¦'}
                   </span>
                 </div>
                 <svg viewBox="0 0 360 180" className="w-full h-auto rounded-lg border" style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }} aria-label="ISS live world map">
@@ -797,8 +891,8 @@ export const DeepTelemetryPanel: React.FC<{
                 </svg>
                 {iss && (
                   <div className="flex justify-between text-[10px]" style={{ color: 'var(--np-muted)' }}>
-                    <span>Lat {iss.latitude.toFixed(2)}° · Lon {iss.longitude.toFixed(2)}°</span>
-                    <span>Footprint: {iss.footprintKm ? `${iss.footprintKm.toLocaleString()} km` : '—'}</span>
+                    <span>Lat {iss.latitude.toFixed(2)}Â° Â· Lon {iss.longitude.toFixed(2)}Â°</span>
+                    <span>Footprint: {iss.footprintKm ? `${iss.footprintKm.toLocaleString()} km` : 'â€”'}</span>
                   </div>
                 )}
               </div>
@@ -806,19 +900,19 @@ export const DeepTelemetryPanel: React.FC<{
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                 <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
                   <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Distance</div>
-                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.distanceKmToListowel).toLocaleString()} km` : '—'}</div>
+                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.distanceKmToListowel).toLocaleString()} km` : 'â€”'}</div>
                 </div>
                 <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
                   <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Bearing</div>
-                  <div className="text-xs font-extrabold">{iss ? `${degToCompass(iss.bearingDeg)} (${Math.round(iss.bearingDeg)}°)` : '—'}</div>
+                  <div className="text-xs font-extrabold">{iss ? `${degToCompass(iss.bearingDeg)} (${Math.round(iss.bearingDeg)}Â°)` : 'â€”'}</div>
                 </div>
                 <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
                   <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Altitude</div>
-                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.altitudeKm)} km` : '—'}</div>
+                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.altitudeKm)} km` : 'â€”'}</div>
                 </div>
                 <div className="p-2.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
                   <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Velocity</div>
-                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.velocityKmh).toLocaleString()} km/h` : '—'}</div>
+                  <div className="text-xs font-extrabold">{iss ? `${Math.round(iss.velocityKmh).toLocaleString()} km/h` : 'â€”'}</div>
                 </div>
               </div>
             </div>
@@ -826,99 +920,6 @@ export const DeepTelemetryPanel: React.FC<{
         </section>
       </div>
 
-      {/* 2. Maitland Watershed Gauges (full width compact vertical tubes) */}
-      <section className="np-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-sm">
-              <Waves className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-              <span>Maitland Watershed Gauges ({riverGauges.length})</span>
-            </div>
-            <span
-              className="px-2.5 py-0.5 rounded-full text-xs font-semibold border"
-              style={
-                mvca?.current
-                  ? { backgroundColor: 'var(--np-amber-soft)', borderColor: 'var(--np-amber-border)', color: 'var(--np-amber-ink)' }
-                  : { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
-              }
-            >
-              {mvca?.current ? 'MVCA Notice Active' : 'Normal Flow'}
-            </span>
-          </div>
-
-          {mvca?.current && mvca.notice && (
-            <a
-              href={mvca.notice.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block p-3 rounded-xl border text-xs font-semibold"
-              style={{
-                backgroundColor: 'var(--np-amber-soft)',
-                borderColor: 'var(--np-amber-border)',
-                color: 'var(--np-amber-ink)',
-              }}
-            >
-              {mvca.notice.title} →
-            </a>
-          )}
-
-          {riverGauges.length === 0 ? (
-            <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
-              Awaiting Environment Canada hydrometric feed…
-            </p>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-              {riverGauges.map((g) => {
-                const maxScale = Math.max(3.5, g.waterLevelMeters * 1.15);
-                const lvlPct = Math.max(10, Math.min(96, (g.waterLevelMeters / maxScale) * 100));
-                const trendColor = g.trend === 'RISING' ? '#ea580c' : g.trend === 'FALLING' ? '#0284c7' : '#16a34a';
-                const trendArrow = g.trend === 'RISING' ? '↑' : g.trend === 'FALLING' ? '↓' : '→';
-                const shortName = g.stationName
-                  .replace(/Maitland River\s*(at|near)\s*/i, '')
-                  .replace(/Middle Maitland River\s*(at|near)\s*/i, '')
-                  .replace(/Little Maitland River\s*(at|near)\s*/i, '')
-                  .replace(/South Maitland River\s*(at|near)\s*/i, '')
-                  .replace(/Boyle Drain\s*(at|near)\s*/i, 'Boyle ')
-                  .trim();
-                return (
-                  <div
-                    key={g.stationId}
-                    className="p-2 rounded-xl border flex flex-col items-center text-center gap-1.5"
-                    style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
-                    title={`${g.stationName} (#${g.stationId}) — ${g.waterLevelMeters.toFixed(2)} m • ${g.dischargeM3s.toFixed(2)} m³/s • ${g.trend}`}
-                  >
-                    {/* Compact vertical glass depth-gauge tube */}
-                    <div
-                      className="relative w-7 h-16 rounded-full overflow-hidden border"
-                      style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
-                    >
-                      <div
-                        className="absolute bottom-0 left-0 right-0 transition-all duration-500"
-                        style={{
-                          height: `${lvlPct}%`,
-                          background: `linear-gradient(180deg, ${trendColor}cc 0%, ${trendColor} 100%)`,
-                        }}
-                      />
-                      <div className="absolute inset-x-0 top-1/3 border-t border-dashed border-white/40" />
-                      <div className="absolute inset-x-0 top-2/3 border-t border-dashed border-white/40" />
-                    </div>
-                    <div className="space-y-0.5 w-full min-w-0">
-                      <div className="text-xs font-extrabold leading-none">
-                        {g.waterLevelMeters.toFixed(2)}m{' '}
-                        <span style={{ color: trendColor }}>{trendArrow}</span>
-                      </div>
-                      <div className="text-[10px] font-bold truncate" style={{ color: 'var(--np-ink)' }}>
-                        {shortName}
-                      </div>
-                      <div className="text-[9px]" style={{ color: 'var(--np-muted)' }}>
-                        {g.dischargeM3s.toFixed(1)} m³/s
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
     </div>
   );
 };
