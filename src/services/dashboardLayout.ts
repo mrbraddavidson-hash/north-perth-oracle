@@ -23,6 +23,7 @@ export type BlockId =
   | 'grain-calc'
   | 'livestock-report'
   | 'farm-auctions'
+  | 'markets-overview'
   | 'pythia'
   | 'telemetry-console'
   | 'spraying'
@@ -80,7 +81,8 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   // News — Unified stories, sports, municipal & ag notices
   { id: 'news-portal', title: 'News, Sports, Municipal & Ag Notices', defaultTab: 'news', defaultSpan: 'full' },
 
-  // Markets — Global Market Signals (Project Pythia)
+  // Markets — Indices, Gold, Energy, Top Stocks & Global Market Signals (Project Pythia)
+  { id: 'markets-overview', title: 'Indices, Gold, Energy & Top Stocks', defaultTab: 'markets', defaultSpan: 'full' },
   { id: 'pythia', title: 'Global Market Signals', defaultTab: 'markets', defaultSpan: 'full' },
 
   // Local — Highway cams, recreation, events, opportunities & directory
@@ -102,7 +104,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v19';
+const STORAGE_KEY = 'np_dashboard_layout_v20';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {

@@ -104,6 +104,7 @@ import { FarmOpsToolsCard } from './FarmOpsToolsCard';
 import { FarmCalculatorsCard } from './FarmCalculatorsCard';
 import { FarmMoreCard } from './FarmMoreCard';
 import { FarmAuctionsCard } from './FarmAuctionsCard';
+import { MarketsOverviewCard } from './MarketsOverviewCard';
 
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
@@ -472,6 +473,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       case 'farm-auctions':
         return <FarmAuctionsCard />;
+
+      case 'markets-overview':
+        return <MarketsOverviewCard />;
 
       case 'pythia':
         return <PythiaCard />;
