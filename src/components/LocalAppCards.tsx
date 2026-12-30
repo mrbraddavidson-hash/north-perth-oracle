@@ -1433,120 +1433,79 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
   }, [localFuelType]);
 
   return (
-    <section className="np-card p-5 space-y-4">
+    <section className="np-card p-3.5 sm:px-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-base font-bold">
-          <Fuel className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-          <span>Ontario &amp; Listowel Pump Prices</span>
+        <h3 className="flex items-center gap-1.5 text-sm font-bold">
+          <Fuel className="w-3.5 h-3.5" style={{ color: 'var(--np-accent)' }} />
+          <span>North Perth &amp; Southern ON Pump Prices</span>
         </h3>
+        <div className="flex items-center gap-1">
+          {(['regular', 'diesel', 'premium'] as const).map((ft) => (
+            <button
+              key={ft}
+              onClick={() => setLocalFuelType(ft)}
+              className="px-2 py-0.5 rounded border text-[10px] font-bold capitalize cursor-pointer"
+              style={
+                localFuelType === ft
+                  ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
+                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
+              }
+            >
+              {ft}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Live Listowel Station Prices (Cardog API) */}
+      {/* Live North Perth Station Prices (compact grid) */}
       {localGas && localGas.configured && localGas.stations.length > 0 && (
-        <div className="space-y-2.5 pb-3 border-b" style={{ borderColor: 'var(--np-border)' }}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--np-accent-ink)' }}>
-                North Perth Stations
-              </span>
-              {localGas.asOf && (
-                <span className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
-                  · {localGas.asOf}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1">
-              {(['regular', 'diesel', 'premium'] as const).map((ft) => (
-                <button
-                  key={ft}
-                  onClick={() => setLocalFuelType(ft)}
-                  className="px-2 py-0.5 rounded-md border text-[11px] font-bold capitalize cursor-pointer"
-                  style={
-                    localFuelType === ft
-                      ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
-                      : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
-                  }
-                >
-                  {ft}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {localGas.stations.map((s, idx) => (
-              <div
-                key={s.id}
-                className="p-3 rounded-xl border flex items-center justify-between gap-2"
-                style={
-                  idx === 0
-                    ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)' }
-                    : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }
-                }
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold truncate">{s.name}</div>
-                  <div className="text-[10px] truncate" style={{ color: 'var(--np-muted)' }}>
-                    {s.address}
-                    {s.distanceKm !== null ? ` · ${s.distanceKm} km` : ''}
-                  </div>
-                </div>
-                <div className="text-right flex-shrink-0">
-                  <div className="text-base font-extrabold" style={{ color: idx === 0 ? 'var(--np-accent-ink)' : 'var(--np-ink)' }}>
-                    {s.centsPerLitre.toFixed(1)}
-                    <span className="text-[10px] font-semibold ml-0.5" style={{ color: 'var(--np-muted)' }}>¢</span>
-                  </div>
-                  {idx === 0 && (
-                    <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-accent-ink)' }}>
-                      Lowest
-                    </div>
-                  )}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+          {localGas.stations.map((s, idx) => (
+            <div
+              key={s.id}
+              className="px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-1.5"
+              style={
+                idx === 0
+                  ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)' }
+                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }
+              }
+            >
+              <div className="min-w-0">
+                <div className="text-[11px] font-extrabold truncate leading-tight">{s.name}</div>
+                <div className="text-[9px] truncate leading-tight" style={{ color: 'var(--np-muted)' }}>
+                  {s.address.split(',')[0]}
                 </div>
               </div>
-            ))}
-          </div>
+              <div className="text-xs font-extrabold flex-shrink-0" style={{ color: idx === 0 ? 'var(--np-accent-ink)' : 'var(--np-ink)' }}>
+                {s.centsPerLitre.toFixed(1)}¢
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
       {loadingLocal && !localGas && (
-        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
-          Checking Listowel station prices…
+        <p className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+          Checking North Perth stations…
         </p>
       )}
 
       {retail && retail.fuels.length > 0 ? (
-        <div className="space-y-2">
-          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
-            Southern Ontario Average
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {retail.fuels.map((item) => {
-              const palette =
-                item.key === 'regular'
-                  ? { bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-accent-soft) 100%)', border: 'var(--np-accent-border)', accent: 'var(--np-accent-ink)' }
-                  : item.key === 'diesel'
-                  ? { bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-amber-soft) 100%)', border: 'var(--np-amber-border)', accent: 'var(--np-amber-ink)' }
-                  : { bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-sky-soft) 100%)', border: 'var(--np-sky-border)', accent: 'var(--np-sky-ink)' };
-              return (
-                <div
-                  key={item.key}
-                  className="p-4 rounded-xl border space-y-1 transition-all"
-                  style={{ background: palette.bg, borderColor: palette.border }}
-                >
-                  <div className="text-xs font-bold uppercase tracking-wider" style={{ color: palette.accent }}>
-                    {item.label}
-                  </div>
-                  <div className="text-3xl font-extrabold tracking-tight">
-                    {item.southernAvgCentsPerL.toFixed(1)}
-                    <span className="text-xs font-semibold ml-0.5" style={{ color: 'var(--np-muted)' }}>¢/L</span>
-                  </div>
-                </div>
-              );
-            })}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs" style={{ borderColor: 'var(--np-border)' }}>
+          <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+            Southern ON Avg:
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            {retail.fuels.map((item) => (
+              <span key={item.key} className="inline-flex items-baseline gap-1">
+                <span className="text-[11px]" style={{ color: 'var(--np-muted)' }}>{item.label.replace('Auto ', '')}</span>
+                <strong className="text-xs font-extrabold">{item.southernAvgCentsPerL.toFixed(1)}¢/L</strong>
+              </span>
+            ))}
           </div>
         </div>
       ) : (
-        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>Loading Southern Ontario averages…</p>
+        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>Loading Southern Ontario averages…</p>
       )}
 
       {fuels.length > 0 && (
