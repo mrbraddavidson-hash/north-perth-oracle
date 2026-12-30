@@ -70,10 +70,10 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'soil-rain', title: 'Soil Profile, Rainfall & Season CHU', defaultTab: 'farm', defaultSpan: 'full' },
+  { id: 'farm-season', title: 'Crop Season Timeline & Nutrient Guide', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'farm-auctions', title: 'Local Livestock Sales & Farm Auctions', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'agri-hubs', title: 'Local Elevators, Feed Mills & Auction', defaultTab: 'farm', defaultSpan: 'full' },
-  { id: 'farm-season', title: 'Crop Season Timeline & Nutrient Guide', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'farm-calcs', title: 'Grain Drying Shrink & Seed Cost Calculators', defaultTab: 'farm', defaultSpan: 'full' },
 
@@ -102,7 +102,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v18';
+const STORAGE_KEY = 'np_dashboard_layout_v19';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
