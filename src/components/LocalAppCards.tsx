@@ -1516,13 +1516,11 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
 
       {retail && retail.fuels.length > 0 ? (
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--np-muted)' }}>
-            <span>London / Southern ON retail avg (taxes included)</span>
-            <span>Survey {retail.surveyDate}</span>
+          <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+            Southern Ontario Average
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {retail.fuels.map((item) => {
-              const chg = item.weekChangeCents;
               const palette =
                 item.key === 'regular'
                   ? { bg: 'linear-gradient(135deg, var(--np-surface) 0%, var(--np-accent-soft) 100%)', border: 'var(--np-accent-border)', accent: 'var(--np-accent-ink)' }
@@ -1532,25 +1530,15 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
               return (
                 <div
                   key={item.key}
-                  className="p-4 rounded-xl border space-y-1.5 transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  className="p-4 rounded-xl border space-y-1 transition-all"
                   style={{ background: palette.bg, borderColor: palette.border }}
                 >
                   <div className="text-xs font-bold uppercase tracking-wider" style={{ color: palette.accent }}>
                     {item.label}
                   </div>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-3xl font-extrabold tracking-tight">
-                      {item.londonCentsPerL.toFixed(1)}
-                      <span className="text-xs font-semibold ml-0.5" style={{ color: 'var(--np-muted)' }}>¢/L</span>
-                    </span>
-                    {chg !== null && (
-                      <StatusPill tone={chg > 0 ? 'danger' : chg < 0 ? 'good' : 'neutral'}>
-                        {chg > 0 ? '+' : ''}{chg.toFixed(1)}¢ wk
-                      </StatusPill>
-                    )}
-                  </div>
-                  <div className="text-xs" style={{ color: 'var(--np-muted)' }}>
-                    Southern ON avg: <strong>{item.southernAvgCentsPerL.toFixed(1)}¢/L</strong>
+                  <div className="text-3xl font-extrabold tracking-tight">
+                    {item.southernAvgCentsPerL.toFixed(1)}
+                    <span className="text-xs font-semibold ml-0.5" style={{ color: 'var(--np-muted)' }}>¢/L</span>
                   </div>
                 </div>
               );
@@ -1558,7 +1546,7 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
           </div>
         </div>
       ) : (
-        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>Loading Ontario retail fuel survey…</p>
+        <p className="text-sm" style={{ color: 'var(--np-muted)' }}>Loading Southern Ontario averages…</p>
       )}
 
       {fuels.length > 0 && (
