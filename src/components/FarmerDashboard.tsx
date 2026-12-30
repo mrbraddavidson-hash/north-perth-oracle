@@ -97,7 +97,7 @@ import {
   LiveScoreGame,
   PricesTabHero,
 } from './VisualWidgets';
-import { DeepTelemetryPanel } from './DeepTelemetryPanel';
+import { DeepTelemetryPanel, SoilRainChuCard } from './DeepTelemetryPanel';
 import { PythiaCard } from './PythiaCard';
 import { WeatherHeroExpanded } from './WeatherHeroExpanded';
 
@@ -587,6 +587,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             )}
           </section>
         );
+
+      case 'soil-rain':
+        return <SoilRainChuCard soil={soil} rainfall={rainfall} chuData={chuData} />;
 
       case 'agri-hubs':
         return <AgriHubsCard />;

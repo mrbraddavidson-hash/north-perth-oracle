@@ -418,6 +418,88 @@ export const AtmosphericInstruments: React.FC<{
   );
 };
 
+export const SoilRainChuCard: React.FC<{
+  soil: SoilTelemetry | null;
+  rainfall?: RainfallSummary | null;
+  chuData?: ChuSeasonSummary | null;
+}> = ({ soil, rainfall, chuData }) => (
+  <section className="np-card p-4 sm:p-5 space-y-3 h-full">
+    <div className="flex items-center gap-2 font-bold text-sm">
+      <Droplets className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+      <span>Soil Profile, Rainfall &amp; Season CHU</span>
+    </div>
+    <div
+      className="p-3 rounded-xl border grid grid-cols-3 gap-2 text-center"
+      style={{ background: 'linear-gradient(90deg, rgba(217,119,6,0.14), rgba(22,163,74,0.12), rgba(2,132,199,0.14))', borderColor: 'var(--np-border)' }}
+    >
+      <div>
+        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>0 cm</div>
+        <div className="text-base font-extrabold">{soil ? `${soil.soilTemp0cm.toFixed(1)}°C` : '—'}</div>
+      </div>
+      <div>
+        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>6 cm</div>
+        <div className="text-base font-extrabold">{soil ? `${soil.soilTemp6cm.toFixed(1)}°C` : '—'}</div>
+      </div>
+      <div>
+        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>18 cm</div>
+        <div className="text-base font-extrabold">{soil ? `${soil.soilTemp18cm.toFixed(1)}°C` : '—'}</div>
+      </div>
+    </div>
+    <div className="space-y-2 pt-0.5">
+      <SoilBar label="0–1 cm surface" pct={soil?.soilMoisture0to1cm} />
+      <SoilBar label="1–3 cm seedbed" pct={soil?.soilMoisture1to3cm} />
+      <SoilBar label="3–9 cm shallow root" pct={soil?.soilMoisture3to9cm} />
+      <SoilBar label="9–27 cm mid root" pct={soil?.soilMoisture9to27cm} />
+      <SoilBar label="27–81 cm deep reserve" pct={soil?.soilMoisture27to81cm} />
+    </div>
+    <div className="grid grid-cols-2 gap-2.5 pt-1 items-stretch">
+      {/* Rainfall Comparison Bars */}
+      <div className="p-3 rounded-xl border space-y-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Rainfall (7d)</div>
+        {(() => {
+          const past = rainfall?.past7Mm ?? 0;
+          const next = rainfall?.next7Mm ?? 0;
+          const scale = Math.max(25, past, next);
+          return (
+            <div className="space-y-1.5">
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-[10px] font-bold">
+                  <span style={{ color: 'var(--np-muted)' }}>Past</span>
+                  <span>{rainfall ? `${past} mm` : '—'}</span>
+                </div>
+                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
+                  <div className="h-full rounded-full bg-sky-500 transition-all" style={{ width: `${(past / scale) * 100}%` }} />
+                </div>
+              </div>
+              <div className="space-y-0.5">
+                <div className="flex justify-between text-[10px] font-bold">
+                  <span style={{ color: 'var(--np-muted)' }}>Next</span>
+                  <span>{rainfall ? `~${next} mm` : '—'}</span>
+                </div>
+                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
+                  <div className="h-full rounded-full bg-indigo-400 transition-all" style={{ width: `${(next / scale) * 100}%` }} />
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* Season CHU Ring */}
+      <div className="p-2.5 rounded-xl border flex items-center justify-center" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+        <MiniRingGauge
+          value={chuData?.percentMaturity ?? 0}
+          max={100}
+          color="#16a34a"
+          label="Season CHU"
+          display={chuData ? `${Math.round(chuData.percentMaturity)}%` : '—'}
+          sub={chuData ? `${chuData.accumulatedChu.toLocaleString()} CHU` : 'From May 1'}
+        />
+      </div>
+    </div>
+  </section>
+);
+
 export const DeepTelemetryPanel: React.FC<{
   weather: WeatherTelemetry | null;
   soil: SoilTelemetry | null;
@@ -462,7 +544,7 @@ export const DeepTelemetryPanel: React.FC<{
 
   return (
     <div className="space-y-4">
-      {/* 1. Solar Arc + Moon Disc & 5-Layer Soil Profile + Rain/CHU */}
+      {/* 1. Solar Arc + Moon Disc & Geomagnetic Kp + ISS Orbit */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="np-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm">
@@ -482,85 +564,6 @@ export const DeepTelemetryPanel: React.FC<{
           <MoonDisc phase={moon.phase} illumination={moon.illumination} name={moon.name} />
         </section>
 
-        <section className="np-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 font-bold text-sm">
-            <Droplets className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-            <span>Soil Profile, Rainfall &amp; Season CHU</span>
-          </div>
-          <div
-            className="p-3 rounded-xl border grid grid-cols-3 gap-2 text-center"
-            style={{ background: 'linear-gradient(90deg, rgba(217,119,6,0.14), rgba(22,163,74,0.12), rgba(2,132,199,0.14))', borderColor: 'var(--np-border)' }}
-          >
-            <div>
-              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>0 cm</div>
-              <div className="text-base font-extrabold">{soil ? `${soil.soilTemp0cm.toFixed(1)}°C` : '—'}</div>
-            </div>
-            <div>
-              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>6 cm</div>
-              <div className="text-base font-extrabold">{soil ? `${soil.soilTemp6cm.toFixed(1)}°C` : '—'}</div>
-            </div>
-            <div>
-              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>18 cm</div>
-              <div className="text-base font-extrabold">{soil ? `${soil.soilTemp18cm.toFixed(1)}°C` : '—'}</div>
-            </div>
-          </div>
-          <div className="space-y-2 pt-0.5">
-            <SoilBar label="0–1 cm surface" pct={soil?.soilMoisture0to1cm} />
-            <SoilBar label="1–3 cm seedbed" pct={soil?.soilMoisture1to3cm} />
-            <SoilBar label="3–9 cm shallow root" pct={soil?.soilMoisture3to9cm} />
-            <SoilBar label="9–27 cm mid root" pct={soil?.soilMoisture9to27cm} />
-            <SoilBar label="27–81 cm deep reserve" pct={soil?.soilMoisture27to81cm} />
-          </div>
-          <div className="grid grid-cols-2 gap-2.5 pt-1 items-stretch">
-            {/* Rainfall Comparison Bars */}
-            <div className="p-3 rounded-xl border space-y-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Rainfall (7d)</div>
-              {(() => {
-                const past = rainfall?.past7Mm ?? 0;
-                const next = rainfall?.next7Mm ?? 0;
-                const scale = Math.max(25, past, next);
-                return (
-                  <div className="space-y-1.5">
-                    <div className="space-y-0.5">
-                      <div className="flex justify-between text-[10px] font-bold">
-                        <span style={{ color: 'var(--np-muted)' }}>Past</span>
-                        <span>{rainfall ? `${past} mm` : '—'}</span>
-                      </div>
-                      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                        <div className="h-full rounded-full bg-sky-500 transition-all" style={{ width: `${(past / scale) * 100}%` }} />
-                      </div>
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="flex justify-between text-[10px] font-bold">
-                        <span style={{ color: 'var(--np-muted)' }}>Next</span>
-                        <span>{rainfall ? `~${next} mm` : '—'}</span>
-                      </div>
-                      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                        <div className="h-full rounded-full bg-indigo-400 transition-all" style={{ width: `${(next / scale) * 100}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Season CHU Ring */}
-            <div className="p-2.5 rounded-xl border flex items-center justify-center" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-              <MiniRingGauge
-                value={chuData?.percentMaturity ?? 0}
-                max={100}
-                color="#16a34a"
-                label="Season CHU"
-                display={chuData ? `${Math.round(chuData.percentMaturity)}%` : '—'}
-                sub={chuData ? `${chuData.accumulatedChu.toLocaleString()} CHU` : 'From May 1'}
-              />
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* 3. NOAA Kp Spectrum + ISS Radar & Watershed Gauges (incl. MVCA Status) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="np-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm">
             <Orbit className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
@@ -592,8 +595,10 @@ export const DeepTelemetryPanel: React.FC<{
             </div>
           </div>
         </section>
+      </div>
 
-        <section className="np-card p-4 sm:p-5 space-y-3">
+      {/* 2. Maitland Watershed Gauges (full width compact vertical tubes) */}
+      <section className="np-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-bold text-sm">
               <Waves className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
@@ -685,7 +690,6 @@ export const DeepTelemetryPanel: React.FC<{
             </div>
           )}
         </section>
-      </div>
     </div>
   );
 };

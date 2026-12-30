@@ -26,6 +26,7 @@ export type BlockId =
   | 'telemetry-console'
   | 'spraying'
   | 'livestock'
+  | 'soil-rain'
   | 'agri-hubs'
   | 'air-quality'
   | 'outages'
@@ -58,9 +59,10 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
 
-  // Farm — Spraying, barn/livestock conditions, local ag directory, futures, fuel, basis & auction report
+  // Farm — Spraying, barn/livestock conditions, soil/rain/CHU, futures, fuel, basis & auction report
   { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
+  { id: 'soil-rain', title: 'Soil Profile, Rainfall & Season CHU', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'prices-markets', title: 'CBOT / CME Futures & FX', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'farm', defaultSpan: 'half' },
@@ -92,7 +94,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v10';
+const STORAGE_KEY = 'np_dashboard_layout_v11';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
