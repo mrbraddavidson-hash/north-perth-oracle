@@ -21,8 +21,6 @@ import {
   Fuel,
   Sprout,
   ExternalLink,
-  TrendingUp,
-  TrendingDown,
   ChevronDown,
   ChevronUp,
   Building2,
@@ -51,14 +49,12 @@ import {
   fetchBrusselsLivestockReport,
   fetchLocalNews,
   fetchLocalSports,
-  fetchFuelBenchmarks,
   fetchOntarioRetailFuel,
   fetchNorthPerthPortal,
   getElmaLandfillStatus,
   getNextGarbagePickup,
   NORTH_PERTH_GARBAGE_ZONES,
   NorthPerthGarbageZoneId,
-  FuelBenchmark,
 } from '../services/local';
 import { getListowelDaylight, formatDuration } from '../services/sun';
 import { SunArcWidget } from './VisualWidgets';
@@ -1397,23 +1393,11 @@ interface LocalGasResponse {
   stations: LocalGasStation[];
 }
 
-export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCadRate }) => {
+export const OntarioFuelCard: React.FC = () => {
   const { data: retail } = usePolled(fetchOntarioRetailFuel, 6 * 60 * 60 * 1000);
-  const [fuels, setFuels] = useState<FuelBenchmark[]>([]);
-  const [showWholesale, setShowWholesale] = useState(false);
   const [localFuelType, setLocalFuelType] = useState<'regular' | 'diesel' | 'premium'>('regular');
   const [localGas, setLocalGas] = useState<LocalGasResponse | null>(null);
   const [loadingLocal, setLoadingLocal] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    fetchFuelBenchmarks(usdCadRate).then((list) => {
-      if (alive) setFuels(list);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [usdCadRate]);
 
   useEffect(() => {
     let alive = true;
@@ -1506,40 +1490,6 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
         </div>
       ) : (
         <p className="text-xs" style={{ color: 'var(--np-muted)' }}>Loading Southern Ontario averages…</p>
-      )}
-
-      {fuels.length > 0 && (
-        <div className="pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
-          <button
-            onClick={() => setShowWholesale((v) => !v)}
-            className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-            style={{ color: 'var(--np-muted)' }}
-          >
-            <span>Wholesale Futures (Diesel, Gas, Natural Gas)</span>
-            {showWholesale ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-          {showWholesale && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-2.5">
-              {fuels.map((f) => {
-                const up = f.changePercent >= 0;
-                return (
-                  <div key={f.symbol} className="np-well p-3 space-y-0.5">
-                    <div className="text-xs font-semibold">{f.label}</div>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-sm font-bold">
-                        {f.cadPerLitre !== null ? `$${f.cadPerLitre.toFixed(2)} CAD/L` : `$${f.usdPrice.toFixed(2)}`}
-                      </span>
-                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold" style={{ color: up ? 'var(--np-danger-ink)' : 'var(--np-accent-ink)' }}>
-                        {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                        {up ? '+' : ''}{f.changePercent.toFixed(2)}%
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       )}
     </section>
   );

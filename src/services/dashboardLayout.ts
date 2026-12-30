@@ -34,7 +34,6 @@ export type BlockId =
   | 'farm-season'
   | 'farm-calcs'
   | 'agri-hubs'
-  | 'air-quality'
   | 'outages'
   | 'buses'
   | 'fire-ban'
@@ -60,12 +59,11 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'buses', title: 'School Buses (HPSTS)', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'garbage', title: 'Garbage & Recycling Schedule', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'landfill', title: 'Elma Landfill Status & Hours', defaultTab: 'today', defaultSpan: 'half' },
-  { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'today', defaultSpan: 'full' },
-  { id: 'weather-hero', title: 'Weather, 24-Hour & 7-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'fuel', title: 'North Perth & Southern ON Pump Prices', defaultTab: 'today', defaultSpan: 'full' },
+  { id: 'weather-hero', title: 'Weather, Air Quality, 24-Hour & 7-Day Forecast', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'local-gauges', title: 'Local Risk, Radar, Lake Huron & Ontario Grid Gauges', defaultTab: 'today', defaultSpan: 'full' },
   { id: 'telemetry-console', title: 'Live Telemetry Instruments & Gauges', defaultTab: 'today', defaultSpan: 'full' },
-  { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
-  { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
+  { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'full' },
 
   // Farm — Futures first, live ops & conditions, auction & directory, calculators at the bottom
   { id: 'prices-markets', title: 'CBOT / CME Futures & FX', defaultTab: 'farm', defaultSpan: 'full' },
@@ -106,7 +104,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v22';
+const STORAGE_KEY = 'np_dashboard_layout_v23';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {

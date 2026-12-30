@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
+import { fetchFuelBenchmarks, type FuelBenchmark } from '../services/local';
 
 interface MarketQuote {
   symbol: string;
@@ -120,15 +121,20 @@ const GROUPS: { key: 'indices' | 'metals' | 'stocks'; title: string }[] = [
   { key: 'stocks', title: 'Top US & Canadian Stocks' },
 ];
 
-export const MarketsOverviewCard: React.FC = () => {
+export const MarketsOverviewCard: React.FC<{ usdCadRate?: number | null }> = ({ usdCadRate = null }) => {
   const [quotes, setQuotes] = useState<MarketQuote[]>([]);
+  const [fuels, setFuels] = useState<FuelBenchmark[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadAll = async () => {
     setLoading(true);
     try {
-      const settled = await Promise.all(TRACKED.map(fetchQuote));
+      const [settled, fuelList] = await Promise.all([
+        Promise.all(TRACKED.map(fetchQuote)),
+        fetchFuelBenchmarks(usdCadRate),
+      ]);
       setQuotes(settled.filter((q): q is MarketQuote => q !== null));
+      setFuels(fuelList);
     } finally {
       setLoading(false);
     }
@@ -138,7 +144,8 @@ export const MarketsOverviewCard: React.FC = () => {
     loadAll();
     const timer = setInterval(loadAll, 60_000);
     return () => clearInterval(timer);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usdCadRate]);
 
   return (
     <section className="np-card p-4 sm:p-5 space-y-4">
@@ -214,6 +221,47 @@ export const MarketsOverviewCard: React.FC = () => {
               </div>
             );
           })}
+
+          {fuels.length > 0 && (
+            <div className="space-y-2 pt-2 border-t" style={{ borderColor: 'var(--np-border)' }}>
+              <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+                Wholesale Futures (Diesel, Gas, Natural Gas)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {fuels.map((f) => {
+                  const up = f.changePercent >= 0;
+                  return (
+                    <div key={f.symbol} className="np-well p-3 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold truncate">{f.label}</div>
+                          <div className="text-[10px] truncate" style={{ color: 'var(--np-muted)' }}>
+                            {f.sublabel}
+                          </div>
+                        </div>
+                        <span
+                          className="inline-flex items-center gap-0.5 text-[11px] font-bold flex-shrink-0"
+                          style={{ color: up ? 'var(--np-danger-ink)' : 'var(--np-accent-ink)' }}
+                        >
+                          {up ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                          {up ? '+' : ''}
+                          {f.changePercent.toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-base font-extrabold tracking-tight">
+                          {f.cadPerLitre !== null ? `$${f.cadPerLitre.toFixed(2)} CAD/L` : `$${f.usdPrice.toFixed(2)}`}
+                        </span>
+                        <span className="text-[10px]" style={{ color: 'var(--np-muted)' }}>
+                          ${f.usdPrice.toFixed(2)} {f.usdUnit}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>

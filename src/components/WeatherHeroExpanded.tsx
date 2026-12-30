@@ -17,6 +17,8 @@ import type { WeatherTelemetry } from '../services/types';
 import type { SoilTelemetry } from '../services/agri';
 import { getWeatherHeroGradient, SnowParticles } from './VisualWidgets';
 import { AtmosphericInstruments } from './DeepTelemetryPanel';
+import { fetchAirQuality } from '../services/api';
+import { usePolled } from '../hooks/usePolled';
 
 const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
@@ -50,6 +52,16 @@ export const WeatherHeroExpanded: React.FC<{
   onOpenMaps?: () => void;
 }> = ({ weather, weatherLoading, soil = null, onOpenRoadsModal, onOpenMaps }) => {
   const heroStyle = getWeatherHeroGradient(weather);
+  const { data: aqData, failed: aqFailed } = usePolled(fetchAirQuality, 30 * 60 * 1000);
+  const aqVal = aqData?.current ?? null;
+  const aqRisk =
+    aqVal === null
+      ? { label: aqFailed ? 'Unavailable' : 'Checking…', color: '#94a3b8' }
+      : aqVal <= 3
+      ? { label: `Low Risk (${aqVal}/10)`, color: '#16a34a' }
+      : aqVal <= 6
+      ? { label: `Moderate (${aqVal}/10)`, color: '#d97706' }
+      : { label: `High Risk (${aqVal}/10)`, color: '#dc2626' };
   const today = weather?.dailyForecast?.[0];
   const hourly = weather?.hourlyForecast ?? [];
   const daily = weather?.dailyForecast ?? [];
@@ -208,15 +220,67 @@ export const WeatherHeroExpanded: React.FC<{
         </div>
       </div>
 
-      {/* 2. Atmospheric Instruments (Wind Compass, Barometer, Dew Point, Rings, UV Arc, Solar/Snow/VPD) */}
+      {/* 2. Atmospheric Instruments (Wind Compass, Barometer, Dew Point, Rings, UV Arc, Solar/Snow/VPD) + Air Quality */}
       <div
-        className="p-4 sm:px-6 border-b space-y-2.5"
+        className="p-4 sm:px-6 border-b space-y-3"
         style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
       >
         <h3 className="text-xs font-extrabold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
           Atmospheric Instruments
         </h3>
         <AtmosphericInstruments weather={weather} soil={soil} />
+
+        {/* Environment Canada Air Quality Health Index (AQHI) */}
+        <div
+          className="rounded-xl border p-3 space-y-2"
+          style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <Wind className="w-3.5 h-3.5" style={{ color: 'var(--np-sky-ink)' }} />
+              <span>Air Quality (AQHI)</span>
+              {aqData?.location && (
+                <span className="text-[11px] font-normal" style={{ color: 'var(--np-muted)' }}>
+                  · {aqData.location}
+                </span>
+              )}
+            </div>
+            <span
+              className="text-[11px] font-extrabold px-2 py-0.5 rounded-full"
+              style={{
+                backgroundColor: `${aqRisk.color}1a`,
+                color: aqRisk.color,
+              }}
+            >
+              {aqRisk.label}
+            </span>
+          </div>
+
+          {aqData?.specialNote && (
+            <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+              {aqData.specialNote}
+            </p>
+          )}
+
+          {aqVal !== null && (
+            <div className="space-y-1">
+              <div
+                className="relative h-2 rounded-full overflow-hidden"
+                style={{ background: 'linear-gradient(90deg, #16a34a 0%, #eab308 45%, #f97316 70%, #dc2626 100%)' }}
+              >
+                <div
+                  className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border-2 border-slate-900 shadow-xs transition-all duration-500"
+                  style={{ left: `calc(${Math.min(100, Math.max(4, (aqVal / 10) * 100))}% - 6px)` }}
+                />
+              </div>
+              <div className="flex justify-between text-[10px] font-medium" style={{ color: 'var(--np-subtle)' }}>
+                <span>1 Low</span>
+                <span>5 Moderate</span>
+                <span>10+ High</span>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 3. Next 24 Hours Forecast + Temperature Curve */}

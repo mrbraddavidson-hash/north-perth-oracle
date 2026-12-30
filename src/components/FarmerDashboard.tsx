@@ -75,7 +75,6 @@ import {
   UnifiedOutagesCard,
   UnifiedSchoolBusCard,
   UnifiedBurnBanCard,
-  UnifiedAirQualityCard,
   GarbageReminderCard,
   LandfillCard,
   QuickCallCard,
@@ -359,7 +358,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         return <PricesTabHero usdCadRate={usdCadRate} commodities={commodities} />;
 
       case 'fuel':
-        return <OntarioFuelCard usdCadRate={usdCadRate} />;
+        return <OntarioFuelCard />;
 
       case 'grain-calc':
         return (
@@ -479,7 +478,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         return <FarmAuctionsCard />;
 
       case 'markets-overview':
-        return <MarketsOverviewCard />;
+        return <MarketsOverviewCard usdCadRate={usdCadRate} />;
 
       case 'pythia':
         return <PythiaCard />;
@@ -617,8 +616,6 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       case 'agri-hubs':
         return <AgriHubsCard />;
-      case 'air-quality':
-        return <UnifiedAirQualityCard />;
       case 'outages':
         return <UnifiedOutagesCard />;
       case 'buses':
