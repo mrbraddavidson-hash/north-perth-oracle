@@ -103,6 +103,7 @@ import { WeatherHeroExpanded } from './WeatherHeroExpanded';
 import { FarmOpsToolsCard } from './FarmOpsToolsCard';
 import { FarmCalculatorsCard } from './FarmCalculatorsCard';
 import { FarmMoreCard } from './FarmMoreCard';
+import { FarmAuctionsCard } from './FarmAuctionsCard';
 
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
@@ -468,6 +469,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       case 'livestock-report':
         return <BrusselsLivestockCard />;
+
+      case 'farm-auctions':
+        return <FarmAuctionsCard />;
 
       case 'pythia':
         return <PythiaCard />;
