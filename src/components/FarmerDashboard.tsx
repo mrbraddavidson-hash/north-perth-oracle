@@ -102,6 +102,7 @@ import { PythiaCard } from './PythiaCard';
 import { WeatherHeroExpanded } from './WeatherHeroExpanded';
 import { FarmOpsToolsCard } from './FarmOpsToolsCard';
 import { FarmCalculatorsCard } from './FarmCalculatorsCard';
+import { FarmMoreCard } from './FarmMoreCard';
 
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
@@ -595,6 +596,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
       case 'soil-rain':
         return <SoilRainChuCard soil={soil} rainfall={rainfall} chuData={chuData} />;
+
+      case 'farm-season':
+        return <FarmMoreCard />;
 
       case 'farm-calcs':
         return <FarmCalculatorsCard />;
