@@ -100,6 +100,7 @@ import {
 import { DeepTelemetryPanel, SoilRainChuCard } from './DeepTelemetryPanel';
 import { PythiaCard } from './PythiaCard';
 import { WeatherHeroExpanded } from './WeatherHeroExpanded';
+import { FarmOpsToolsCard } from './FarmOpsToolsCard';
 
 const NewsPortalView = lazy(() =>
   import('./NewsPortalView').then((m) => ({ default: m.NewsPortalView }))
@@ -587,6 +588,9 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             )}
           </section>
         );
+
+      case 'farm-ops':
+        return <FarmOpsToolsCard weather={weather} soil={soil} />;
 
       case 'soil-rain':
         return <SoilRainChuCard soil={soil} rainfall={rainfall} chuData={chuData} />;

@@ -26,6 +26,7 @@ export type BlockId =
   | 'telemetry-console'
   | 'spraying'
   | 'livestock'
+  | 'farm-ops'
   | 'soil-rain'
   | 'agri-hubs'
   | 'air-quality'
@@ -60,7 +61,8 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
 
-  // Farm — Spraying, barn/livestock conditions, soil/rain/CHU, futures, fuel, basis & auction report
+  // Farm — 7-day fieldwork/frost, grain bin check, spraying, barn/livestock, soil/rain/CHU, futures, basis & auction report
+  { id: 'farm-ops', title: 'Fieldwork Planner, Bin Aeration & Frost Check', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'soil-rain', title: 'Soil Profile, Rainfall & Season CHU', defaultTab: 'farm', defaultSpan: 'full' },
@@ -94,7 +96,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v12';
+const STORAGE_KEY = 'np_dashboard_layout_v13';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
