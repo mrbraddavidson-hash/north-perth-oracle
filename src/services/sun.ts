@@ -207,3 +207,66 @@ export function getMoonPhaseInfo(date: Date = new Date()): { phase: number; illu
     name: MOON_PHASE_NAMES[idx],
   };
 }
+
+export interface UpcomingMoonPhase {
+  name: 'New Moon' | 'First Quarter' | 'Full Moon' | 'Last Quarter';
+  phase: 0 | 0.25 | 0.5 | 0.75;
+  date: Date;
+  daysAway: number;
+}
+
+const MAJOR_PHASES: Array<{ name: UpcomingMoonPhase['name']; target: 0 | 0.25 | 0.5 | 0.75 }> = [
+  { name: 'New Moon', target: 0 },
+  { name: 'First Quarter', target: 0.25 },
+  { name: 'Full Moon', target: 0.5 },
+  { name: 'Last Quarter', target: 0.75 },
+];
+
+// Signed shortest angular distance on [0, 1): returns value in (-0.5, 0.5]
+function phaseDiff(current: number, target: number): number {
+  let d = (current - target) % 1;
+  if (d > 0.5) d -= 1;
+  if (d <= -0.5) d += 1;
+  return d;
+}
+
+/**
+ * Finds the next occurrence of each major lunar phase (New, First Quarter, Full, Last Quarter)
+ * chronologically from `from` using Meeus phase crossings refined to ~10 minutes.
+ */
+export function getUpcomingMoonPhases(from: Date = new Date()): UpcomingMoonPhase[] {
+  const startMs = from.getTime();
+  const DAY_MS = 86_400_000;
+  const results: UpcomingMoonPhase[] = [];
+
+  for (const major of MAJOR_PHASES) {
+    let prevMs = startMs + 3_600_000; // start 1h ahead so we always show future phases
+    let prevDiff = phaseDiff(getMoonPhaseInfo(new Date(prevMs)).phase, major.target);
+
+    for (let h = 6; h <= 36 * 24; h += 6) {
+      const curMs = startMs + h * 3_600_000;
+      const curDiff = phaseDiff(getMoonPhaseInfo(new Date(curMs)).phase, major.target);
+
+      // Crossing upward from negative to >= 0 (within half a cycle so wrap-around is ignored)
+      if (prevDiff < 0 && curDiff >= 0 && curDiff - prevDiff < 0.5) {
+        let lo = prevMs;
+        let hi = curMs;
+        for (let i = 0; i < 6; i++) {
+          const mid = Math.round((lo + hi) / 2);
+          const midDiff = phaseDiff(getMoonPhaseInfo(new Date(mid)).phase, major.target);
+          if (midDiff < 0) lo = mid;
+          else hi = mid;
+        }
+        const exactDate = new Date(Math.round((lo + hi) / 2));
+        const daysAway = Math.max(1, Math.round((exactDate.getTime() - startMs) / DAY_MS));
+        results.push({ name: major.name, phase: major.target, date: exactDate, daysAway });
+        break;
+      }
+
+      prevMs = curMs;
+      prevDiff = curDiff;
+    }
+  }
+
+  return results.sort((a, b) => a.date.getTime() - b.date.getTime());
+}

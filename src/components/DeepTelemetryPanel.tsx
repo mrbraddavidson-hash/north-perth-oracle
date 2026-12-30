@@ -16,6 +16,7 @@ import {
   formatLocalClock,
   getListowelDaylight,
   getMoonPhaseInfo,
+  getUpcomingMoonPhases,
   getSolarPositionDeg,
 } from '../services/sun';
 
@@ -191,23 +192,74 @@ const SolarArcCard: React.FC<{
   );
 };
 
-const MoonDisc: React.FC<{ phase: number; illumination: number; name: string }> = ({ phase, illumination, name }) => {
-  const isWaxing = phase <= 0.5;
-  const rx = Math.abs(Math.cos(phase * Math.PI * 2)) * 22;
+const MiniMoonSvg: React.FC<{ phase: number; size?: number; label: string }> = ({ phase, size = 26, label }) => {
+  const r = size / 2 - 2;
+  const cx = size / 2;
+  const cy = size / 2;
+  if (phase === 0) {
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label={label} className="flex-shrink-0">
+        <circle cx={cx} cy={cy} r={r} fill="#1e293b" stroke="var(--np-border)" strokeWidth="1.2" />
+      </svg>
+    );
+  }
+  if (phase === 0.5) {
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label={label} className="flex-shrink-0">
+        <circle cx={cx} cy={cy} r={r} fill="#fef3c7" stroke="var(--np-border)" strokeWidth="1.2" />
+      </svg>
+    );
+  }
+  const isWaxing = phase < 0.5;
+  const rx = Math.abs(Math.cos(phase * Math.PI * 2)) * r;
   const sweepDark = phase < 0.25 || phase > 0.75;
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-      <svg width="52" height="52" viewBox="0 0 52 52" aria-label={`Moon phase ${name}`}>
-        <circle cx="26" cy="26" r="22" fill="#1e293b" stroke="var(--np-border)" strokeWidth="1.5" />
-        <path
-          d={`M26 4 A22 22 0 0 ${isWaxing ? 1 : 0} 26 48 A${rx} 22 0 0 ${sweepDark ? (isWaxing ? 0 : 1) : (isWaxing ? 1 : 0)} 26 4`}
-          fill="#fef3c7"
-        />
-      </svg>
-      <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>Moon Phase</div>
-        <div className="text-sm font-extrabold">{name}</div>
-        <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>{Math.round(illumination * 100)}% illuminated</div>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label={label} className="flex-shrink-0">
+      <circle cx={cx} cy={cy} r={r} fill="#1e293b" stroke="var(--np-border)" strokeWidth="1.2" />
+      <path
+        d={`M${cx} ${cy - r} A${r} ${r} 0 0 ${isWaxing ? 1 : 0} ${cx} ${cy + r} A${rx} ${r} 0 0 ${sweepDark ? (isWaxing ? 0 : 1) : (isWaxing ? 1 : 0)} ${cx} ${cy - r}`}
+        fill="#fef3c7"
+      />
+    </svg>
+  );
+};
+
+const MoonDisc: React.FC<{ phase: number; illumination: number; name: string; now: Date }> = ({ phase, illumination, name, now }) => {
+  const upcoming = getUpcomingMoonPhases(now);
+  return (
+    <div className="p-3 rounded-xl border space-y-3" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <MiniMoonSvg phase={phase} size={50} label={`Moon phase ${name}`} />
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>Moon Phase Now</div>
+            <div className="text-sm font-extrabold">{name}</div>
+            <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>{Math.round(illumination * 100)}% illuminated</div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 min-w-[260px]">
+          {upcoming.map((u) => {
+            const dateLabel = u.date.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'America/Toronto' });
+            return (
+              <div
+                key={u.name}
+                className="flex items-center gap-2 px-2.5 py-2 rounded-lg border"
+                style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+              >
+                <MiniMoonSvg phase={u.phase} size={24} label={u.name} />
+                <div className="min-w-0">
+                  <div className="text-[10px] font-extrabold truncate leading-tight">{u.name}</div>
+                  <div className="text-[11px] font-bold leading-tight" style={{ color: 'var(--np-accent-ink)' }}>
+                    {dateLabel}
+                  </div>
+                  <div className="text-[9px] leading-tight" style={{ color: 'var(--np-muted)' }}>
+                    {u.daysAway === 1 ? 'Tomorrow' : `in ${u.daysAway}d`}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -764,7 +816,7 @@ export const DeepTelemetryPanel: React.FC<{
             azimuthDeg={solar.azimuthDeg}
             isDaylight={daylight.isDaylight}
           />
-          <MoonDisc phase={moon.phase} illumination={moon.illumination} name={moon.name} />
+          <MoonDisc phase={moon.phase} illumination={moon.illumination} name={moon.name} now={now} />
         </section>
 
         <section className="np-card p-4 sm:p-5 space-y-3 md:col-span-2">
