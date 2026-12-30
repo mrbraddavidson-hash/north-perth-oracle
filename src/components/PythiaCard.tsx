@@ -113,6 +113,27 @@ function parseBriefSections(text: string): { title: string; lines: string[] }[] 
   return sections;
 }
 
+interface EventArticle {
+  title: string;
+  link: string;
+  source: string;
+  pubDate: string;
+}
+
+function buildEventNewsQuery(ev: PythiaEvent): string {
+  // "Protest activity — Koppal, Karnataka, India (3)" -> "Koppal Karnataka India protest"
+  const protestMatch = /protest activity\s*[—–-]\s*([^(]+)/i.exec(ev.title);
+  if (protestMatch) {
+    return `${protestMatch[1].replace(/,/g, ' ').trim()} protest`;
+  }
+  const hotspotMatch = /protest hotspots[^:]*:\s*(.+)/i.exec(ev.title);
+  if (hotspotMatch) {
+    const firstPlace = hotspotMatch[1].split(',')[0].trim();
+    return `${firstPlace} protest`;
+  }
+  return ev.title.replace(/\(\d+\)/g, '').replace(/[—–-]/g, ' ').trim().slice(0, 80);
+}
+
 export const PythiaCard: React.FC = () => {
   const [view, setView] = useState<OracleView>('markets');
   const [loading, setLoading] = useState(false);
@@ -138,6 +159,34 @@ export const PythiaCard: React.FC = () => {
   // UI toggles
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [openBriefIdx, setOpenBriefIdx] = useState<number>(0);
+  const [openEventId, setOpenEventId] = useState<string | null>(null);
+  const [eventDetails, setEventDetails] = useState<Record<string, EventArticle[]>>({});
+  const [eventDetailLoading, setEventDetailLoading] = useState<string | null>(null);
+
+  const loadEventDetails = async (ev: PythiaEvent) => {
+    if (openEventId === ev.id) {
+      setOpenEventId(null);
+      return;
+    }
+    setOpenEventId(ev.id);
+    if (eventDetails[ev.id]) return;
+
+    const q = buildEventNewsQuery(ev);
+    setEventDetailLoading(ev.id);
+    try {
+      const res = await fetch(`/api/event-details?q=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        const json = (await res.json()) as { articles?: EventArticle[] };
+        setEventDetails((prev) => ({ ...prev, [ev.id]: json.articles ?? [] }));
+      } else {
+        setEventDetails((prev) => ({ ...prev, [ev.id]: [] }));
+      }
+    } catch {
+      setEventDetails((prev) => ({ ...prev, [ev.id]: [] }));
+    } finally {
+      setEventDetailLoading(null);
+    }
+  };
 
   const loadAll = async () => {
     setLoading(true);
@@ -609,37 +658,98 @@ export const PythiaCard: React.FC = () => {
             <p className="text-sm py-2" style={{ color: 'var(--np-muted)' }}>No events found for this filter.</p>
           ) : (
             <div className="space-y-2">
-              {events.map((ev) => (
-                <div key={ev.id} className="np-well p-3 space-y-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="text-xs font-bold leading-snug flex-1">{ev.title}</div>
-                    {ev.category && (
-                      <span
-                        className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full flex-shrink-0"
-                        style={{ backgroundColor: 'var(--np-surface)', color: 'var(--np-muted)' }}
-                      >
-                        {ev.category}
+              {events.map((ev) => {
+                const isOpen = openEventId === ev.id;
+                const articles = eventDetails[ev.id];
+                const isLoadingDetails = eventDetailLoading === ev.id;
+                const newsQuery = buildEventNewsQuery(ev);
+                const googleNewsUrl = `https://news.google.com/search?q=${encodeURIComponent(newsQuery)}&hl=en-CA&gl=CA&ceid=CA:en`;
+                return (
+                  <div key={ev.id} className="np-well p-3 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="text-xs font-bold leading-snug flex-1">{ev.title}</div>
+                      {ev.category && (
+                        <span
+                          className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: 'var(--np-surface)', color: 'var(--np-muted)' }}
+                        >
+                          {ev.category}
+                        </span>
+                      )}
+                    </div>
+                    {ev.summary && ev.summary !== ev.title && (
+                      <p className="text-[11px] leading-relaxed" style={{ color: 'var(--np-muted)' }}>
+                        {ev.summary}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]" style={{ color: 'var(--np-muted)' }}>
+                      <span>
+                        {ev.source ?? 'feed'}
+                        {typeof ev.salience === 'number' ? ` · Priority ${Math.round(ev.salience * 100)}%` : ''}
                       </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => loadEventDetails(ev)}
+                          className="inline-flex items-center gap-0.5 font-bold cursor-pointer hover:underline"
+                          style={{ color: 'var(--np-accent-ink)' }}
+                        >
+                          <span>{isOpen ? 'Hide details' : 'Details'}</span>
+                          {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                        </button>
+                        {ev.url ? (
+                          <a href={ev.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-bold hover:underline">
+                            Source <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        ) : (
+                          <a href={googleNewsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-bold hover:underline">
+                            News <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {isOpen && (
+                      <div
+                        className="pt-2 mt-1 border-t space-y-1.5"
+                        style={{ borderColor: 'var(--np-border)' }}
+                      >
+                        {isLoadingDetails ? (
+                          <p className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+                            Fetching English news coverage for &ldquo;{newsQuery}&rdquo;…
+                          </p>
+                        ) : articles && articles.length > 0 ? (
+                          <ul className="space-y-1.5">
+                            {articles.map((a, idx) => (
+                              <li key={`${a.link}-${idx}`} className="text-[11px] leading-snug">
+                                <a
+                                  href={a.link}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="font-semibold hover:underline"
+                                  style={{ color: 'var(--np-ink)' }}
+                                >
+                                  {a.title}
+                                </a>
+                                <div className="text-[10px]" style={{ color: 'var(--np-muted)' }}>
+                                  {a.source}
+                                  {a.pubDate ? ` · ${new Date(a.pubDate).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}` : ''}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+                            No recent headlines returned yet.{' '}
+                            <a href={googleNewsUrl} target="_blank" rel="noreferrer" className="font-bold underline">
+                              Search Google News →
+                            </a>
+                          </p>
+                        )}
+                      </div>
                     )}
                   </div>
-                  {ev.summary && ev.summary !== ev.title && (
-                    <p className="text-[11px] leading-relaxed" style={{ color: 'var(--np-muted)' }}>
-                      {ev.summary}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between text-[10px]" style={{ color: 'var(--np-muted)' }}>
-                    <span>
-                      {ev.source ?? 'feed'}
-                      {typeof ev.salience === 'number' ? ` · Priority ${Math.round(ev.salience * 100)}%` : ''}
-                    </span>
-                    {ev.url && (
-                      <a href={ev.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-bold hover:underline">
-                        Source <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
