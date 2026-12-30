@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   FlightData,
@@ -239,7 +239,7 @@ export const MapView: React.FC<MapProps> = ({
       opacity: radarOpacity,
       zIndex: 20,
       maxZoom: 19,
-      attribution: 'Â© Environment Canada GeoMet Radar',
+      attribution: '© Environment Canada GeoMet Radar',
     });
     ecccRadarLayerRef.current = ecccRadar;
 
@@ -377,7 +377,7 @@ export const MapView: React.FC<MapProps> = ({
           maxNativeZoom: 7, // RainViewer free tier caps native zoom at 7; Leaflet smoothly upscales
           opacity: 0,
           zIndex: 20,
-          attribution: 'Â© RainViewer',
+          attribution: '© RainViewer',
         });
         radarTileLayersRef.current[key] = layer;
       }
@@ -555,7 +555,7 @@ export const MapView: React.FC<MapProps> = ({
             <span class="text-[10px] text-slate-400 font-bold">${town.population ?? ''}</span>
           </div>
           <div class="text-[11px] text-slate-300 pt-1">Sector: <span class="text-white">${town.sector}</span></div>
-          <div class="text-[10px] text-cyan-400 pt-1">Coordinates: ${town.coords[0].toFixed(4)}Â°N, ${Math.abs(town.coords[1]).toFixed(4)}Â°W</div>
+          <div class="text-[10px] text-cyan-400 pt-1">Coordinates: ${town.coords[0].toFixed(4)}°N, ${Math.abs(town.coords[1]).toFixed(4)}°W</div>
         </div>
       `);
     });
@@ -621,7 +621,7 @@ export const MapView: React.FC<MapProps> = ({
           <div class="text-[10px] text-amber-300 font-bold">${hub.category.replace('_', ' ')} // ${hub.town}</div>
           <p class="text-[11px] text-slate-300 leading-relaxed">${hub.description}</p>
           <div class="pt-1 border-t border-slate-800 text-[10px] text-slate-400">
-            ${hub.address}${hub.approximatePin ? ' Â· pin approximate' : ''}
+            ${hub.address}${hub.approximatePin ? ' · pin approximate' : ''}
           </div>
         </div>
       `);
@@ -708,13 +708,13 @@ export const MapView: React.FC<MapProps> = ({
           <div class="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-slate-300">
             <div>ALT: <span class="text-white font-bold">${flight.altitudeFeet?.toLocaleString() ?? 'Ground'} ft</span></div>
             <div>SPD: <span class="text-white font-bold">${flight.velocityKmh ?? 'N/A'} km/h</span></div>
-            <div>HDG: <span class="text-white">${flight.trackHeading ?? 'N/A'}Â°</span></div>
+            <div>HDG: <span class="text-white">${flight.trackHeading ?? 'N/A'}°</span></div>
             <div>SQUAWK: <span class="text-amber-400 font-bold">${flight.squawk ?? '1200'}</span></div>
             <div class="col-span-2 pt-1 border-t border-slate-800 text-cyan-300">
               DIST TO LISTOWEL: <span class="font-bold text-white">${flight.distanceKmToListowel} km</span>
             </div>
             <div class="col-span-2 text-[9px] text-emerald-400 font-bold">
-              â€¢ LIVE ADS-B TRANSPONDER
+              • LIVE ADS-B TRANSPONDER
             </div>
           </div>
         </div>
@@ -778,16 +778,16 @@ export const MapView: React.FC<MapProps> = ({
           <div class="text-[10px] text-slate-300 font-tactical">${vessel.vesselType}</div>
           <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 pt-1 text-[10px] text-slate-300">
             <div>SPD: <span class="text-white font-bold">${vessel.speedKnots} kts</span></div>
-            <div>HDG: <span class="text-white font-bold">${vessel.headingDeg}Â°</span></div>
+            <div>HDG: <span class="text-white font-bold">${vessel.headingDeg}°</span></div>
             <div>MMSI: <span class="text-slate-400">${vessel.mmsi}</span></div>
             <div>DEST: <span class="text-slate-400">${vessel.destination || 'LAKE HURON'}</span></div>
           </div>
           <div class="flex items-center justify-between text-[10px] text-cyan-300 pt-1 border-t border-slate-800">
             <span>Range: ${vessel.distanceKmToListowel} km (${Math.round(vessel.distanceKmToListowel * 0.54)} NM)</span>
-            <span>Brg: ${vessel.bearingFromListowelDeg}Â°</span>
+            <span>Brg: ${vessel.bearingFromListowelDeg}°</span>
           </div>
           <div class="text-[9px] text-emerald-400 font-bold pt-0.5">
-            â€¢ LIVE OPENWATERS AIS STREAM
+            • LIVE OPENWATERS AIS STREAM
           </div>
         </div>
       `);
@@ -826,10 +826,10 @@ export const MapView: React.FC<MapProps> = ({
           </div>
           <div class="text-[11px] text-slate-300">Station ID: <span class="text-white font-bold">${gauge.stationId}</span></div>
           <div class="text-[11px] text-slate-300">Water Level: <span class="text-emerald-300 font-bold">${gauge.waterLevelMeters.toFixed(3)} m</span></div>
-          <div class="text-[11px] text-slate-300">Discharge Flow: <span class="text-cyan-300 font-bold">${gauge.dischargeM3s.toFixed(3)} mÂ³/s</span></div>
+          <div class="text-[11px] text-slate-300">Discharge Flow: <span class="text-cyan-300 font-bold">${gauge.dischargeM3s.toFixed(3)} m³/s</span></div>
           <div class="text-[11px] text-slate-300">Trend: <span class="text-emerald-400 font-semibold">${gauge.trend}</span></div>
           <div class="text-[11px] text-slate-300">Reading: <span class="text-white">${formatUpdated(gauge.timestamp)}</span></div>
-          <div class="text-[10px] text-emerald-400 pt-1 font-semibold">â€¢ LIVE WATEROFFICE TELEMETRY</div>
+          <div class="text-[10px] text-emerald-400 pt-1 font-semibold">• LIVE WATEROFFICE TELEMETRY</div>
         </div>
       `);
     });
@@ -875,7 +875,7 @@ export const MapView: React.FC<MapProps> = ({
         </div>
         <div class="text-[11px] text-slate-300">ICAO / Identifier: <span class="text-white font-bold">CPN5 (Heliport)</span></div>
         <div class="text-[11px] text-slate-300">Primary Operator: <span class="text-rose-300 font-semibold">Ornge Air Ambulance (Rotary 793)</span></div>
-        <div class="text-[11px] text-slate-300">Coordinates: <span class="text-white">43.7372Â°N, 80.9568Â°W</span></div>
+        <div class="text-[11px] text-slate-300">Coordinates: <span class="text-white">43.7372°N, 80.9568°W</span></div>
         <div class="text-[10px] text-slate-400 pt-1">Critical Care Trauma Rendezvous & Landing Zone</div>
       </div>
     `);
@@ -1122,7 +1122,7 @@ export const MapView: React.FC<MapProps> = ({
             <div>REG: <span class="text-white font-bold">${ac.registration || ac.hex}</span></div>
             <div>ALT: <span class="text-white font-bold">${ac.altitudeFeet ? ac.altitudeFeet.toLocaleString() + ' ft' : 'N/A'}</span></div>
             <div>SPEED: <span class="text-white font-bold">${ac.speedKnots ? ac.speedKnots + ' kts' : 'N/A'}</span></div>
-            <div>HEADING: <span class="text-white font-bold">${ac.headingDeg ?? 0}Â°</span></div>
+            <div>HEADING: <span class="text-white font-bold">${ac.headingDeg ?? 0}°</span></div>
             <div>SQUAWK: <span class="text-amber-300 font-bold">${ac.squawk || 'AUTO'}</span></div>
           </div>
           <div class="pt-1.5 border-t border-slate-800 text-cyan-300 text-[10px]">

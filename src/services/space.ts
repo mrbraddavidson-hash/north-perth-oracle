@@ -82,7 +82,8 @@ export async function fetchAuroraKp(): Promise<AuroraData | null> {
     if (windRes.status === 'fulfilled' && windRes.value.ok) {
       try {
         const w = await windRes.value.json();
-        const spd = parseFloat(w?.WindSpeed);
+        const row = Array.isArray(w) ? w[w.length - 1] : w;
+        const spd = parseFloat(row?.proton_speed ?? row?.WindSpeed);
         if (Number.isFinite(spd)) solarWindKms = Math.round(spd);
       } catch {}
     }
@@ -92,8 +93,9 @@ export async function fetchAuroraKp(): Promise<AuroraData | null> {
     if (magRes.status === 'fulfilled' && magRes.value.ok) {
       try {
         const m = await magRes.value.json();
-        const bz = parseFloat(m?.Bz);
-        const bt = parseFloat(m?.Bt);
+        const row = Array.isArray(m) ? m[m.length - 1] : m;
+        const bz = parseFloat(row?.bz_gsm ?? row?.Bz);
+        const bt = parseFloat(row?.bt ?? row?.Bt);
         if (Number.isFinite(bz)) bzNt = Math.round(bz * 10) / 10;
         if (Number.isFinite(bt)) btNt = Math.round(bt * 10) / 10;
       } catch {}
