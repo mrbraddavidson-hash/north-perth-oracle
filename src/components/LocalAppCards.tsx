@@ -537,6 +537,7 @@ export const UnifiedAirQualityCard: React.FC = () => {
 // 4. GARBAGE & RECYCLING DAY + ELMA LANDFILL
 // ============================================================================
 export const GarbageReminderCard: React.FC = () => {
+  const [open, setOpen] = useState(false);
   const [zoneId, setZoneId] = useState<NorthPerthGarbageZoneId>(() => {
     try {
       const saved = localStorage.getItem(GARBAGE_ZONE_KEY) as NorthPerthGarbageZoneId | null;
@@ -556,68 +557,100 @@ export const GarbageReminderCard: React.FC = () => {
   };
 
   return (
-    <section className="np-card p-5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-base font-bold">
-          <Recycle className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-          <span>Garbage &amp; Recycling</span>
+    <section className="np-card p-4 sm:px-5 space-y-3">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+        aria-expanded={open}
+      >
+        <h3 className="flex items-center gap-2 text-sm sm:text-base font-bold min-w-0">
+          <Recycle className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
+          <span className="truncate">Garbage &amp; Recycling</span>
         </h3>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        {NORTH_PERTH_GARBAGE_ZONES.map((z) => {
-          const active = z.id === zone.id;
-          return (
-            <button
-              key={z.id}
-              onClick={() => selectZone(z.id)}
-              className="px-3 py-2 rounded-lg text-xs font-semibold border text-left cursor-pointer transition-colors"
-              style={
-                active
-                  ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
-                  : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
-              }
-            >
-              {z.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="np-well p-3.5 space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <span className="text-sm font-bold">Next: {next.dateLabel}</span>
-          <span className="text-xs font-semibold" style={{ color: 'var(--np-accent-ink)' }}>
-            {next.countdown}
-          </span>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <StatusPill tone="good">{next.dateLabel.replace(/^[A-Za-z]+,\s*/, '')}</StatusPill>
+          {open ? (
+            <ChevronUp className="w-4 h-4" style={{ color: 'var(--np-muted)' }} />
+          ) : (
+            <ChevronDown className="w-4 h-4" style={{ color: 'var(--np-muted)' }} />
+          )}
         </div>
-        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
-          {zone.areas} • Set Black &amp; Blue bins out by <strong>7:00 AM</strong>.
-        </p>
-      </div>
+      </button>
+
+      {open && (
+        <div className="space-y-3 pt-1">
+          <div className="grid grid-cols-2 gap-2">
+            {NORTH_PERTH_GARBAGE_ZONES.map((z) => {
+              const active = z.id === zone.id;
+              return (
+                <button
+                  key={z.id}
+                  onClick={() => selectZone(z.id)}
+                  className="px-3 py-2 rounded-lg text-xs font-semibold border text-left cursor-pointer transition-colors"
+                  style={
+                    active
+                      ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)', color: 'var(--np-accent-ink)' }
+                      : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
+                  }
+                >
+                  {z.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="np-well p-3.5 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="text-sm font-bold">Next: {next.dateLabel}</span>
+              <span className="text-xs font-semibold" style={{ color: 'var(--np-accent-ink)' }}>
+                {next.countdown}
+              </span>
+            </div>
+            <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+              {zone.areas} • Set Black &amp; Blue bins out by <strong>7:00 AM</strong>.
+            </p>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
 
 export const LandfillCard: React.FC = () => {
+  const [open, setOpen] = useState(false);
   const elma = getElmaLandfillStatus();
 
   return (
-    <section className="np-card p-5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-base font-bold">
-          <Trash2 className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-          <span>Elma Landfill (Atwood)</span>
+    <section className="np-card p-4 sm:px-5 space-y-3">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+        aria-expanded={open}
+      >
+        <h3 className="flex items-center gap-2 text-sm sm:text-base font-bold min-w-0">
+          <Trash2 className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--np-accent)' }} />
+          <span className="truncate">Elma Landfill (Atwood)</span>
         </h3>
-        <StatusPill tone={elma.open ? 'good' : 'neutral'}>{elma.label}</StatusPill>
-      </div>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <StatusPill tone={elma.open ? 'good' : 'neutral'}>{elma.label}</StatusPill>
+          {open ? (
+            <ChevronUp className="w-4 h-4" style={{ color: 'var(--np-muted)' }} />
+          ) : (
+            <ChevronDown className="w-4 h-4" style={{ color: 'var(--np-muted)' }} />
+          )}
+        </div>
+      </button>
 
-      <div className="np-well p-3.5 space-y-1">
-        <div className="text-sm font-semibold">7080 Road 166 • {elma.nextNote}</div>
-        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
-          Tue–Fri 8:30 AM–1:00 PM (closed Tue after holiday Mon) • Sat 8:30 AM–2:00 PM. Wallace Landfill is permanently closed.
-        </p>
-      </div>
+      {open && (
+        <div className="np-well p-3.5 space-y-1">
+          <div className="text-sm font-semibold">7080 Road 166 • {elma.nextNote}</div>
+          <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+            Tue–Fri 8:30 AM–1:00 PM (closed Tue after holiday Mon) • Sat 8:30 AM–2:00 PM. Wallace Landfill is permanently closed.
+          </p>
+        </div>
+      )}
     </section>
   );
 };
