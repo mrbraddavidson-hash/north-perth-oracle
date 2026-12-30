@@ -632,35 +632,52 @@ export const DeepTelemetryPanel: React.FC<{
               Awaiting Environment Canada hydrometric feed…
             </p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
               {riverGauges.map((g) => {
-                const lvlPct = Math.max(8, Math.min(100, (g.waterLevelMeters / 3.5) * 100));
+                const maxScale = Math.max(3.5, g.waterLevelMeters * 1.15);
+                const lvlPct = Math.max(10, Math.min(96, (g.waterLevelMeters / maxScale) * 100));
                 const trendColor = g.trend === 'RISING' ? '#ea580c' : g.trend === 'FALLING' ? '#0284c7' : '#16a34a';
+                const trendArrow = g.trend === 'RISING' ? '↑' : g.trend === 'FALLING' ? '↓' : '→';
+                const shortName = g.stationName
+                  .replace(/Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/Middle Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/Little Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/South Maitland River\s*(at|near)\s*/i, '')
+                  .replace(/Boyle Drain\s*(at|near)\s*/i, 'Boyle ')
+                  .trim();
                 return (
                   <div
                     key={g.stationId}
-                    className="p-3 rounded-xl border space-y-1.5"
+                    className="p-2 rounded-xl border flex flex-col items-center text-center gap-1.5"
                     style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+                    title={`${g.stationName} (#${g.stationId}) — ${g.waterLevelMeters.toFixed(2)} m • ${g.dischargeM3s.toFixed(2)} m³/s • ${g.trend}`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold truncate">{g.stationName}</div>
-                        <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
-                          #{g.stationId} · {g.dischargeM3s.toFixed(2)} m³/s
-                        </div>
-                      </div>
-                      <div className="text-right flex-shrink-0">
-                        <div className="text-sm font-extrabold">{g.waterLevelMeters.toFixed(2)} m</div>
-                        <span
-                          className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                          style={{ backgroundColor: `${trendColor}22`, color: trendColor }}
-                        >
-                          {g.trend}
-                        </span>
-                      </div>
+                    {/* Compact vertical glass depth-gauge tube */}
+                    <div
+                      className="relative w-7 h-16 rounded-full overflow-hidden border"
+                      style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}
+                    >
+                      <div
+                        className="absolute bottom-0 left-0 right-0 transition-all duration-500"
+                        style={{
+                          height: `${lvlPct}%`,
+                          background: `linear-gradient(180deg, ${trendColor}cc 0%, ${trendColor} 100%)`,
+                        }}
+                      />
+                      <div className="absolute inset-x-0 top-1/3 border-t border-dashed border-white/40" />
+                      <div className="absolute inset-x-0 top-2/3 border-t border-dashed border-white/40" />
                     </div>
-                    <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                      <div className="h-full rounded-full transition-all" style={{ width: `${lvlPct}%`, backgroundColor: trendColor }} />
+                    <div className="space-y-0.5 w-full min-w-0">
+                      <div className="text-xs font-extrabold leading-none">
+                        {g.waterLevelMeters.toFixed(2)}m{' '}
+                        <span style={{ color: trendColor }}>{trendArrow}</span>
+                      </div>
+                      <div className="text-[10px] font-bold truncate" style={{ color: 'var(--np-ink)' }}>
+                        {shortName}
+                      </div>
+                      <div className="text-[9px]" style={{ color: 'var(--np-muted)' }}>
+                        {g.dischargeM3s.toFixed(1)} m³/s
+                      </div>
                     </div>
                   </div>
                 );
