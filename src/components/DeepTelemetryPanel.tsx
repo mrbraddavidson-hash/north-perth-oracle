@@ -293,19 +293,36 @@ const KpSpectrum: React.FC<{ kp: number | null; status?: string; likelihood?: st
   </div>
 );
 
+function getMoistureCondition(pct?: number): { label: string; color: string } {
+  if (typeof pct !== 'number' || !Number.isFinite(pct)) return { label: '—', color: '#6b7280' };
+  if (pct < 15) return { label: 'Dry', color: '#d97706' }; // amber
+  if (pct <= 30) return { label: 'Ideal', color: '#16a34a' }; // green
+  return { label: 'Wet', color: '#2563eb' }; // blue
+}
+
 const SoilBar: React.FC<{ label: string; pct?: number }> = ({ label, pct }) => {
   const val = typeof pct === 'number' && Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : null;
-  const barColor = val !== null && val < 15 ? '#d97706' : val !== null && val > 35 ? '#0284c7' : '#16a34a';
+  const cond = getMoistureCondition(val ?? undefined);
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs font-semibold">
+      <div className="flex items-center justify-between text-xs font-semibold gap-2">
         <span style={{ color: 'var(--np-muted)' }}>{label}</span>
-        <span>{val !== null ? `${val.toFixed(1)}%` : '—'}</span>
+        <span className="inline-flex items-center gap-1.5">
+          {val !== null && (
+            <span
+              className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full"
+              style={{ backgroundColor: `${cond.color}20`, color: cond.color }}
+            >
+              {cond.label}
+            </span>
+          )}
+          <span>{val !== null ? `${val.toFixed(1)}%` : '—'}</span>
+        </span>
       </div>
-      <div className="h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface-2)' }}>
+      <div className="h-2.5 rounded-full overflow-hidden border" style={{ backgroundColor: 'var(--np-surface)', borderColor: 'var(--np-border)' }}>
         <div
           className="h-full rounded-full transition-all duration-500"
-          style={{ width: `${val !== null ? Math.min(100, val * 2) : 0}%`, backgroundColor: barColor }}
+          style={{ width: `${val !== null ? Math.min(100, val * 2) : 0}%`, backgroundColor: cond.color }}
         />
       </div>
     </div>
@@ -470,14 +487,6 @@ export const AtmosphericInstruments: React.FC<{
   );
 };
 
-function moistureColor(pct?: number): string {
-  if (typeof pct !== 'number' || !Number.isFinite(pct)) return '#6b5344';
-  if (pct < 15) return '#b47b3a'; // dry sandy loam
-  if (pct <= 28) return '#5c4033'; // rich moist loam
-  if (pct <= 38) return '#3b4f5e'; // cool damp soil
-  return '#1d4ed8'; // saturated
-}
-
 export const SoilRainChuCard: React.FC<{
   soil: SoilTelemetry | null;
   rainfall?: RainfallSummary | null;
@@ -504,10 +513,10 @@ export const SoilRainChuCard: React.FC<{
           <Droplets className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
           <span>Soil Profile, Rainfall &amp; Season CHU</span>
         </div>
-        <div className="flex items-center gap-2 text-[10px] font-bold" style={{ color: 'var(--np-muted)' }}>
-          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#b47b3a' }} />Dry</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#5c4033' }} />Ideal</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#1d4ed8' }} />Wet</span>
+        <div className="flex items-center gap-2.5 text-[10px] font-bold" style={{ color: 'var(--np-muted)' }}>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#d97706' }} />Dry (&lt;15%)</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#16a34a' }} />Ideal (15–30%)</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#2563eb' }} />Wet (&gt;30%)</span>
         </div>
       </div>
 
@@ -555,12 +564,12 @@ export const SoilRainChuCard: React.FC<{
                 return layers.map((layer, idx) => {
                   const top = y;
                   y += layer.h;
-                  const fill = moistureColor(layer.pct);
+                  const cond = getMoistureCondition(layer.pct);
                   return (
                     <g key={layer.label}>
-                      <rect x="64" y={top} width="232" height={layer.h} fill={fill} opacity={0.92 - idx * 0.04} />
-                      <line x1="64" y1={y} x2="296" y2={y} stroke="#ffffff" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="4 4" />
-                      {/* Moisture % pill inside stratum */}
+                      <rect x="64" y={top} width="232" height={layer.h} fill={cond.color} opacity={0.94 - idx * 0.04} />
+                      <line x1="64" y1={y} x2="296" y2={y} stroke="#ffffff" strokeOpacity="0.24" strokeWidth="1" strokeDasharray="4 4" />
+                      {/* Moisture % + condition inside stratum */}
                       <text
                         x="180"
                         y={top + layer.h / 2 + 4}
@@ -569,7 +578,7 @@ export const SoilRainChuCard: React.FC<{
                         fontWeight="800"
                         fill="#ffffff"
                       >
-                        {typeof layer.pct === 'number' ? `${layer.pct.toFixed(1)}%` : '—'}
+                        {typeof layer.pct === 'number' ? `${layer.pct.toFixed(1)}% · ${cond.label}` : '—'}
                       </text>
                       {/* Depth label on left */}
                       <text x="56" y={top + layer.h / 2 + 3} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--np-muted)">
