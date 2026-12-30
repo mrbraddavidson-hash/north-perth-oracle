@@ -62,16 +62,16 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
 
-  // Farm — Futures first, then fieldwork/frost, bin check, spraying, barn/livestock, soil/rain/CHU, basis & auction report
+  // Farm — Futures first, live ops & conditions, auction & directory, calculators at the bottom
   { id: 'prices-markets', title: 'CBOT / CME Futures & FX', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'farm-ops', title: 'Fieldwork Planner, Bin Aeration & Frost Check', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'soil-rain', title: 'Soil Profile, Rainfall & Season CHU', defaultTab: 'farm', defaultSpan: 'full' },
-  { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'farm', defaultSpan: 'half' },
-  { id: 'farm-calcs', title: 'Grain Drying Shrink & Seed Cost Calculators', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'agri-hubs', title: 'Local Elevators, Feed Mills & Auction', defaultTab: 'farm', defaultSpan: 'full' },
+  { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'farm', defaultSpan: 'full' },
+  { id: 'farm-calcs', title: 'Grain Drying Shrink & Seed Cost Calculators', defaultTab: 'farm', defaultSpan: 'full' },
 
   // News — Unified stories, sports, municipal & ag notices
   { id: 'news-portal', title: 'News, Sports, Municipal & Ag Notices', defaultTab: 'news', defaultSpan: 'full' },
@@ -98,7 +98,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v15';
+const STORAGE_KEY = 'np_dashboard_layout_v16';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
