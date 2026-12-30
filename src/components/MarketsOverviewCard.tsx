@@ -2,23 +2,33 @@ import React, { useEffect, useState } from 'react';
 import { RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
 import { fetchFuelBenchmarks, type FuelBenchmark } from '../services/local';
 
+type MarketGroup = 'indices' | 'crypto' | 'metals' | 'stocks';
+
 interface MarketQuote {
   symbol: string;
   label: string;
-  group: 'indices' | 'metals' | 'stocks';
+  group: MarketGroup;
   price: number;
   changePct: number;
   currency: string;
   spark: number[];
 }
 
-const TRACKED: { symbol: string; label: string; group: 'indices' | 'metals' | 'stocks' }[] = [
-  // Indices & Crypto
+const TRACKED: { symbol: string; label: string; group: MarketGroup }[] = [
+  // Indices
   { symbol: '^GSPTSE', label: 'TSX Composite', group: 'indices' },
   { symbol: '^GSPC', label: 'S&P 500', group: 'indices' },
   { symbol: '^IXIC', label: 'Nasdaq', group: 'indices' },
   { symbol: '^DJI', label: 'Dow Jones', group: 'indices' },
-  { symbol: 'BTC-USD', label: 'Bitcoin', group: 'indices' },
+  // Crypto (top 8 live coins)
+  { symbol: 'BTC-USD', label: 'Bitcoin', group: 'crypto' },
+  { symbol: 'ETH-USD', label: 'Ethereum', group: 'crypto' },
+  { symbol: 'SOL-USD', label: 'Solana', group: 'crypto' },
+  { symbol: 'XRP-USD', label: 'XRP', group: 'crypto' },
+  { symbol: 'BNB-USD', label: 'BNB', group: 'crypto' },
+  { symbol: 'DOGE-USD', label: 'Dogecoin', group: 'crypto' },
+  { symbol: 'ADA-USD', label: 'Cardano', group: 'crypto' },
+  { symbol: 'LINK-USD', label: 'Chainlink', group: 'crypto' },
   // Metals & Energy
   { symbol: 'GC=F', label: 'Gold', group: 'metals' },
   { symbol: 'SI=F', label: 'Silver', group: 'metals' },
@@ -36,7 +46,7 @@ const TRACKED: { symbol: string; label: string; group: 'indices' | 'metals' | 's
   { symbol: 'CNR.TO', label: 'CN Rail', group: 'stocks' },
 ];
 
-async function fetchQuote(item: { symbol: string; label: string; group: 'indices' | 'metals' | 'stocks' }): Promise<MarketQuote | null> {
+async function fetchQuote(item: { symbol: string; label: string; group: MarketGroup }): Promise<MarketQuote | null> {
   try {
     const res = await fetch(
       `/api/commodities/v8/finance/chart/${encodeURIComponent(item.symbol)}?range=5d&interval=1h`
@@ -108,15 +118,16 @@ const MiniSpark: React.FC<{ data: number[]; up: boolean }> = ({ data, up }) => {
 };
 
 function fmtPrice(q: MarketQuote): string {
-  const digits = q.price >= 1000 ? 0 : q.price >= 10 ? 2 : 3;
+  const digits = q.price >= 1000 ? 0 : q.price >= 10 ? 2 : q.price >= 1 ? 3 : 4;
   return q.price.toLocaleString('en-CA', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
-const GROUPS: { key: 'indices' | 'metals' | 'stocks'; title: string }[] = [
-  { key: 'indices', title: 'Indices & Bitcoin' },
+const GROUPS: { key: MarketGroup; title: string }[] = [
+  { key: 'indices', title: 'Stock Indices' },
+  { key: 'crypto', title: 'Crypto (Live 24/7)' },
   { key: 'metals', title: 'Gold, Metals & Energy' },
   { key: 'stocks', title: 'Top US & Canadian Stocks' },
 ];
@@ -153,7 +164,7 @@ export const MarketsOverviewCard: React.FC<{ usdCadRate?: number | null }> = ({ 
         <div>
           <h3 className="flex items-center gap-2 text-base font-bold">
             <TrendingUp className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-            <span>Indices, Gold, Energy &amp; Top Stocks</span>
+            <span>Indices, Crypto, Gold, Energy &amp; Top Stocks</span>
           </h3>
           <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
             Live Yahoo Finance quotes • 5-day trend sparklines • Updates every 60s
