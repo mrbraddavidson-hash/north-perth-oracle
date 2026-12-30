@@ -1,7 +1,7 @@
 import { getCorsHeaders } from '../_lib/cors';
 
 const IESO_FUEL_URL =
-  'https://www.ieso.ca/-/media/Files/IESO/Uploaded-Files/Pub/PUB_GenOutputbyFuelHourly.xml';
+  'https://reports-public.ieso.ca/public/GenOutputbyFuelHourly/PUB_GenOutputbyFuelHourly.xml';
 
 export const onRequest: PagesFunction = async (context) => {
   const cors = getCorsHeaders(context.request);
@@ -15,32 +15,39 @@ export const onRequest: PagesFunction = async (context) => {
 
   try {
     const res = await fetch(IESO_FUEL_URL, {
-      headers: { Accept: 'application/xml, text/xml' },
+      headers: {
+        Accept: 'application/xml, text/xml',
+        Range: 'bytes=-40000',
+      },
     });
-    if (!res.ok) {
+    if (!res.ok && res.status !== 206) {
       return new Response(JSON.stringify({ error: `IESO HTTP ${res.status}` }), {
         status: 502,
         headers: { 'Content-Type': 'application/json', ...cors },
       });
     }
 
-    const xml = await res.text();
-    const dayMatch = xml.match(/<Day>([^<]+)<\/Day>/);
-    const day = dayMatch?.[1] ?? null;
+    const fullXml = await res.text();
+    // Only inspect the tail of the report (latest day & hour) to stay ultra fast on Workers
+    const tail = fullXml.length > 40000 ? fullXml.slice(-40000) : fullXml;
 
-    // Extract every <HourlyData> block and pick the last one with positive output
-    const hourBlocks = [...xml.matchAll(/<HourlyData>([\s\S]*?)<\/HourlyData>/g)].map((m) => m[1]);
+    const dayMatches = [...tail.matchAll(/<Day>([^<]+)<\/Day>/g)];
+    const day = dayMatches.length > 0 ? dayMatches[dayMatches.length - 1][1] : null;
+
+    const hourBlocks = [...tail.matchAll(/<HourlyData>([\s\S]*?)<\/HourlyData>/g)].map((m) => m[1]);
     let chosenHour: number | null = null;
     let fuelMap: Record<string, number> = {};
 
     for (let i = hourBlocks.length - 1; i >= 0; i--) {
       const block = hourBlocks[i];
       const hMatch = block.match(/<Hour>(\d+)<\/Hour>/);
-      const fuels = [...block.matchAll(/<Fuel>([^<]+)<\/Fuel>\s*<Output>(-?\d+(?:\.\d+)?)<\/Output>/g)];
+      const fuels = [
+        ...block.matchAll(/<Fuel>([^<]+)<\/Fuel>[\s\S]*?<Output>(-?\d+(?:\.\d+)?)<\/Output>/g),
+      ];
       const tmp: Record<string, number> = {};
       let sum = 0;
       for (const f of fuels) {
-        const name = f[1].trim();
+        const name = f[1].trim().toUpperCase();
         const mw = Math.max(0, Number(f[2]));
         if (Number.isFinite(mw)) {
           tmp[name] = mw;
