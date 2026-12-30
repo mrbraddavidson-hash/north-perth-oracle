@@ -15,12 +15,16 @@ interface MarketQuote {
 }
 
 const TRACKED: { symbol: string; label: string; group: MarketGroup }[] = [
-  // Indices
+  // Stock Indices (8)
   { symbol: '^GSPTSE', label: 'TSX Composite', group: 'indices' },
   { symbol: '^GSPC', label: 'S&P 500', group: 'indices' },
   { symbol: '^IXIC', label: 'Nasdaq', group: 'indices' },
   { symbol: '^DJI', label: 'Dow Jones', group: 'indices' },
-  // Crypto (top 8 live coins)
+  { symbol: '^RUT', label: 'Russell 2000', group: 'indices' },
+  { symbol: '^VIX', label: 'VIX Volatility', group: 'indices' },
+  { symbol: '^FTSE', label: 'FTSE 100 (UK)', group: 'indices' },
+  { symbol: '^N225', label: 'Nikkei 225 (JP)', group: 'indices' },
+  // Crypto (12 live coins)
   { symbol: 'BTC-USD', label: 'Bitcoin', group: 'crypto' },
   { symbol: 'ETH-USD', label: 'Ethereum', group: 'crypto' },
   { symbol: 'SOL-USD', label: 'Solana', group: 'crypto' },
@@ -29,21 +33,36 @@ const TRACKED: { symbol: string; label: string; group: MarketGroup }[] = [
   { symbol: 'DOGE-USD', label: 'Dogecoin', group: 'crypto' },
   { symbol: 'ADA-USD', label: 'Cardano', group: 'crypto' },
   { symbol: 'LINK-USD', label: 'Chainlink', group: 'crypto' },
-  // Metals & Energy
+  { symbol: 'AVAX-USD', label: 'Avalanche', group: 'crypto' },
+  { symbol: 'LTC-USD', label: 'Litecoin', group: 'crypto' },
+  { symbol: 'DOT-USD', label: 'Polkadot', group: 'crypto' },
+  { symbol: 'NEAR-USD', label: 'NEAR Protocol', group: 'crypto' },
+  // Gold, Metals & Energy (8)
   { symbol: 'GC=F', label: 'Gold', group: 'metals' },
   { symbol: 'SI=F', label: 'Silver', group: 'metals' },
   { symbol: 'HG=F', label: 'Copper', group: 'metals' },
+  { symbol: 'PL=F', label: 'Platinum', group: 'metals' },
+  { symbol: 'PA=F', label: 'Palladium', group: 'metals' },
   { symbol: 'CL=F', label: 'Crude Oil (WTI)', group: 'metals' },
+  { symbol: 'BZ=F', label: 'Brent Crude', group: 'metals' },
   { symbol: 'NG=F', label: 'Natural Gas', group: 'metals' },
-  // Top Stocks (Canadian & US blue-chips)
+  // Top US & Canadian Stocks (16)
   { symbol: 'NVDA', label: 'NVIDIA', group: 'stocks' },
   { symbol: 'AAPL', label: 'Apple', group: 'stocks' },
   { symbol: 'MSFT', label: 'Microsoft', group: 'stocks' },
   { symbol: 'AMZN', label: 'Amazon', group: 'stocks' },
+  { symbol: 'GOOGL', label: 'Alphabet', group: 'stocks' },
+  { symbol: 'META', label: 'Meta', group: 'stocks' },
+  { symbol: 'TSLA', label: 'Tesla', group: 'stocks' },
+  { symbol: 'AMD', label: 'AMD', group: 'stocks' },
   { symbol: 'RY.TO', label: 'Royal Bank', group: 'stocks' },
   { symbol: 'TD.TO', label: 'TD Bank', group: 'stocks' },
+  { symbol: 'BMO.TO', label: 'BMO', group: 'stocks' },
+  { symbol: 'SHOP.TO', label: 'Shopify', group: 'stocks' },
   { symbol: 'ENB.TO', label: 'Enbridge', group: 'stocks' },
   { symbol: 'CNR.TO', label: 'CN Rail', group: 'stocks' },
+  { symbol: 'SU.TO', label: 'Suncor', group: 'stocks' },
+  { symbol: 'L.TO', label: 'Loblaw', group: 'stocks' },
 ];
 
 async function fetchQuote(item: { symbol: string; label: string; group: MarketGroup }): Promise<MarketQuote | null> {
