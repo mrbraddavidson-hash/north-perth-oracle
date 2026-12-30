@@ -72,6 +72,16 @@ export interface PythiaEventsResponse {
   domains_available?: string[];
 }
 
+export interface PythiaScorecardRecent {
+  statement: string;
+  horizon?: string;
+  probability?: number;
+  location?: string;
+  outcome?: number;
+  verdict?: string;
+  evidence?: string;
+}
+
 export interface PythiaScorecard {
   resolved: number;
   open: number;
@@ -81,6 +91,7 @@ export interface PythiaScorecard {
   per_horizon?: Record<string, { resolved: number; brier: number; hit_rate: number }>;
   calibration?: { bin: string; n: number; avg_predicted: number; observed: number }[];
   personas?: Record<string, { resolved: number; brier: number }>;
+  recent?: PythiaScorecardRecent[];
 }
 
 async function callPythia<T>(tool: string, params: Record<string, string | number> = {}): Promise<T | null> {
