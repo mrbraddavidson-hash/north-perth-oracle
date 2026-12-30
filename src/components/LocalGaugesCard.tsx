@@ -99,25 +99,31 @@ const ArcGauge: React.FC<{ value01: number; color: string; center: string; sub: 
 }) => {
   const pct = Math.max(0, Math.min(1, value01));
   const ang = Math.PI - pct * Math.PI;
-  const nx = 60 + Math.cos(ang) * 38;
-  const ny = 60 - Math.sin(ang) * 38;
+  const nx = 60 + Math.cos(ang) * 34;
+  const ny = 58 - Math.sin(ang) * 34;
   return (
-    <svg width="124" height="72" viewBox="0 0 120 72" aria-label={sub}>
-      <path d="M 14 60 A 46 46 0 0 1 106 60" fill="none" stroke="var(--np-surface)" strokeWidth="10" strokeLinecap="round" />
-      <path
-        d="M 14 60 A 46 46 0 0 1 106 60"
-        fill="none"
-        stroke={color}
-        strokeWidth="10"
-        strokeLinecap="round"
-        strokeDasharray={Math.PI * 46}
-        strokeDashoffset={Math.PI * 46 * (1 - pct)}
-      />
-      <line x1="60" y1="60" x2={nx} y2={ny} stroke="var(--np-ink)" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="60" cy="60" r="3.5" fill="var(--np-ink)" />
-      <text x="60" y="50" textAnchor="middle" fontSize="13" fontWeight="800" fill="var(--np-ink)">{center}</text>
-      <text x="60" y="70" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--np-muted)">{sub}</text>
-    </svg>
+    <div className="flex flex-col items-center gap-1 w-full">
+      <svg width="132" height="68" viewBox="0 0 120 66" aria-label={`${center} — ${sub}`}>
+        <path d="M 14 58 A 46 46 0 0 1 106 58" fill="none" stroke="var(--np-surface)" strokeWidth="10" strokeLinecap="round" />
+        <path
+          d="M 14 58 A 46 46 0 0 1 106 58"
+          fill="none"
+          stroke={color}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={Math.PI * 46}
+          strokeDashoffset={Math.PI * 46 * (1 - pct)}
+        />
+        <line x1="60" y1="58" x2={nx} y2={ny} stroke="var(--np-ink)" strokeWidth="2.6" strokeLinecap="round" />
+        <circle cx="60" cy="58" r="4" fill="var(--np-ink)" />
+      </svg>
+      <div className="text-base font-extrabold leading-tight" style={{ color: 'var(--np-ink)' }}>
+        {center}
+      </div>
+      <div className="text-[11px] font-semibold leading-tight" style={{ color: 'var(--np-muted)' }}>
+        {sub}
+      </div>
+    </div>
   );
 };
 
