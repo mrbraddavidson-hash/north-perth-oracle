@@ -1286,20 +1286,53 @@ export const CommunityNewsletterCard: React.FC = () => {
   );
 };
 
+const HUB_CATEGORY_META: Record<string, { label: string; bg: string; fg: string }> = {
+  ELEVATOR: { label: 'Grain Elevator', bg: 'var(--np-accent-soft)', fg: 'var(--np-accent-ink)' },
+  FEED_MILL: { label: 'Feed Mill', bg: 'var(--np-amber-soft, rgba(245,158,11,0.14))', fg: 'var(--np-amber-ink)' },
+  LIVESTOCK_AUCTION: { label: 'Livestock Auction', bg: 'var(--np-danger-soft)', fg: 'var(--np-danger-ink)' },
+  AG_FERTILIZER: { label: 'Agronomy & Inputs', bg: 'var(--np-sky-soft)', fg: 'var(--np-sky-ink)' },
+};
+
 export const AgriHubsCard: React.FC = () => (
   <section className="np-card p-5 space-y-3">
     <h3 className="flex items-center gap-2 text-base font-bold">
       <Building2 className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
       <span>Local Elevators, Feed Mills &amp; Livestock Auction ({NORTH_PERTH_AGRI_HUBS.length})</span>
     </h3>
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-      {NORTH_PERTH_AGRI_HUBS.map((hub) => (
-        <div key={hub.id} className="np-well p-3 space-y-0.5">
-          <div className="text-sm font-bold">{hub.name}</div>
-          <div className="text-xs font-medium" style={{ color: 'var(--np-accent-ink)' }}>{hub.town}</div>
-          <p className="text-xs" style={{ color: 'var(--np-muted)' }}>{hub.description}</p>
-        </div>
-      ))}
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {NORTH_PERTH_AGRI_HUBS.map((hub) => {
+        const cat = HUB_CATEGORY_META[hub.category] ?? { label: hub.category, bg: 'var(--np-surface)', fg: 'var(--np-muted)' };
+        return (
+          <div key={hub.id} className="np-well p-3.5 space-y-1.5 flex flex-col justify-between">
+            <div className="space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-sm font-bold leading-snug">{hub.name}</div>
+                <span
+                  className="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: cat.bg, color: cat.fg }}
+                >
+                  {cat.label}
+                </span>
+              </div>
+              <div className="text-xs font-medium" style={{ color: 'var(--np-accent-ink)' }}>{hub.town}</div>
+              <div className="text-[11px]" style={{ color: 'var(--np-muted)' }}>{hub.address}</div>
+              <p className="text-xs leading-snug" style={{ color: 'var(--np-muted)' }}>{hub.description}</p>
+            </div>
+            <div className="pt-2 border-t flex flex-wrap items-center justify-between gap-1.5 text-[11px]" style={{ borderColor: 'var(--np-border)' }}>
+              {hub.hours && <span style={{ color: 'var(--np-muted)' }}>{hub.hours}</span>}
+              {hub.phone && (
+                <a
+                  href={`tel:${hub.phone.replace(/[^0-9]/g, '')}`}
+                  className="font-bold hover:underline"
+                  style={{ color: 'var(--np-accent-ink)' }}
+                >
+                  {hub.phone}
+                </a>
+              )}
+            </div>
+          </div>
+        );
+      })}
     </div>
   </section>
 );
