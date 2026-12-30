@@ -58,20 +58,20 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   { id: 'fire-ban', title: 'Open-Air Fire Ban', defaultTab: 'today', defaultSpan: 'half' },
   { id: 'air-quality', title: 'Air Quality (AQHI)', defaultTab: 'today', defaultSpan: 'half' },
 
-  // Farm — Spraying, barn/livestock conditions & local ag directory
+  // Farm — Spraying, barn/livestock conditions, local ag directory, futures, fuel, basis & auction report
   { id: 'spraying', title: 'Spraying Conditions & Delta-T', defaultTab: 'farm', defaultSpan: 'half' },
   { id: 'livestock', title: 'Barn Wind Chill & Dairy Stress', defaultTab: 'farm', defaultSpan: 'half' },
+  { id: 'prices-markets', title: 'CBOT / CME Futures & FX', defaultTab: 'farm', defaultSpan: 'full' },
+  { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'farm', defaultSpan: 'half' },
+  { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'farm', defaultSpan: 'half' },
+  { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'farm', defaultSpan: 'full' },
   { id: 'agri-hubs', title: 'Local Elevators, Feed Mills & Auction', defaultTab: 'farm', defaultSpan: 'full' },
 
   // News — Unified stories, sports, municipal & ag notices
   { id: 'news-portal', title: 'News, Sports, Municipal & Ag Notices', defaultTab: 'news', defaultSpan: 'full' },
 
-  // Markets — Futures, pump prices, basis calculator & livestock sales
-  { id: 'prices-markets', title: 'CBOT / CME Futures & FX', defaultTab: 'markets', defaultSpan: 'full' },
-  { id: 'fuel', title: 'Ontario Pump Prices & Wholesale Energy', defaultTab: 'markets', defaultSpan: 'half' },
-  { id: 'grain-calc', title: 'Ontario Cash Grain Calculator', defaultTab: 'markets', defaultSpan: 'half' },
-  { id: 'livestock-report', title: 'Brussels Livestock Weekly Report', defaultTab: 'markets', defaultSpan: 'full' },
-  { id: 'pythia', title: 'Project Pythia — Forecasts & Signals', defaultTab: 'markets', defaultSpan: 'full' },
+  // Markets — Global Market Signals (Project Pythia)
+  { id: 'pythia', title: 'Global Market Signals', defaultTab: 'markets', defaultSpan: 'full' },
 
   // Local — Highway cams, recreation, events, opportunities & directory
   { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'local', defaultSpan: 'full' },
@@ -92,7 +92,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v9';
+const STORAGE_KEY = 'np_dashboard_layout_v10';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
