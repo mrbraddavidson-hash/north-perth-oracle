@@ -1338,10 +1338,32 @@ export const CommunityAndMoreCard: React.FC = () => (
 // ============================================================================
 // 7. PRICES TAB CARDS (Ontario Pump Prices, Brussels Livestock, Field Crop News)
 // ============================================================================
+interface LocalGasStation {
+  id: string;
+  name: string;
+  brand: string;
+  address: string;
+  distanceKm: number | null;
+  centsPerLitre: number;
+  payment: string | null;
+  postedAt: string | null;
+}
+
+interface LocalGasResponse {
+  configured: boolean;
+  asOf: string | null;
+  fuel: string;
+  error?: string;
+  stations: LocalGasStation[];
+}
+
 export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCadRate }) => {
   const { data: retail } = usePolled(fetchOntarioRetailFuel, 6 * 60 * 60 * 1000);
   const [fuels, setFuels] = useState<FuelBenchmark[]>([]);
   const [showWholesale, setShowWholesale] = useState(false);
+  const [localFuelType, setLocalFuelType] = useState<'regular' | 'diesel' | 'premium'>('regular');
+  const [localGas, setLocalGas] = useState<LocalGasResponse | null>(null);
+  const [loadingLocal, setLoadingLocal] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -1353,14 +1375,104 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
     };
   }, [usdCadRate]);
 
+  useEffect(() => {
+    let alive = true;
+    setLoadingLocal(true);
+    fetch(`/api/local-gas?fuel=${localFuelType}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (alive && json) setLocalGas(json as LocalGasResponse);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoadingLocal(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [localFuelType]);
+
   return (
     <section className="np-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-base font-bold">
           <Fuel className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-          <span>Ontario Pump Prices</span>
+          <span>Ontario &amp; Listowel Pump Prices</span>
         </h3>
       </div>
+
+      {/* Live Listowel Station Prices (Cardog API) */}
+      {localGas && localGas.configured && localGas.stations.length > 0 && (
+        <div className="space-y-2.5 pb-3 border-b" style={{ borderColor: 'var(--np-border)' }}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--np-accent-ink)' }}>
+                Listowel Area (15 km)
+              </span>
+              {localGas.asOf && (
+                <span className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
+                  · {localGas.asOf}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1">
+              {(['regular', 'diesel', 'premium'] as const).map((ft) => (
+                <button
+                  key={ft}
+                  onClick={() => setLocalFuelType(ft)}
+                  className="px-2 py-0.5 rounded-md border text-[11px] font-bold capitalize cursor-pointer"
+                  style={
+                    localFuelType === ft
+                      ? { backgroundColor: 'var(--np-accent)', borderColor: 'var(--np-accent)', color: '#ffffff' }
+                      : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)', color: 'var(--np-muted)' }
+                  }
+                >
+                  {ft}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {localGas.stations.map((s, idx) => (
+              <div
+                key={s.id}
+                className="p-3 rounded-xl border flex items-center justify-between gap-2"
+                style={
+                  idx === 0
+                    ? { backgroundColor: 'var(--np-accent-soft)', borderColor: 'var(--np-accent-border)' }
+                    : { backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }
+                }
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold truncate">{s.name}</div>
+                  <div className="text-[10px] truncate" style={{ color: 'var(--np-muted)' }}>
+                    {s.address}
+                    {s.distanceKm !== null ? ` · ${s.distanceKm} km` : ''}
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <div className="text-base font-extrabold" style={{ color: idx === 0 ? 'var(--np-accent-ink)' : 'var(--np-ink)' }}>
+                    {s.centsPerLitre.toFixed(1)}
+                    <span className="text-[10px] font-semibold ml-0.5" style={{ color: 'var(--np-muted)' }}>¢</span>
+                  </div>
+                  {idx === 0 && (
+                    <div className="text-[9px] font-bold uppercase" style={{ color: 'var(--np-accent-ink)' }}>
+                      Lowest
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {loadingLocal && !localGas && (
+        <p className="text-xs" style={{ color: 'var(--np-muted)' }}>
+          Checking Listowel station prices…
+        </p>
+      )}
 
       {retail && retail.fuels.length > 0 ? (
         <div className="space-y-2">
