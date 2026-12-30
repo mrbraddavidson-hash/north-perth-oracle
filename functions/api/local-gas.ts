@@ -9,6 +9,26 @@ const LISTOWEL_LNG = -80.9461;
 const RADIUS_KM = 15;
 const ALLOWED_FUELS = new Set(['regular', 'midgrade', 'premium', 'diesel', 'propane']);
 
+const NORTH_PERTH_TOWNS = [
+  'listowel',
+  'atwood',
+  'monkton',
+  'gowanstown',
+  'kurtzville',
+  'trowbridge',
+  'donegal',
+  'molesworth',
+  'newry',
+  'britton',
+  'henfryn',
+  'north perth',
+];
+
+function isNorthPerthAddress(address: string): boolean {
+  const lower = address.toLowerCase();
+  return NORTH_PERTH_TOWNS.some((t) => lower.includes(t));
+}
+
 export const onRequest: PagesFunction<Env> = async (context) => {
   const cors = getCorsHeaders(context.request);
 
@@ -98,6 +118,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           typeof s.address === 'string'
             ? s.address
             : s.address?.formatted || [s.address?.street, s.address?.city].filter(Boolean).join(', ');
+        if (!addr || !isNorthPerthAddress(addr)) return null;
         const matchPrices = (s.prices ?? []).filter(
           (p) => (p.fuel ?? '').toLowerCase() === fuel && typeof p.centsPerLitre === 'number'
         );
@@ -107,7 +128,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           id: String(s.id ?? s.ref ?? s.name ?? Math.random()),
           name: String(s.name || s.brand || 'Gas Station'),
           brand: String(s.brand || ''),
-          address: addr || 'Listowel area',
+          address: addr,
           distanceKm: typeof s.distanceKm === 'number' ? Math.round(s.distanceKm * 10) / 10 : null,
           centsPerLitre: bestPrice.centsPerLitre as number,
           payment: bestPrice.payment ?? null,

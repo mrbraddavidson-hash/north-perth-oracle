@@ -1407,7 +1407,7 @@ export const OntarioFuelCard: React.FC<{ usdCadRate: number | null }> = ({ usdCa
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--np-accent-ink)' }}>
-                Listowel Area (15 km)
+                North Perth Stations
               </span>
               {localGas.asOf && (
                 <span className="text-[11px]" style={{ color: 'var(--np-muted)' }}>
