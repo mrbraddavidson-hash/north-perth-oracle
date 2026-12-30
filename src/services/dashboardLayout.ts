@@ -1,17 +1,18 @@
 // Persistent block layout for the North Perth Oracle dashboard.
-// Five focused, zero-duplication block tabs + Maps:
-//   Today | Farm | News | Markets | Local  (+ Maps)
+// Six focused, zero-duplication block tabs + Maps:
+//   Today | Farm | News | Markets | Oracle | Local  (+ Maps)
 // Users can reorder blocks, move blocks between tabs, toggle half/full width, or hide/restore blocks.
 
-export type FarmerTab = 'today' | 'farm' | 'news' | 'markets' | 'local';
+export type FarmerTab = 'today' | 'farm' | 'news' | 'markets' | 'oracle' | 'local';
 
-export const TAB_ORDER: FarmerTab[] = ['today', 'farm', 'news', 'markets', 'local'];
+export const TAB_ORDER: FarmerTab[] = ['today', 'farm', 'news', 'markets', 'oracle', 'local'];
 
 export const TAB_LABELS: Record<FarmerTab, string> = {
   today: 'Today',
   farm: 'Farm',
   news: 'News',
   markets: 'Markets',
+  oracle: 'Oracle',
   local: 'Local',
 };
 
@@ -81,9 +82,11 @@ export const BLOCK_CATALOG: BlockMeta[] = [
   // News — Unified stories, sports, municipal & ag notices
   { id: 'news-portal', title: 'News, Sports, Municipal & Ag Notices', defaultTab: 'news', defaultSpan: 'full' },
 
-  // Markets — Indices, Gold, Energy, Top Stocks & Global Market Signals (Project Pythia)
+  // Markets — Indices, Gold, Energy, Wholesale Futures & Top Stocks
   { id: 'markets-overview', title: 'Indices, Gold, Energy & Top Stocks', defaultTab: 'markets', defaultSpan: 'full' },
-  { id: 'pythia', title: 'Global Market Signals', defaultTab: 'markets', defaultSpan: 'full' },
+
+  // Oracle — Global Market Signals & World Forecasts (Project Pythia)
+  { id: 'pythia', title: 'Global Market Signals', defaultTab: 'oracle', defaultSpan: 'full' },
 
   // Local — Highway cams, recreation, events, opportunities & directory
   { id: 'cameras', title: 'Local Highway Cameras', defaultTab: 'local', defaultSpan: 'full' },
@@ -104,7 +107,7 @@ export interface DashboardLayout {
   hidden: BlockId[];
 }
 
-const STORAGE_KEY = 'np_dashboard_layout_v23';
+const STORAGE_KEY = 'np_dashboard_layout_v24';
 
 export function getDefaultLayout(): DashboardLayout {
   const tabs: Record<FarmerTab, BlockId[]> = {
@@ -112,6 +115,7 @@ export function getDefaultLayout(): DashboardLayout {
     farm: [],
     news: [],
     markets: [],
+    oracle: [],
     local: [],
   };
   const spans = {} as Record<BlockId, 'full' | 'half'>;
@@ -138,6 +142,7 @@ export function loadLayout(): DashboardLayout {
       farm: [],
       news: [],
       markets: [],
+      oracle: [],
       local: [],
     };
 

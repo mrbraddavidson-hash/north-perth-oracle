@@ -28,6 +28,7 @@ import {
   Check,
   Newspaper,
   Tractor,
+  Sparkles,
 } from 'lucide-react';
 import {
   ActiveLayers,
@@ -178,6 +179,7 @@ const NAV_ITEMS: {
   { key: 'farm', label: 'Farm', icon: Tractor },
   { key: 'news', label: 'News', icon: Newspaper },
   { key: 'markets', label: 'Markets', icon: Wheat },
+  { key: 'oracle', label: 'Oracle', icon: Sparkles },
   { key: 'local', label: 'Local', icon: MapPin },
   { key: 'maps', label: 'Maps', icon: Globe, dividerBefore: true },
 ];
