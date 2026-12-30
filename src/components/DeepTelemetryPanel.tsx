@@ -418,87 +418,196 @@ export const AtmosphericInstruments: React.FC<{
   );
 };
 
+function moistureColor(pct?: number): string {
+  if (typeof pct !== 'number' || !Number.isFinite(pct)) return '#6b5344';
+  if (pct < 15) return '#b47b3a'; // dry sandy loam
+  if (pct <= 28) return '#5c4033'; // rich moist loam
+  if (pct <= 38) return '#3b4f5e'; // cool damp soil
+  return '#1d4ed8'; // saturated
+}
+
 export const SoilRainChuCard: React.FC<{
   soil: SoilTelemetry | null;
   rainfall?: RainfallSummary | null;
   chuData?: ChuSeasonSummary | null;
-}> = ({ soil, rainfall, chuData }) => (
-  <section className="np-card p-4 sm:p-5 space-y-3 h-full">
-    <div className="flex items-center gap-2 font-bold text-sm">
-      <Droplets className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
-      <span>Soil Profile, Rainfall &amp; Season CHU</span>
-    </div>
-    <div
-      className="p-3 rounded-xl border grid grid-cols-3 gap-2 text-center"
-      style={{ background: 'linear-gradient(90deg, rgba(217,119,6,0.14), rgba(22,163,74,0.12), rgba(2,132,199,0.14))', borderColor: 'var(--np-border)' }}
-    >
-      <div>
-        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>0 cm</div>
-        <div className="text-base font-extrabold">{soil ? `${soil.soilTemp0cm.toFixed(1)}°C` : '—'}</div>
-      </div>
-      <div>
-        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>6 cm</div>
-        <div className="text-base font-extrabold">{soil ? `${soil.soilTemp6cm.toFixed(1)}°C` : '—'}</div>
-      </div>
-      <div>
-        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>18 cm</div>
-        <div className="text-base font-extrabold">{soil ? `${soil.soilTemp18cm.toFixed(1)}°C` : '—'}</div>
-      </div>
-    </div>
-    <div className="space-y-2 pt-0.5">
-      <SoilBar label="0–1 cm surface" pct={soil?.soilMoisture0to1cm} />
-      <SoilBar label="1–3 cm seedbed" pct={soil?.soilMoisture1to3cm} />
-      <SoilBar label="3–9 cm shallow root" pct={soil?.soilMoisture3to9cm} />
-      <SoilBar label="9–27 cm mid root" pct={soil?.soilMoisture9to27cm} />
-      <SoilBar label="27–81 cm deep reserve" pct={soil?.soilMoisture27to81cm} />
-    </div>
-    <div className="grid grid-cols-2 gap-2.5 pt-1 items-stretch">
-      {/* Rainfall Comparison Bars */}
-      <div className="p-3 rounded-xl border space-y-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-        <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--np-muted)' }}>Rainfall (7d)</div>
-        {(() => {
-          const past = rainfall?.past7Mm ?? 0;
-          const next = rainfall?.next7Mm ?? 0;
-          const scale = Math.max(25, past, next);
-          return (
-            <div className="space-y-1.5">
-              <div className="space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold">
-                  <span style={{ color: 'var(--np-muted)' }}>Past</span>
-                  <span>{rainfall ? `${past} mm` : '—'}</span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                  <div className="h-full rounded-full bg-sky-500 transition-all" style={{ width: `${(past / scale) * 100}%` }} />
-                </div>
-              </div>
-              <div className="space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold">
-                  <span style={{ color: 'var(--np-muted)' }}>Next</span>
-                  <span>{rainfall ? `~${next} mm` : '—'}</span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--np-surface)' }}>
-                  <div className="h-full rounded-full bg-indigo-400 transition-all" style={{ width: `${(next / scale) * 100}%` }} />
-                </div>
-              </div>
-            </div>
-          );
-        })()}
+}> = ({ soil, rainfall, chuData }) => {
+  const chuPct = Math.max(0, Math.min(100, chuData?.percentMaturity ?? 0));
+  const stalkH = 10 + (chuPct / 100) * 28;
+  const pastRain = rainfall?.past7Mm ?? 0;
+  const nextRain = rainfall?.next7Mm ?? 0;
+  const rainScale = Math.max(25, pastRain, nextRain);
+
+  const layers = [
+    { label: '0–1 cm', sub: 'surface', pct: soil?.soilMoisture0to1cm, h: 18, temp: soil?.soilTemp0cm },
+    { label: '1–3 cm', sub: 'seedbed', pct: soil?.soilMoisture1to3cm, h: 24, temp: null },
+    { label: '3–9 cm', sub: 'shallow root', pct: soil?.soilMoisture3to9cm, h: 30, temp: soil?.soilTemp6cm },
+    { label: '9–27 cm', sub: 'mid root', pct: soil?.soilMoisture9to27cm, h: 38, temp: soil?.soilTemp18cm },
+    { label: '27–81 cm', sub: 'deep reserve', pct: soil?.soilMoisture27to81cm, h: 46, temp: null },
+  ];
+
+  return (
+    <section className="np-card p-4 sm:p-5 space-y-4 h-full">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-bold text-sm sm:text-base">
+          <Droplets className="w-4 h-4" style={{ color: 'var(--np-accent)' }} />
+          <span>Soil Profile, Rainfall &amp; Season CHU</span>
+        </div>
+        <div className="flex items-center gap-2 text-[10px] font-bold" style={{ color: 'var(--np-muted)' }}>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#b47b3a' }} />Dry</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#5c4033' }} />Ideal</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: '#1d4ed8' }} />Wet</span>
+        </div>
       </div>
 
-      {/* Season CHU Ring */}
-      <div className="p-2.5 rounded-xl border flex items-center justify-center" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
-        <MiniRingGauge
-          value={chuData?.percentMaturity ?? 0}
-          max={100}
-          color="#16a34a"
-          label="Season CHU"
-          display={chuData ? `${Math.round(chuData.percentMaturity)}%` : '—'}
-          sub={chuData ? `${chuData.accumulatedChu.toLocaleString()} CHU` : 'From May 1'}
-        />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Left: Live Earth Cross-Section SVG Diagram */}
+        <div
+          className="lg:col-span-6 rounded-xl border p-3 flex flex-col justify-between"
+          style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}
+        >
+          <svg viewBox="0 0 360 220" className="w-full h-auto" aria-label="Soil cross-section profile">
+            <defs>
+              <linearGradient id="skyStrip" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#bae6fd" stopOpacity="0.06" />
+              </linearGradient>
+              <clipPath id="soilClip">
+                <rect x="64" y="54" width="232" height="156" rx="10" />
+              </clipPath>
+            </defs>
+
+            {/* Sky backdrop + sun */}
+            <rect x="64" y="6" width="232" height="48" rx="10" fill="url(#skyStrip)" />
+            <circle cx="268" cy="24" r="10" fill="#f59e0b" opacity="0.85" />
+
+            {/* Corn seedling scaled by Season CHU */}
+            <g>
+              <line x1="180" y1="54" x2="180" y2={54 - stalkH} stroke="#15803d" strokeWidth="3.5" strokeLinecap="round" />
+              <path d={`M180 ${54 - stalkH * 0.45} Q162 ${54 - stalkH * 0.65} 156 ${54 - stalkH * 0.5}`} fill="none" stroke="#22c55e" strokeWidth="2.6" strokeLinecap="round" />
+              <path d={`M180 ${54 - stalkH * 0.65} Q198 ${54 - stalkH * 0.85} 205 ${54 - stalkH * 0.7}`} fill="none" stroke="#22c55e" strokeWidth="2.6" strokeLinecap="round" />
+              {chuPct > 35 && (
+                <>
+                  <path d={`M180 ${54 - stalkH * 0.85} Q166 ${54 - stalkH * 1.05} 160 ${54 - stalkH * 0.92}`} fill="none" stroke="#16a34a" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d={`M180 ${54 - stalkH * 0.92} Q195 ${54 - stalkH * 1.12} 202 ${54 - stalkH * 0.98}`} fill="none" stroke="#16a34a" strokeWidth="2.2" strokeLinecap="round" />
+                </>
+              )}
+            </g>
+
+            {/* Grass turf strip */}
+            <rect x="64" y="50" width="232" height="8" rx="4" fill="#16a34a" />
+
+            {/* Soil Strata */}
+            <g clipPath="url(#soilClip)">
+              {(() => {
+                let y = 54;
+                return layers.map((layer, idx) => {
+                  const top = y;
+                  y += layer.h;
+                  const fill = moistureColor(layer.pct);
+                  return (
+                    <g key={layer.label}>
+                      <rect x="64" y={top} width="232" height={layer.h} fill={fill} opacity={0.92 - idx * 0.04} />
+                      <line x1="64" y1={y} x2="296" y2={y} stroke="#ffffff" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="4 4" />
+                      {/* Moisture % pill inside stratum */}
+                      <text
+                        x="180"
+                        y={top + layer.h / 2 + 4}
+                        textAnchor="middle"
+                        fontSize="11"
+                        fontWeight="800"
+                        fill="#ffffff"
+                      >
+                        {typeof layer.pct === 'number' ? `${layer.pct.toFixed(1)}%` : '—'}
+                      </text>
+                      {/* Depth label on left */}
+                      <text x="56" y={top + layer.h / 2 + 3} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--np-muted)">
+                        {layer.label}
+                      </text>
+                    </g>
+                  );
+                });
+              })()}
+
+              {/* Subtle animated-feel root lines radiating into seedbed & root zone */}
+              <path d="M180 54 C178 72, 162 84, 150 112 M180 54 C182 76, 198 88, 212 120 M180 54 C176 88, 174 114, 168 148 M180 54 C184 94, 192 124, 196 154" fill="none" stroke="#fde68a" strokeOpacity="0.32" strokeWidth="1.4" strokeLinecap="round" />
+            </g>
+
+            {/* Depth labels outside clip so they aren't clipped */}
+            {(() => {
+              let y = 54;
+              return layers.map((layer) => {
+                const top = y;
+                y += layer.h;
+                return (
+                  <g key={`lbl-${layer.label}`}>
+                    <text x="58" y={top + layer.h / 2 + 3} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--np-muted)">
+                      {layer.label}
+                    </text>
+                    {typeof layer.temp === 'number' && (
+                      <g>
+                        <rect x="302" y={top + layer.h / 2 - 9} width="50" height="18" rx="6" fill="var(--np-surface)" stroke="var(--np-border)" strokeWidth="1" />
+                        <text x="327" y={top + layer.h / 2 + 3.5} textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--np-ink)">
+                          {layer.temp.toFixed(1)}°C
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              });
+            })()}
+
+            <text x="180" y="218" textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--np-muted)">
+              DEPTH MOISTURE &amp; TEMPERATURE PROFILE
+            </text>
+          </svg>
+        </div>
+
+        {/* Right: Visual Moisture Bars + Rain Comparison + CHU Maturity Ring */}
+        <div className="lg:col-span-6 flex flex-col justify-between gap-3">
+          <div className="space-y-2.5 p-3.5 rounded-xl border" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+            {layers.map((l) => (
+              <SoilBar key={l.label} label={`${l.label} ${l.sub}`} pct={l.pct} />
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 items-stretch">
+            {/* Rainfall Dual Bar Visual */}
+            <div className="p-3 rounded-xl border flex flex-col justify-between gap-2" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+              <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--np-muted)' }}>
+                7-Day Rainfall
+              </div>
+              <div className="flex items-end justify-center gap-5 h-20 pt-2">
+                <div className="flex flex-col items-center gap-1 h-full justify-end">
+                  <span className="text-[11px] font-extrabold">{rainfall ? `${pastRain}` : '—'}</span>
+                  <div className="w-9 rounded-t-lg transition-all" style={{ height: `${Math.max(10, (pastRain / rainScale) * 100)}%`, background: 'linear-gradient(180deg, #38bdf8, #0284c7)' }} />
+                  <span className="text-[9px] font-bold" style={{ color: 'var(--np-muted)' }}>PAST</span>
+                </div>
+                <div className="flex flex-col items-center gap-1 h-full justify-end">
+                  <span className="text-[11px] font-extrabold">{rainfall ? `~${nextRain}` : '—'}</span>
+                  <div className="w-9 rounded-t-lg transition-all" style={{ height: `${Math.max(10, (nextRain / rainScale) * 100)}%`, background: 'linear-gradient(180deg, #818cf8, #4f46e5)' }} />
+                  <span className="text-[9px] font-bold" style={{ color: 'var(--np-muted)' }}>NEXT</span>
+                </div>
+              </div>
+              <div className="text-[10px] text-center" style={{ color: 'var(--np-muted)' }}>mm total</div>
+            </div>
+
+            {/* Season CHU Maturity Ring */}
+            <div className="p-3 rounded-xl border flex items-center justify-center" style={{ backgroundColor: 'var(--np-surface-2)', borderColor: 'var(--np-border)' }}>
+              <MiniRingGauge
+                value={chuPct}
+                max={100}
+                color="#16a34a"
+                label="Season CHU"
+                display={chuData ? `${Math.round(chuPct)}%` : '—'}
+                sub={chuData ? `${chuData.accumulatedChu.toLocaleString()} CHU` : 'From May 1'}
+              />
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 export const DeepTelemetryPanel: React.FC<{
   weather: WeatherTelemetry | null;
